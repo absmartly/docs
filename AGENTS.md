@@ -69,7 +69,7 @@ yarn gen:api
 ## Social previews
 
 - The site-wide link-preview image (`og:image` / `twitter:image`) is `static/img/og-default.png`,
-  set by `themeConfig.image`. Regenerate it with `scripts/generate-og-image.sh` (needs ImageMagick 7).
+  set by `themeConfig.image` (1200×630 PNG).
 - A doc can use its own preview image with `image: /img/<file>.png` front matter (1200×630 works best).
 
 ## Notes
