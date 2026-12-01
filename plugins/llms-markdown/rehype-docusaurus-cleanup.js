@@ -1,5 +1,4 @@
-// Rewrites Docusaurus theme markup (tabs, code blocks, admonitions, details)
-// into plain HTML so the llms-txt HTML -> Markdown conversion keeps its meaning.
+// Rewrites Docusaurus theme markup into plain HTML so the HTML -> Markdown conversion keeps its meaning.
 
 const el = (tagName, properties, children) => ({
   type: "element",
