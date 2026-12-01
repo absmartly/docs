@@ -6,7 +6,7 @@ const {
   rewriteLlmsTxt,
   rewriteLlmsFull,
   apiDescriptionFor,
-  isWebConsoleApiSection,
+  markdownReader,
 } = require("./postprocess-llms");
 
 const SITE = "https://docs.absmartly.com";
@@ -82,13 +82,21 @@ test("extractDescription returns null for a page with only a table and code", ()
   assert.strictEqual(extractDescription(md), null);
 });
 
-test("extractDescription does not split on e.g. and ignores sentences over 200 chars", () => {
+test("extractDescription does not split on e.g.", () => {
   assert.strictEqual(
     extractDescription("# T\n\nUse a key (e.g. Settings → API Keys) for this. Done."),
     "Use a key (e.g. Settings → API Keys) for this. Done.",
   );
-  const long = `${"word ".repeat(50).trim()}.`;
-  assert.strictEqual(extractDescription(`# T\n\n${long}\n\nShort one.`), "Short one.");
+});
+
+test("an over-long first sentence is cut at a clause boundary, never replaced by a later paragraph", () => {
+  const clause = "This release marks the start of the data retention rollout for every workspace on the platform";
+  const long = `${clause}, ${"and it also changes many other things across reports ".repeat(3).trim()}.`;
+  assert.ok(long.length > 200);
+  assert.strictEqual(extractDescription(`# T\n\n${long}\n\nShort one.`), `${clause}.`);
+  // No clause boundary to cut at: the caller falls back to the title.
+  const unbroken = `${"word ".repeat(50).trim()}.`;
+  assert.strictEqual(extractDescription(`# T\n\n${unbroken}\n\nShort one.`), null);
 });
 
 test("extractDescription joins hard-wrapped lines of a paragraph", () => {
@@ -145,7 +153,7 @@ test("extractDescription accepts an unpunctuated sentence-length paragraph, not 
 
 // --- apiDescriptionFor ----------------------------------------------------------
 
-test("apiDescriptionFor uses the endpoint, a prose sentence and plain-text permissions", () => {
+test("apiDescriptionFor is the endpoint and a prose sentence, without permissions (ruling R6)", () => {
   assert.strictEqual(
     apiDescriptionFor({
       method: "PUT",
@@ -153,7 +161,7 @@ test("apiDescriptionFor uses the endpoint, a prose sentence and plain-text permi
       summary: "Start Experiment in Development [UPDATE]",
       description: "**Required Permissions**: `Experiment Development` or `Experiment Admin`",
     }),
-    "PUT /experiments/{experimentId}/development. Required permissions: Experiment Development or Experiment Admin.",
+    "PUT /experiments/{experimentId}/development.",
   );
   assert.strictEqual(
     apiDescriptionFor({
@@ -161,18 +169,18 @@ test("apiDescriptionFor uses the endpoint, a prose sentence and plain-text permi
       path: "/datasources/{datasourceId}/json_layouts/recreate",
       description: "Drops and recreates the json_layouts table. Destructive.\n**Required Permissions**: `EventDatasourceConfig Edit`",
     }),
-    "POST /datasources/{datasourceId}/json_layouts/recreate. Drops and recreates the json_layouts table. Required permissions: EventDatasourceConfig Edit.",
+    "POST /datasources/{datasourceId}/json_layouts/recreate. Drops and recreates the json_layouts table.",
   );
 });
 
-test("apiDescriptionFor drops admonitions and permission detail, keeps unterminated prose", () => {
+test("apiDescriptionFor drops admonitions and permission text, keeps unterminated prose", () => {
   const d = apiDescriptionFor({
     method: "PUT",
     path: "/goals/{goalId}",
     description:
       "**Required Permissions**: `Goal Edit` or `Goal Admin`\n\n:::caution\nOnly fields provided will be updated.\n:::\n",
   });
-  assert.strictEqual(d, "PUT /goals/{goalId}. Required permissions: Goal Edit or Goal Admin.");
+  assert.strictEqual(d, "PUT /goals/{goalId}.");
   assert.ok(!d.includes(":::") && !d.includes("**"));
   assert.strictEqual(
     apiDescriptionFor({
@@ -181,7 +189,7 @@ test("apiDescriptionFor drops admonitions and permission detail, keeps untermina
       description:
         "**Required Permissions**: `Experiment Admin` and (`Experiment Create` or `Experiment CreateFromTemplate`). Importing a feature requires more.\n\nImports an experiment.",
     }),
-    "POST /experiments/import. Imports an experiment. Required permissions: Experiment Admin and (Experiment Create or Experiment CreateFromTemplate).",
+    "POST /experiments/import. Imports an experiment.",
   );
   assert.strictEqual(
     apiDescriptionFor({ method: "GET", path: "/notifications/summary", description: "Get user notifications with counts and pagination" }),
@@ -189,16 +197,16 @@ test("apiDescriptionFor drops admonitions and permission detail, keeps untermina
   );
   assert.strictEqual(
     apiDescriptionFor({ method: "GET", path: "/events/quota", description: "Get monthly events quota. **Required Permissions**: `List`" }),
-    "GET /events/quota. Get monthly events quota. Required permissions: List.",
+    "GET /events/quota. Get monthly events quota.",
   );
   assert.strictEqual(apiDescriptionFor({ method: "GET", path: "/x" }), "GET /x.");
   assert.strictEqual(
     apiDescriptionFor({ method: "PUT", path: "/goals/{goalId}/archive", description: "**Required Permissions**: `Goal Archive` or `Goal Admin` :::\n" }),
-    "PUT /goals/{goalId}/archive. Required permissions: Goal Archive or Goal Admin.",
+    "PUT /goals/{goalId}/archive.",
   );
   assert.strictEqual(
     apiDescriptionFor({ method: "HEAD", path: "/files/{id}", description: "**Required Permissions**: Access to the file based on its usage type." }),
-    "HEAD /files/{id}. Required permissions: Access to the file based on its usage type.",
+    "HEAD /files/{id}.",
   );
 });
 
@@ -250,9 +258,9 @@ const MDS = {
 
 const API = {
   [`${WC}/003-set-experiment-to-development.md`]:
-    "PUT /experiments/{experimentId}/development. Required permissions: Experiment Development or Experiment Admin.",
+    "PUT /experiments/{experimentId}/development.",
   [`${WC}/0100-000-list-experiments.md`]:
-    "GET /experiments. Required permissions: Experiment List or Experiment Admin.",
+    "GET /experiments.",
   [`${SITE}/docs/APIs-and-SDKs/SDK-API/collector-health-check.md`]:
     "GET /healthy. A GET request to check that the service is running as expected.",
 };
@@ -320,7 +328,7 @@ test("rewriteLlmsTxt moves Web Console entries to the API index and links it onc
   assert.match(apiIndex, /\n## Endpoints\n\n- \[Set experiment to development\]/);
   assert.match(
     entryLine(apiIndex, "List experiments"),
-    /\): GET \/experiments\. Required permissions: Experiment List or Experiment Admin\.$/,
+    /\): GET \/experiments\.$/,
   );
   assert.match(
     entryLine(apiIndex, "ABsmartly Web Console API"),
@@ -340,25 +348,43 @@ test("rewriteLlmsTxt inserts the Start here block before the first section", () 
 
 // --- rewriteLlmsFull ----------------------------------------------------------------
 
-const FULL = [
-  "# The ABsmartly Docs\n\n> Old description.\n\n## docs\n\n- [x](y): z\n",
-  `# Full Documentation Content\n\n# ABsmartly CLI\n\nCLI body.`,
-  `${pointer(`${SITE}/docs/APIs-and-SDKs/SDK-API/collector-health-check`)}\n\n# Check Service Health\n\nCollector body.`,
-  `${pointer(`${WC}/archive-goal`)}\n\n# Archive goal\n\nWeb Console body.`,
-  "Continuation of the Web Console page after a horizontal rule.",
-  "# Glossary\n\nGlossary body.",
-  "Glossary continuation.",
-].join("\n\n---\n\n");
+// The inner plugin writes: llms.txt, then "\n\n---\n\n# Full Documentation Content\n\n",
+// then each page's .md content followed by "\n\n---\n\n".
+const PAGES = new Map([
+  [`${SITE}/docs/cli.md`, "# ABsmartly CLI\n\nCLI body."],
+  [
+    `${SITE}/docs/APIs-and-SDKs/SDK-API/collector-health-check.md`,
+    `${pointer(`${SITE}/docs/APIs-and-SDKs/SDK-API/collector-health-check`)}\n\n# Check Service Health\n\nCollector body.`,
+  ],
+  [
+    `${WC}/archive-goal.md`,
+    `${pointer(`${WC}/archive-goal`)}\n\n# Archive goal\n\nWeb Console body.\n\n---\n\nContinuation of the Web Console page after a horizontal rule.`,
+  ],
+  [`${WC}/absmartly-web-console-api.md`, "Version: 1.0.0\n\n# ABsmartly Web Console API\n\nAPI overview body."],
+  [`${WC}/list-goals.md`, `${pointer(`${WC}/list-goals`)}\n\n# List goals\n\nAnother endpoint body.`],
+  [`${SITE}/docs/glossary.md`, "# Glossary\n\nGlossary body.\n\n---\n\nGlossary continuation."],
+]);
+const FULL =
+  "# The ABsmartly Docs\n\n> Old description.\n\n## docs\n\n- [x](y): z\n" +
+  "\n\n---\n\n# Full Documentation Content\n\n" +
+  [...PAGES.values()].map((md) => `${md}\n\n---\n\n`).join("");
+const OPERATION_URLS = new Set([`${WC}/archive-goal.md`, `${WC}/list-goals.md`]);
 
-test("rewriteLlmsFull drops Web Console sections and keeps Collector and guide ones", () => {
-  const out = rewriteLlmsFull(FULL, {
-    isApiPage: isWebConsoleApiSection,
+function rewriteFull(full = FULL) {
+  return rewriteLlmsFull(full, {
+    pages: PAGES,
+    isApiPage: (url) => OPERATION_URLS.has(url),
     note: "Web Console API endpoints are not included here.",
     header: "# The ABsmartly Docs\n\n> New description.\n\n## Start here\n\n- [a](b): c\n",
   });
+}
+
+test("rewriteLlmsFull drops Web Console endpoint pages and keeps every other page", () => {
+  const out = rewriteFull();
   assert.ok(out.includes("Collector body."));
   assert.ok(!out.includes("Web Console body."));
   assert.ok(!out.includes("Continuation of the Web Console page"));
+  assert.ok(!out.includes("Another endpoint body."));
   assert.ok(out.includes("Glossary body.") && out.includes("Glossary continuation."));
   assert.ok(out.includes("CLI body."));
   assert.ok(out.includes("# Full Documentation Content"));
@@ -367,8 +393,23 @@ test("rewriteLlmsFull drops Web Console sections and keeps Collector and guide o
   assert.ok(!out.includes("---\n\n---"));
 });
 
-test("isWebConsoleApiSection only matches the pointer URL under Web-Console-API", () => {
-  assert.strictEqual(isWebConsoleApiSection(`${pointer(`${WC}/archive-goal`)}\n\n# Archive goal`), true);
-  assert.strictEqual(isWebConsoleApiSection(`${pointer(`${SITE}/docs/APIs-and-SDKs/SDK-API/x`)}\n\n# X`), false);
-  assert.strictEqual(isWebConsoleApiSection("# Custom Slack Integration\n\nSee Web-Console-API pages."), false);
+test("rewriteLlmsFull keeps a page starting with `Version:` that follows an endpoint page", () => {
+  const out = rewriteFull();
+  assert.ok(out.includes("Version: 1.0.0\n\n# ABsmartly Web Console API\n\nAPI overview body."));
+  assert.match(out, /Collector body\.\n\n---\n\nVersion: 1\.0\.0/);
+});
+
+test("rewriteLlmsFull throws on content that matches no known page", () => {
+  assert.throws(
+    () => rewriteFull(FULL.replace("Glossary body.", "Changed body.")),
+    /llms-full\.txt: no known page at .*# Glossary/,
+  );
+});
+
+// --- markdownReader -----------------------------------------------------------------
+
+test("markdownReader returns null for a malformed percent-encoded URL", () => {
+  const read = markdownReader(__dirname);
+  assert.strictEqual(read(`${SITE}/docs/bad%E0%A4%A.md`), null);
+  assert.strictEqual(read(`${SITE}/openapi/web-console-api.yaml`), null);
 });

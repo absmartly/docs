@@ -46,10 +46,25 @@ buildTest("the Web Console API index lists every endpoint", () => {
   for (const line of endpoints) assert.match(line, /\): (GET|PUT|POST|DELETE|PATCH|HEAD|OPTIONS) \//);
 });
 
+buildTest("the Web Console API index and any sub-index are under 50,000 characters", () => {
+  const dir = path.join(buildDir, path.dirname(API_INDEX));
+  const indexes = fs.readdirSync(dir, { recursive: true }).filter((f) => String(f).endsWith("llms.txt"));
+  assert.ok(indexes.length >= 1);
+  for (const f of indexes) {
+    const size = fs.readFileSync(path.join(dir, String(f)), "utf8").length;
+    assert.ok(size < 50000, `${f} is ${size} chars`);
+  }
+});
+
 buildTest("llms-full.txt excludes Web Console endpoint pages but keeps Collector ones", () => {
   const full = read("llms-full.txt");
   assert.ok(!full.includes(`Markdown at <${WC_URL}`), "Web Console section left in llms-full.txt");
   assert.ok(full.includes("SDK-API/collector-health-check.md"));
+  // Pages without a pointer line are kept, including the Web Console API overview.
+  const overview = read("docs/APIs-and-SDKs/Web-Console-API/absmartly-web-console-api.md");
+  const collectorOverview = read("docs/APIs-and-SDKs/SDK-API/absmartly-collector-api.md");
+  assert.ok(full.includes(`${overview}\n\n---\n\n`), "Web Console API overview page missing");
+  assert.ok(full.includes(`${collectorOverview}\n\n---\n\n`), "Collector API overview page missing");
   assert.ok(full.includes(`${WC_URL}llms.txt`), "note pointing to the API index");
 });
 

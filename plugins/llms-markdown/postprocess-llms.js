@@ -59,27 +59,39 @@ function unterminatedSentence(rest) {
   return null;
 }
 
-// Drops " — … — " asides from a sentence that is too long to use whole.
+const MIN_CLAUSE = 40;
+
+// Fits a sentence into MAX_DESCRIPTION: drops " — … — " asides, then cuts at
+// the last clause boundary (", ", "; " or " — ") that fits, ending with ".".
+// Returns { text, cut } (cut: ended at a clause), or null when there is no
+// usable boundary.
 function shorten(sentence) {
-  if (sentence.length <= MAX_DESCRIPTION) return sentence;
-  return sentence.replace(/ — [^—]+? — /g, " ");
+  if (sentence.length <= MAX_DESCRIPTION) return { text: sentence, cut: false };
+  const withoutAsides = sentence.replace(/ — [^—]+? — /g, " ");
+  if (withoutAsides.length <= MAX_DESCRIPTION) return { text: withoutAsides, cut: false };
+  const head = withoutAsides.slice(0, MAX_DESCRIPTION);
+  let at = -1;
+  for (const m of head.matchAll(/(?:[,;]| —) /g)) at = m.index;
+  return at >= MIN_CLAUSE ? { text: `${withoutAsides.slice(0, at)}.`, cut: true } : null;
 }
 
 // Up to two sentences from the start of `prose`, at most MAX_DESCRIPTION chars.
+// Returns undefined when the paragraph has no sentence (the caller tries the
+// next one) and null when its first sentence cannot be shortened (the caller
+// falls back to the title rather than describing the page with a later,
+// possibly unrelated, paragraph).
 function leadingSentences(prose) {
   const split = splitSentences(prose);
   let sentences = split.sentences;
   if (!sentences.length) {
     const lone = unterminatedSentence(split.rest);
-    sentences = lone ? [lone] : [];
+    if (!lone) return undefined;
+    sentences = [lone];
   }
-  let out = "";
-  for (const s of sentences.slice(0, 2).map(shorten)) {
-    const next = out ? `${out} ${s}` : s;
-    if (next.length > MAX_DESCRIPTION) break;
-    out = next;
-  }
-  return out || null;
+  const first = shorten(sentences[0]);
+  if (!first) return null;
+  const two = `${first.text} ${sentences[1]}`;
+  return sentences[1] && !first.cut && two.length <= MAX_DESCRIPTION ? two : first.text;
 }
 
 // --- page Markdown -----------------------------------------------------------
@@ -143,7 +155,7 @@ function proseParagraphs(markdown) {
 function extractDescription(markdown) {
   for (const paragraph of proseParagraphs(markdown)) {
     const sentences = leadingSentences(paragraph);
-    if (sentences) return sentences;
+    if (sentences !== undefined) return sentences;
   }
   return null;
 }
@@ -172,18 +184,13 @@ function isTruncated(description, markdown) {
 
 const PERMISSIONS = /\*\*Required Permissions\*\*:([^\n]*)/;
 
-// "METHOD /path. <first prose sentence>. Required permissions: A or B."
+// "METHOD /path. <first prose sentence>." Permissions are left to the endpoint
+// page (ruling R6: they pushed the API index over 50,000 characters).
 function apiDescriptionFor(operation) {
-  let text = (operation.description || "").replace(/^:::[^\n]*\n[\s\S]*?^:::[ \t]*$/gm, "");
+  const text = (operation.description || "")
+    .replace(/^:::[^\n]*\n[\s\S]*?^:::[ \t]*$/gm, "")
+    .replace(PERMISSIONS, "");
   const parts = [`${operation.method} ${operation.path}.`];
-
-  let permissions = null;
-  const m = text.match(PERMISSIONS);
-  if (m) {
-    const { sentences, rest } = splitSentences(m[1].trim());
-    permissions = plainInline(sentences[0] || rest).replace(/`/g, "").replace(/\.$/, "");
-    text = text.replace(PERMISSIONS, "");
-  }
 
   const firstParagraph = markdownBlocks(text).find((b) => b.kind === "paragraph");
   if (firstParagraph) {
@@ -192,7 +199,6 @@ function apiDescriptionFor(operation) {
     const sentence = sentences[0] || (rest ? `${rest.replace(/[:;,]$/, "")}.` : null);
     if (sentence && sentence.length <= MAX_DESCRIPTION) parts.push(sentence);
   }
-  if (permissions) parts.push(`Required permissions: ${permissions}.`);
   return parts.join(" ");
 }
 
@@ -273,13 +279,6 @@ function rewriteLlmsTxt(llmsTxt, { readMd, apiDescription, apiIndexUrl, startHer
 
 // --- llms-full.txt ----------------------------------------------------------------
 
-const POINTER = /^> For AI agents: this page is available as Markdown at <?(https?:\/\/[^>\s]+?)>?\. /;
-
-function isWebConsoleApiSection(sectionText) {
-  const m = sectionText.match(POINTER);
-  return Boolean(m && m[1].startsWith(WEB_CONSOLE_API_URL));
-}
-
 // Inserts `note` as its own paragraph after the header's H1 description blockquote.
 function addNote(header, note) {
   const lines = header.trimEnd().split("\n");
@@ -290,29 +289,45 @@ function addNote(header, note) {
   return `${lines.join("\n")}\n`;
 }
 
-// Page sections are joined by "\n\n---\n\n"; a page may contain a horizontal
-// rule of its own, so a chunk that doesn't start a page (pointer line or H1)
-// belongs to the previous page.
-function rewriteLlmsFull(full, { isApiPage, note, header }) {
-  const chunks = full.split(SECTION_SEPARATOR);
-  const out = [addNote(header ?? chunks[0], note)];
-  let dropping = false;
-  for (let i = 1; i < chunks.length; i++) {
-    let chunk = chunks[i];
-    let prefix = "";
-    if (chunk.startsWith(FULL_CONTENT_HEADING)) {
-      prefix = FULL_CONTENT_HEADING;
-      chunk = chunk.slice(prefix.length);
-    }
-    const startsPage = POINTER.test(chunk) || /^# /.test(chunk);
-    if (startsPage) dropping = isApiPage(chunk);
-    if (dropping) {
-      if (prefix) out.push(prefix.trimEnd());
-      continue;
-    }
-    out.push(prefix + chunk);
+// The inner plugin writes llms-full.txt as: the llms.txt content, then
+// "\n\n---\n\n# Full Documentation Content\n\n", then each page's .md file
+// verbatim followed by "\n\n---\n\n". Pages are recognised by matching their
+// known .md content at each position (`pages`: Map<.md URL, Markdown>), not by
+// guessing from their first line; pages may contain "---" rules of their own.
+// Pages for which isApiPage(url) is true are dropped; every other page is kept.
+// Content that matches no known page throws rather than being guessed at.
+function rewriteLlmsFull(full, { pages, isApiPage, note, header }) {
+  const marker = `${SECTION_SEPARATOR}${FULL_CONTENT_HEADING}`;
+  const at = full.indexOf(marker);
+  if (at < 0) throw new Error("llms-full.txt: no Full Documentation Content section");
+  const body = full.slice(at + marker.length);
+
+  // Candidates by their first characters, longest content first.
+  const PREFIX = 32;
+  const byPrefix = new Map();
+  for (const [url, markdown] of pages) {
+    if (!markdown) continue;
+    const key = markdown.slice(0, PREFIX);
+    if (!byPrefix.has(key)) byPrefix.set(key, []);
+    byPrefix.get(key).push({ url, section: `${markdown}${SECTION_SEPARATOR}` });
   }
-  return out.join(SECTION_SEPARATOR);
+  for (const list of byPrefix.values()) list.sort((a, b) => b.section.length - a.section.length);
+
+  const kept = [];
+  let pos = 0;
+  while (pos < body.length) {
+    const candidates = [...byPrefix.entries()]
+      .filter(([key]) => body.startsWith(key, pos))
+      .flatMap(([, list]) => list);
+    const page = candidates.find((c) => body.startsWith(c.section, pos));
+    if (!page) {
+      throw new Error(`llms-full.txt: no known page at offset ${pos}: ${JSON.stringify(body.slice(pos, pos + 80))}`);
+    }
+    if (!isApiPage(page.url)) kept.push(page.section);
+    pos += page.section.length;
+  }
+
+  return `${addNote(header ?? full.slice(0, at), note)}${marker}${kept.join("")}`;
 }
 
 // --- build -------------------------------------------------------------------
@@ -320,18 +335,33 @@ function rewriteLlmsFull(full, { isApiPage, note, header }) {
 function markdownReader(outDir) {
   return (url) => {
     if (!url.startsWith(`${SITE_URL}/`) || !url.endsWith(".md")) return null;
-    const file = path.join(outDir, decodeURI(url.slice(SITE_URL.length + 1)));
+    let relative;
+    try {
+      relative = decodeURI(url.slice(SITE_URL.length + 1));
+    } catch (err) {
+      if (err instanceof URIError) return null;
+      throw err;
+    }
+    const file = path.join(outDir, relative);
     return fs.existsSync(file) ? fs.readFileSync(file, "utf8") : null;
   };
 }
 
-function apiDescriber() {
+function operationsByMarkdownUrl() {
   const byMarkdownUrl = new Map();
   for (const entry of getLoadedIndex().values()) byMarkdownUrl.set(`${entry.pageUrl}.md`, entry);
-  return (url) => {
-    const entry = byMarkdownUrl.get(url);
-    return entry ? apiDescriptionFor(entry) : null;
-  };
+  return byMarkdownUrl;
+}
+
+// .md URL -> Markdown for every page entry of the (original) llms.txt.
+function pagesOf(llmsTxt, readMd) {
+  const pages = new Map();
+  for (const line of llmsTxt.split("\n")) {
+    const m = line.match(ENTRY);
+    const markdown = m && readMd(m[2]);
+    if (markdown) pages.set(m[2], markdown);
+  }
+  return pages;
 }
 
 async function postProcessLlms(outDir, options) {
@@ -340,9 +370,12 @@ async function postProcessLlms(outDir, options) {
   const llmsTxtPath = path.join(outDir, "llms.txt");
   const fullPath = path.join(outDir, "llms-full.txt");
 
-  const { main, apiIndex } = rewriteLlmsTxt(fs.readFileSync(llmsTxtPath, "utf8"), {
-    readMd: markdownReader(outDir),
-    apiDescription: apiDescriber(),
+  const readMd = markdownReader(outDir);
+  const operations = operationsByMarkdownUrl();
+  const llmsTxt = fs.readFileSync(llmsTxtPath, "utf8");
+  const { main, apiIndex } = rewriteLlmsTxt(llmsTxt, {
+    readMd,
+    apiDescription: (url) => (operations.has(url) ? apiDescriptionFor(operations.get(url)) : null),
     apiIndexUrl: `${SITE_URL}/${API_INDEX_PATH}`,
     startHere,
     apiIndexHeader,
@@ -353,7 +386,8 @@ async function postProcessLlms(outDir, options) {
 
   if (fs.existsSync(fullPath)) {
     const full = rewriteLlmsFull(fs.readFileSync(fullPath, "utf8"), {
-      isApiPage: isWebConsoleApiSection,
+      pages: pagesOf(llmsTxt, readMd),
+      isApiPage: (url) => operations.get(url)?.specKey === "webConsole",
       note: fullNote,
       header: main,
     });
@@ -367,7 +401,7 @@ module.exports = {
   apiDescriptionFor,
   rewriteLlmsTxt,
   rewriteLlmsFull,
-  isWebConsoleApiSection,
+  markdownReader,
   postProcessLlms,
   API_INDEX_PATH,
 };
