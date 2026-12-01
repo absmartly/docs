@@ -25,16 +25,15 @@ buildTest("main llms.txt is under 50,000 characters and has no Web Console endpo
   assert.deepStrictEqual(wcEntries, []);
 });
 
-buildTest("llms.txt descriptions are not truncated or Markdown-formatted", () => {
-  const { isTruncated } = require("./llms-markdown/postprocess-llms");
-  for (const file of ["llms.txt", API_INDEX]) {
-    for (const line of read(file).split("\n")) {
-      const m = line.match(/^- \[(.*?)\]\((https:[^)]*)\): (.*)$/);
-      if (!m) continue;
-      assert.ok(!m[3].includes("**") && !m[3].includes(":::"), `${file}: ${line}`);
-      // Descriptions that fell back to the page title are allowed.
-      if (m[3] !== m[1]) assert.ok(!isTruncated(m[3]), `${file}: truncated: ${line}`);
-    }
+buildTest("API endpoint descriptions in the index are not Markdown-formatted", () => {
+  const endpoints = read(API_INDEX).split("\n## Endpoints\n")[1].split("\n").filter((l) => l.startsWith("- ["));
+  for (const line of endpoints) assert.ok(!line.includes("**") && !line.includes(":::"), line);
+});
+
+buildTest("link URLs in the agent indexes contain no raw spaces", () => {
+  for (const file of ["llms.txt", API_INDEX, "llms-full.txt"]) {
+    const raw = read(file).split("\n").filter((l) => /\]\(https?:[^)]* [^)]*\.md\)/.test(l));
+    assert.deepStrictEqual(raw, [], `${file}: raw spaces in link URLs`);
   }
 });
 
@@ -84,17 +83,21 @@ buildTest("the Web Console API index and any sub-index are under 50,000 characte
 
 buildTest("llms-full.txt excludes Web Console endpoint pages but keeps Collector ones", () => {
   const full = read("llms-full.txt");
-  // Pages that keep a pointer line: the overview and the hand-written examples, never endpoint pages.
-  const wcPages = [...full.matchAll(/Markdown at <(https:[^>]*Web-Console-API\/[^>]*)\.md>/g)].map((m) => m[1]);
-  const endpointPages = wcPages.filter((u) => !u.endsWith("/absmartly-web-console-api") && !u.includes("/examples/"));
-  assert.deepStrictEqual(endpointPages, [], "Web Console endpoint pages left in llms-full.txt");
-  assert.ok(full.includes("SDK-API/collector-health-check.md"));
-  // Pages without a pointer line are kept, including the Web Console API overview.
-  const overview = read("docs/APIs-and-SDKs/Web-Console-API/absmartly-web-console-api.md");
-  const collectorOverview = read("docs/APIs-and-SDKs/SDK-API/absmartly-collector-api.md");
+  const sources = [...full.matchAll(/^Source: <([^>]*)> \(operationId `/gm)].map((m) => m[1]);
+  assert.deepStrictEqual(sources.filter((u) => u.includes("web-console")), [], "Web Console endpoint pages left in llms-full.txt");
+  assert.ok(sources.some((u) => u.includes("collector")), "Collector endpoint pages missing");
+  assert.ok(full.includes("# Check Service Health"));
+  const withoutPointer = (md) => md.replace(/^> For AI agents:.*\n\n/, "");
+  const overview = withoutPointer(read("docs/APIs-and-SDKs/Web-Console-API/absmartly-web-console-api.md"));
+  const collectorOverview = withoutPointer(read("docs/APIs-and-SDKs/SDK-API/absmartly-collector-api.md"));
   assert.ok(full.includes(`${overview}\n\n---\n\n`), "Web Console API overview page missing");
   assert.ok(full.includes(`${collectorOverview}\n\n---\n\n`), "Collector API overview page missing");
   assert.ok(full.includes(`${WC_URL}llms.txt`), "note pointing to the API index");
+});
+
+buildTest("llms-full.txt has at most one agent pointer line", () => {
+  const pointers = read("llms-full.txt").split("For AI agents:").length - 1;
+  assert.ok(pointers <= 1, `${pointers} pointer lines`);
 });
 
 buildTest("every generated .md page is under 50,000 characters", () => {
@@ -124,15 +127,16 @@ buildTest("page Markdown starts with the agent pointer line (before the H1) and 
   assert.ok(html.includes("For AI agents: this page is available as Markdown at"));
   assert.ok(html.includes(`${SITE}/docs/glossary.md`) && html.includes(`${SITE}/llms.txt`));
   assert.ok(!/<p[^>]*>For AI agents/.test(html), "pointer must not be a <p> (Algolia)");
+  assert.match(html, /<div[^>]*class="agent-pointer[^"]*"[^>]*aria-hidden="true"|<div[^>]*aria-hidden="true"[^>]*class="agent-pointer/, "pointer must be aria-hidden");
 });
 
 buildTest("the SSO page's Markdown URLs are percent-encoded and match the llms.txt entry", () => {
   const rel = "docs/Third-party-integrations/SSO/Okta SAML Setup";
-  // The inner plugin's llms.txt entries keep raw spaces; compare decoded.
   const listed = read("llms.txt").match(/\[SAML SSO - Okta\]\((https:[^)]*)\)/);
   assert.ok(listed, "Okta page listed in llms.txt");
   const encoded = `${SITE}/${rel.replace(/ /g, "%20")}.md`;
-  assert.strictEqual(decodeURI(encoded), decodeURI(listed[1]));
+  assert.strictEqual(listed[1], encoded);
+  assert.ok(fs.existsSync(path.join(buildDir, decodeURI(new URL(encoded).pathname))), "encoded .md URL does not resolve");
   const pointer = read(`${rel}.md`).split("\n")[0];
   assert.ok(pointer.includes(`<${encoded}>`), pointer);
   assert.ok(!/\.absmartly\.com\/[^ >)]* /.test(pointer), `raw space in pointer URL: ${pointer}`);

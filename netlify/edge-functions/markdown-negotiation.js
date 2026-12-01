@@ -85,7 +85,7 @@ export function htmlPathForMarkdown(mdPath) {
 
 // Points search engines at the HTML page instead of its Markdown copy.
 function setCanonicalLink(headers, mdPath, origin) {
-  headers.set("Link", `<${origin}${htmlPathForMarkdown(mdPath)}>; rel="canonical"`);
+  headers.append("Link", `<${origin}${htmlPathForMarkdown(mdPath)}>; rel="canonical"`);
 }
 
 function withHeaders(response, edit) {
@@ -139,12 +139,14 @@ async function handleMarkdownUrl(request, context, url) {
   return response;
 }
 
-// Returns null on any failure so the caller falls back to HTML.
+// Returns { response, path } with the path of the Markdown actually served
+// (after redirects), or null on any failure so the caller falls back to HTML.
 async function fetchMarkdown(mdPath, origin) {
   try {
     const res = await fetch(new URL(mdPath, origin), { headers: { accept: "text/markdown" } });
-    if (res.ok) return res;
-    console.warn(`markdown-negotiation: ${mdPath} returned ${res.status}; serving HTML`);
+    const path = res.redirected ? new URL(res.url).pathname : mdPath;
+    if (res.ok && path.endsWith(".md")) return { response: res, path };
+    console.warn(`markdown-negotiation: ${mdPath} returned ${res.status} from ${path}; serving HTML`);
   } catch (err) {
     console.warn(`markdown-negotiation: fetching ${mdPath} failed: ${err}; serving HTML`);
   }
@@ -159,18 +161,20 @@ export default async function handler(request, context) {
   const mdPath = markdownPathFor(url.pathname);
 
   if (mdPath && prefersMarkdown(request.headers.get("accept"))) {
-    const mdResponse = await fetchMarkdown(mdPath, url.origin);
-    if (mdResponse) {
-      const headers = new Headers(mdResponse.headers);
+    const markdown = await fetchMarkdown(mdPath, url.origin);
+    if (markdown) {
+      const headers = new Headers(markdown.response.headers);
       // fetch() hands back a decoded body; the upstream encoding/length no
       // longer describe it.
       headers.delete("Content-Encoding");
       headers.delete("Content-Length");
       headers.set("Content-Type", "text/markdown; charset=utf-8");
-      headers.set("Content-Location", mdPath);
-      setCanonicalLink(headers, mdPath, siteOrigin(context, url.origin));
+      headers.set("Content-Location", markdown.path);
+      // The .md response passed through this function and already has its canonical.
+      headers.delete("Link");
+      setCanonicalLink(headers, markdown.path, siteOrigin(context, url.origin));
       appendVary(headers);
-      return new Response(mdResponse.body, { status: 200, headers });
+      return new Response(markdown.response.body, { status: 200, headers });
     }
     // No Markdown version (e.g. landing page): fall through to HTML.
   }

@@ -1,8 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const {
-  extractDescription,
-  isTruncated,
   rewriteLlmsTxt,
   rewriteLlmsFull,
   apiDescriptionFor,
@@ -13,143 +11,6 @@ const SITE = "https://docs.absmartly.com";
 const WC = `${SITE}/docs/APIs-and-SDKs/Web-Console-API`;
 const pointer = (url) =>
   `> For AI agents: this page is available as Markdown at <${url}.md>. The full documentation index is at <${SITE}/llms.txt>.`;
-
-// --- extractDescription -----------------------------------------------------
-
-test("extractDescription returns the first full sentences, skipping the H1 and pointer", () => {
-  const md = [
-    pointer(`${SITE}/docs/a`),
-    "",
-    "# Authentication",
-    "",
-    "The ABsmartly MCP server supports two authentication methods. Both are configured per client — there are no server-side secrets, so credentials are always provided by your MCP client and isolated per connection.",
-  ].join("\n");
-  assert.strictEqual(
-    extractDescription(md),
-    "The ABsmartly MCP server supports two authentication methods.",
-  );
-});
-
-test("extractDescription takes two sentences when they fit in 200 characters", () => {
-  const md = "# T\n\nFirst sentence here. Second one [with a link](https://x.y/z.md) too! Third is left out.";
-  assert.strictEqual(extractDescription(md), "First sentence here. Second one with a link too!");
-});
-
-test("extractDescription skips an image and an admonition before the prose", () => {
-  const md = [
-    "# Zuko Integration",
-    "",
-    "![A screenshot of Zuko](/assets/zuko.png)",
-    "",
-    "> **Note**",
-    ">",
-    "> This needs a Zuko account.",
-    "",
-    "Zuko is a form analytics tool. You can send its events to ABsmartly.",
-  ].join("\n");
-  assert.strictEqual(
-    extractDescription(md),
-    "Zuko is a form analytics tool. You can send its events to ABsmartly.",
-  );
-});
-
-test("extractDescription skips headings, tables, code fences, lists and bold-only labels", () => {
-  const md = [
-    "# Global Options",
-    "",
-    "## Global options",
-    "",
-    "**Overview**",
-    "",
-    "| a | b |",
-    "| - | - |",
-    "| 1 | 2 |",
-    "",
-    "```bash",
-    "abs doctor. Not a sentence.",
-    "```",
-    "",
-    "- [Link one](https://x.y/one.md)",
-    "- [Link two](https://x.y/two.md)",
-    "",
-    "Every command accepts these options.",
-  ].join("\n");
-  assert.strictEqual(extractDescription(md), "Every command accepts these options.");
-});
-
-test("extractDescription returns null for a page with only a table and code", () => {
-  const md = "# Only data\n\n| a | b |\n| - | - |\n| 1 | 2 |\n\n```js\nconst x = 1.\n```\n";
-  assert.strictEqual(extractDescription(md), null);
-});
-
-test("extractDescription does not split on e.g.", () => {
-  assert.strictEqual(
-    extractDescription("# T\n\nUse a key (e.g. Settings → API Keys) for this. Done."),
-    "Use a key (e.g. Settings → API Keys) for this. Done.",
-  );
-});
-
-test("an over-long first sentence is cut at a clause boundary, never replaced by a later paragraph", () => {
-  const clause = "This release marks the start of the data retention rollout for every workspace on the platform";
-  const long = `${clause}, ${"and it also changes many other things across reports ".repeat(3).trim()}.`;
-  assert.ok(long.length > 200);
-  assert.strictEqual(extractDescription(`# T\n\n${long}\n\nShort one.`), `${clause}.`);
-  // No clause boundary to cut at: the caller falls back to the title.
-  const unbroken = `${"word ".repeat(50).trim()}.`;
-  assert.strictEqual(extractDescription(`# T\n\n${unbroken}\n\nShort one.`), null);
-});
-
-test("extractDescription joins hard-wrapped lines of a paragraph", () => {
-  const md = "# T\n\nThe ABsmartly Model Context Protocol (MCP)\nserver connects AI assistants to ABsmartly.";
-  assert.strictEqual(
-    extractDescription(md),
-    "The ABsmartly Model Context Protocol (MCP) server connects AI assistants to ABsmartly.",
-  );
-});
-
-// --- isTruncated --------------------------------------------------------------
-
-test("isTruncated flags mid-sentence, :::, empty and heading descriptions", () => {
-  assert.strictEqual(isTruncated("The ABsmartly MCP server supports two authentication methods. Both are"), true);
-  assert.strictEqual(isTruncated("Global options"), true);
-  assert.strictEqual(isTruncated("Read this first. :::"), true);
-  assert.strictEqual(isTruncated(":::note Something."), true);
-  assert.strictEqual(isTruncated(""), true);
-  assert.strictEqual(isTruncated("Installation.", "# Slack\n\n## Installation.\n"), true);
-  assert.strictEqual(isTruncated("Connect ABsmartly to Snowflake."), false);
-  assert.strictEqual(isTruncated("Run it (authenticated only)"), false);
-  assert.strictEqual(isTruncated("Use `abs doctor`"), false);
-});
-
-test("isTruncated flags a description that stops partway through the first paragraph", () => {
-  const md = "# MCP\n\nThe ABsmartly [Model Context Protocol](https://m.io/) (MCP) server lets AI assistants operate ABsmartly.\n";
-  assert.strictEqual(isTruncated("The ABsmartly Model Context Protocol (MCP)", md), true);
-  assert.strictEqual(isTruncated("The ABsmartly Model Context Protocol (MCP)"), false);
-  const full = "# T\n\nCommon issues and how to fix them. More text follows.\n";
-  assert.strictEqual(isTruncated("Common issues and how to fix them.", full), false);
-});
-
-test("extractDescription turns a lead-in paragraph ending in a colon into a sentence", () => {
-  const md = "# Global Options\n\n## Global options\n\nThese options are available on every command:\n\n| a |\n| - |\n\nThese flags write to stderr.\n";
-  assert.strictEqual(extractDescription(md), "These options are available on every command.");
-});
-
-test("extractDescription drops dash asides from an over-long first sentence", () => {
-  const md =
-    "# MCP\n\nThe ABsmartly MCP server lets AI assistants — Claude, Cursor, VS Code, Windsurf, Gemini, ChatGPT and any other MCP-compatible client of your choosing, local or remote — operate the ABsmartly experimentation platform directly. The AI plans experiments.\n\nIt exposes 230+ commands.\n";
-  assert.strictEqual(
-    extractDescription(md),
-    "The ABsmartly MCP server lets AI assistants operate the ABsmartly experimentation platform directly. The AI plans experiments.",
-  );
-});
-
-test("extractDescription accepts an unpunctuated sentence-length paragraph, not a short label", () => {
-  assert.strictEqual(
-    extractDescription("# M\n\nTo create a new metric, open the catalog and click on `Create metric`\n"),
-    "To create a new metric, open the catalog and click on `Create metric`.",
-  );
-  assert.strictEqual(extractDescription("# M\n\nWhat is an experiment\n"), null);
-});
 
 // --- apiDescriptionFor ----------------------------------------------------------
 
@@ -226,8 +87,6 @@ Every page is available as Markdown.
 
 - [Authentication](${SITE}/docs/APIs-and-SDKs/MCP-Server/authentication.md): The ABsmartly MCP server supports two authentication methods. Both are
 - [Global Options & Configuration](${SITE}/docs/APIs-and-SDKs/CLI-Documentation/configuration.md): Global options
-- [Admonition page](${SITE}/docs/a/admonition.md): :::note
-- [Data only](${SITE}/docs/a/data-only.md): Overview
 - [Good page](${SITE}/docs/a/good.md): Connect ABsmartly to Snowflake.
 - [Set experiment to development](${WC}/003-set-experiment-to-development.md): **Required Permissions**: \`Experiment Development\` or \`Experiment Admin\`
 - [ABsmartly Web Console API](${WC}/absmartly-web-console-api.md): An OpenAPI Specification that describes the ABsmartly API for working wit
@@ -237,24 +96,12 @@ Every page is available as Markdown.
 ### glossary
 
 - [SAML SSO - Okta](${SITE}/docs/SSO/Okta SAML Setup.md): The ABsmartly Web Console supports SAML SSO with Okta.
+- [Already encoded](${SITE}/docs/SSO/Azure%20SAML%20Setup.md): Encoded once.
 
 ## Optional
 - [Web Console API OpenAPI spec](${SITE}/openapi/web-console-api.yaml): Full schemas
 - [Missing page](${SITE}/docs/missing.md): Left as it is
 `;
-
-const MDS = {
-  [`${SITE}/docs/APIs-and-SDKs/MCP-Server/authentication.md`]:
-    `${pointer(`${SITE}/docs/APIs-and-SDKs/MCP-Server/authentication`)}\n\n# Authentication\n\nThe ABsmartly MCP server supports two authentication methods. Both are configured per client — there are no server-side secrets, so credentials are always provided by your MCP client and isolated per connection.\n`,
-  [`${SITE}/docs/APIs-and-SDKs/CLI-Documentation/configuration.md`]:
-    "# Global Options & Configuration\n\n## Global options\n\nEvery command accepts these options.\n",
-  [`${SITE}/docs/a/admonition.md`]: "# Admonition page\n\n> **Note**\n>\n> Careful.\n\nThis page explains admonitions.\n",
-  [`${SITE}/docs/a/data-only.md`]: "# Data only\n\n## Overview\n\n| a | b |\n| - | - |\n",
-  [`${SITE}/docs/a/good.md`]: "# Good\n\nSomething else entirely.\n",
-  [`${WC}/absmartly-web-console-api.md`]:
-    "# ABsmartly Web Console API\n\nAn OpenAPI Specification that describes the ABsmartly API for working with experiments. More here.\n",
-  [`${SITE}/docs/SSO/Okta SAML Setup.md`]: "# Okta\n\nUnused.\n",
-};
 
 const API = {
   [`${WC}/003-set-experiment-to-development.md`]:
@@ -273,7 +120,6 @@ const START_HERE = [
 
 function rewrite() {
   return rewriteLlmsTxt(LLMS_TXT, {
-    readMd: (url) => MDS[url] ?? null,
     apiDescription: (url) => API[url] ?? null,
     apiIndexUrl: API_INDEX_URL,
     startHere: START_HERE,
@@ -283,29 +129,24 @@ function rewrite() {
 
 const entryLine = (text, title) => text.split("\n").find((l) => l.startsWith(`- [${title}](`));
 
-test("rewriteLlmsTxt replaces a truncated description with full sentences from the page", () => {
+test("rewriteLlmsTxt keeps the plugin's description for non-API entries", () => {
+  const { main } = rewrite();
+  assert.match(entryLine(main, "Authentication"), /\): The ABsmartly MCP server supports two authentication methods\. Both are$/);
+  assert.match(entryLine(main, "Global Options & Configuration"), /\): Global options$/);
+  assert.match(entryLine(main, "Good page"), /\): Connect ABsmartly to Snowflake\.$/);
+});
+
+test("rewriteLlmsTxt percent-encodes URLs with spaces, without encoding twice", () => {
   const { main } = rewrite();
   assert.strictEqual(
-    entryLine(main, "Authentication"),
-    `- [Authentication](${SITE}/docs/APIs-and-SDKs/MCP-Server/authentication.md): The ABsmartly MCP server supports two authentication methods.`,
+    entryLine(main, "SAML SSO - Okta"),
+    `- [SAML SSO - Okta](${SITE}/docs/SSO/Okta%20SAML%20Setup.md): The ABsmartly Web Console supports SAML SSO with Okta.`,
   );
+  assert.match(entryLine(main, "Already encoded"), /\/Azure%20SAML%20Setup\.md\)/);
+  for (const line of main.split("\n")) assert.ok(!/\]\([^)]* /.test(line), line);
 });
 
-test("rewriteLlmsTxt replaces heading-only and ::: descriptions, falls back to the title", () => {
-  const { main } = rewrite();
-  assert.match(entryLine(main, "Global Options & Configuration"), /\): Every command accepts these options\.$/);
-  assert.match(entryLine(main, "Admonition page"), /\): This page explains admonitions\.$/);
-  assert.match(entryLine(main, "Data only"), /\): Data only$/);
-  assert.ok(!main.includes(":::"));
-});
-
-test("rewriteLlmsTxt leaves good descriptions untouched and handles URLs with spaces", () => {
-  const { main } = rewrite();
-  assert.match(entryLine(main, "Good page"), /\): Connect ABsmartly to Snowflake\.$/);
-  assert.match(entryLine(main, "SAML SSO - Okta"), /Okta SAML Setup\.md\): The ABsmartly Web Console supports SAML SSO with Okta\.$/);
-});
-
-test("rewriteLlmsTxt leaves entries without a page Markdown file (spec links) untouched", () => {
+test("rewriteLlmsTxt leaves spec links and other entries untouched", () => {
   const { main } = rewrite();
   assert.match(entryLine(main, "Web Console API OpenAPI spec"), /\): Full schemas$/);
   assert.match(entryLine(main, "Missing page"), /\): Left as it is$/);
@@ -332,7 +173,7 @@ test("rewriteLlmsTxt moves Web Console entries to the API index and links it onc
   );
   assert.match(
     entryLine(apiIndex, "ABsmartly Web Console API"),
-    /\): An OpenAPI Specification that describes the ABsmartly API for working with experiments\. More here\.$/,
+    /\): An OpenAPI Specification that describes the ABsmartly API for working wit$/,
   );
   assert.ok(apiIndex.indexOf("## Overview and examples") < apiIndex.indexOf("## Endpoints"));
   assert.ok(!apiIndex.includes("**"));
@@ -391,6 +232,12 @@ test("rewriteLlmsFull drops Web Console endpoint pages and keeps every other pag
   assert.ok(!out.includes("Old description."));
   assert.ok(out.startsWith("# The ABsmartly Docs\n\n> New description.\n\nWeb Console API endpoints are not included here.\n\n## Start here"));
   assert.ok(!out.includes("---\n\n---"));
+});
+
+test("rewriteLlmsFull strips the agent pointer line from every page", () => {
+  const out = rewriteFull();
+  assert.ok(!out.includes("For AI agents"));
+  assert.match(out, /# Full Documentation Content\n\n# ABsmartly CLI\n\nCLI body\.\n\n---\n\n# Check Service Health\n\nCollector body\./);
 });
 
 test("rewriteLlmsFull keeps a page starting with `Version:` that follows an endpoint page", () => {

@@ -11,6 +11,8 @@ function encodeUrlPath(url) {
   );
 }
 
+const POINTER_LEAD = "For AI agents: this page is available as Markdown at ";
+
 // The pointer sentence as segments, shared by the Markdown line below and the
 // React component (which renders the two URLs as links), so the wording lives
 // in one place. `pageUrl` is the page's absolute URL without a trailing slash;
@@ -18,7 +20,7 @@ function encodeUrlPath(url) {
 function pointerParts(pageUrl, siteUrl) {
   if (!siteUrl) throw new Error("pointerParts: siteUrl is required");
   return {
-    before: "For AI agents: this page is available as Markdown at ",
+    before: POINTER_LEAD,
     markdownUrl: encodeUrlPath(`${pageUrl}.md`),
     between: ". The full documentation index is at ",
     llmsUrl: `${siteUrl}/llms.txt`,
@@ -31,4 +33,4 @@ function pointerLine(pageUrl, siteUrl) {
   return `> ${p.before}${p.markdownUrl}${p.between}${p.llmsUrl}${p.after}`;
 }
 
-module.exports = { pointerLine, pointerParts, encodeUrlPath };
+module.exports = { pointerLine, pointerParts, encodeUrlPath, POINTER_LEAD };

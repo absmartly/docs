@@ -227,6 +227,51 @@ Deno.test(".md URLs of redirected pages follow the page's redirect", async () =>
   eq(loc(r), "/docs/APIs-and-SDKs/Web-Console-API/api-key-get.md");
 });
 
+Deno.test("negotiation after a redirect: canonical and Content-Location name the final page", async () => {
+  const finalMd = PAGE.replace(/\/$/, ".md");
+  globalThis.fetch = async () => {
+    const r = await serve(finalMd);
+    Object.defineProperties(r, {
+      redirected: { value: true },
+      url: { value: `https://x${finalMd}` },
+    });
+    return r;
+  };
+  try {
+    const r = await handler(new Request("https://x/docs/getting-started", { headers: { accept: "text/markdown" } }), {
+      next: () => serve("/docs/getting-started"),
+    });
+    eq(r.status, 200);
+    eq(r.headers.get("link"), canonicalLink(PAGE));
+    eq(r.headers.get("content-location"), finalMd);
+    eq(MD_START.test(await r.text()), true);
+  } finally {
+    globalThis.fetch = (u) => serve(new URL(u).pathname);
+  }
+});
+
+Deno.test("negotiated Markdown has one canonical Link when the .md fetch already carries one", async () => {
+  globalThis.fetch = (u) => handler(new Request(u), { next: () => serve(new URL(u).pathname) });
+  try {
+    const r = await call(PAGE, "text/markdown");
+    eq(r.headers.get("link"), canonicalLink(PAGE));
+  } finally {
+    globalThis.fetch = (u) => serve(new URL(u).pathname);
+  }
+});
+
+Deno.test(".md responses keep an upstream Link header next to the canonical one", async () => {
+  const r = await handler(new Request("https://x/docs/glossary.md"), {
+    next: async () => {
+      const served = await serve("/docs/glossary.md");
+      const h = new Headers(served.headers);
+      h.set("link", `</fonts/a.woff2>; rel="preload"`);
+      return new Response(served.body, { status: 200, headers: h });
+    },
+  });
+  eq(r.headers.get("link"), `</fonts/a.woff2>; rel="preload", ${canonicalLink("/docs/glossary/")}`);
+});
+
 Deno.test(".md redirect probing survives fetch failures", async () => {
   globalThis.fetch = () => Promise.reject(new TypeError("network"));
   try {

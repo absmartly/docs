@@ -54,8 +54,11 @@ yarn gen:api
   (e.g. `/docs/glossary/` -> `/docs/glossary.md`) and writes `/llms.txt` and `/llms-full.txt`.
 - It is wrapped by `plugins/llms-markdown/llms-txt-wrapper.js`, whose `postBuild` then runs
   `postprocess-llms.js` (options: `postProcess` in `docusaurus.config.js`): adds the "Start here"
-  block, moves Web Console API endpoints to `/docs/APIs-and-SDKs/Web-Console-API/llms.txt`, fixes
-  truncated descriptions, and drops Web Console endpoint pages from `/llms-full.txt`.
+  block, moves Web Console API endpoints to `/docs/APIs-and-SDKs/Web-Console-API/llms.txt`,
+  describes API entries from the OpenAPI spec, percent-encodes link URLs, and drops Web Console
+  endpoint pages and the per-page pointer lines from `/llms-full.txt`. Other entries keep the
+  inner plugin's description (front-matter `description`, else the first source line of the first
+  paragraph), so every page needs a one-sentence `description:`.
 - `plugins/llms-markdown/rehype-docusaurus-cleanup.js` rewrites tabs, code blocks, admonitions and
   `<details>` into plain HTML first so they survive the conversion.
 - `netlify/edge-functions/markdown-negotiation.js` serves the `.md` at the normal page URL when the
@@ -87,14 +90,15 @@ yarn gen:api
   pages never ship as sparse Markdown. `/search` is excluded via `excludeRoutes` (both `/search`
   and `/search/`, as routes carry trailing slashes).
 - llms.txt structure: a "Start here" block, Web Console endpoints split out to
-  `/docs/APIs-and-SDKs/Web-Console-API/llms.txt`, descriptions rewritten by `postprocess-llms.js`;
-  `/llms-full.txt` excludes Web Console endpoint pages. Every `.md` and `/llms.txt` must stay under
+  `/docs/APIs-and-SDKs/Web-Console-API/llms.txt`, API descriptions written by `postprocess-llms.js`;
+  `/llms-full.txt` excludes Web Console endpoint pages and pointer lines. Every `.md` and `/llms.txt` must stay under
   50,000 characters (enforced by `plugins/build-checks.test.js`).
 - Pointer line and copy menu on rendered pages: `src/theme/DocItem/Content/index.js` is an ejected
   copy of the upstream component, so re-diff it against `@docusaurus/theme-classic` when upgrading
   Docusaurus. It uses `src/components/AgentPointer`, `src/components/PageAiActions` (copy-page
   menu, copying via `src/utils/copyMarkdown.js`) and `src/utils/markdownUrl.js`.
-- The edge function also sets a canonical `Link` header on `.md` responses, and `netlify.toml` sets
+- The edge function also sets a canonical `Link` header on `.md` responses (for negotiated
+  Markdown, from the final URL when the `.md` fetch was redirected), and `netlify.toml` sets
   `X-Robots-Tag: noindex` on `/llms-full.txt`.
 - Known limits: the inner plugin's `docusaurus llms-txt` CLI command is unsupported (the API index
   is not loaded there; use `yarn build`). `yarn clean:api` also deletes the tracked
