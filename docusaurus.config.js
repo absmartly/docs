@@ -231,6 +231,7 @@ const config = {
             "> REST API for managing experiments, feature flags, metrics, goals, teams and settings in ABsmartly. " +
             "Authenticate with `Authorization: Api-Key <key>` (API key from Settings → API Keys) or a federated OIDC access token. " +
             `Full request/response schemas: ${SITE_URL}/openapi/web-console-api.yaml\n\n` +
+            "Some endpoints return HTTP 200 with `ok: false` on failure; always check `ok`.\n\n" +
             `Each endpoint page below is Markdown. The main documentation index is at ${SITE_URL}/llms.txt.\n`,
           fullNote:
             "This file has the guides and the Collector API pages. Web Console API endpoint pages are not " +

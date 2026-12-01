@@ -3,7 +3,7 @@ const assert = require("node:assert");
 const path = require("path");
 const si = require("./spec-index");
 const { buildTitleMap } = require("./api-titles");
-const { renderOperationMarkdown, MAX_CHARS } = require("./render-operation");
+const { renderOperationMarkdown, MAX_CHARS, SIZE_BUDGET } = require("./render-operation");
 const { pointerLine } = require("../pointer");
 
 const siteDir = path.resolve(__dirname, "../../..");
@@ -98,7 +98,7 @@ test("every operation renders under the cap without :::", async () => {
   const idx = await load();
   for (const [k, e] of idx) {
     const md = render(e);
-    assert.ok(md.length <= MAX_CHARS, `${k} is ${md.length}`);
+    assert.ok(md.length < SIZE_BUDGET, `${k} is ${md.length}`);
     assert.ok(!md.includes(":::"), k);
     noEmptySections(md);
   }
@@ -218,6 +218,8 @@ test("every named response example is rendered with its summary or key", () => {
   assert.ok(md.includes('"id": 7'));
 });
 
+const NOT_OK = "This endpoint can return HTTP 200 with `ok: false` on failure; always check `ok`.";
+
 test("endpoints whose 200 can carry ok: false say so", () => {
   const md = renderOperationMarkdown(fixture("webConsole", okResponses(undefined)), { pageUrl: "https://x/y" });
   assert.ok(md.includes("This endpoint can return HTTP 200 with `ok: false` on failure; always check `ok`."), md);
@@ -240,7 +242,71 @@ test("the size guard drops extra examples before the first one", () => {
   );
   assert.ok(md.includes('"id": 1'), md.slice(0, 2000));
   assert.ok(!md.includes("xxxxxxxxxx"));
-  assert.ok(md.length < MAX_CHARS);
+  assert.ok(md.length < SIZE_BUDGET);
+});
+
+const plainResponses = (examples) => ({
+  responses: {
+    200: {
+      description: "OK",
+      content: { "application/json": { schema: { type: "object", properties: { ok: { type: "boolean" } } }, examples } },
+    },
+  },
+});
+
+test("an ok: false 200 example triggers the note even when the schema does not model it", () => {
+  const md = renderOperationMarkdown(
+    fixture("webConsole", plainResponses({ failed: { value: { ok: false, errors: ["nope"] } } })),
+    { pageUrl: "https://x/y" },
+  );
+  assert.ok(md.includes(NOT_OK), md);
+});
+
+test("the example-driven note survives the size guard dropping every response example", () => {
+  const huge = "x".repeat(MAX_CHARS);
+  const md = renderOperationMarkdown(
+    fixture("webConsole", plainResponses({ failed: { value: { ok: false, errors: [huge] } } })),
+    { pageUrl: "https://x/y" },
+  );
+  assert.ok(!md.includes("xxxxxxxxxx"));
+  assert.ok(md.includes(NOT_OK), md.slice(0, 2000));
+});
+
+test("with only one example per response the size guard keeps a success example", () => {
+  const md = renderOperationMarkdown(
+    fixture(
+      "webConsole",
+      okResponses({
+        failed: { value: { ok: false, errors: ["first error"] } },
+        succeeded: { value: { ok: true, id: 1 } },
+        huge: { value: { ok: false, errors: ["x".repeat(MAX_CHARS)] } },
+      }),
+    ),
+    { pageUrl: "https://x/y" },
+  );
+  assert.ok(md.includes('"id": 1'), md.slice(0, 2000));
+  assert.ok(!md.includes("first error"));
+  assert.ok(!md.includes("xxxxxxxxxx"));
+});
+
+test("example captions keep pipes unescaped", () => {
+  const md = renderOperationMarkdown(
+    fixture("webConsole", okResponses({ a: { summary: "on | off", value: { ok: true, id: 1 } } })),
+    { pageUrl: "https://x/y" },
+  );
+  assert.ok(md.includes("Example: on | off"), md);
+});
+
+test("real endpoints that return ok: false in a 200 carry the note", async () => {
+  const idx = await load();
+  for (const k of [
+    "PUT /experiment_custom_sections/order",
+    "POST /experiments/{experimentId}/activity/{commentId}/reply",
+    "POST /experiments",
+  ]) {
+    assert.ok(idx.get(k), k);
+    assert.ok(render(idx.get(k)).includes(NOT_OK), k);
+  }
 });
 
 test("type arrays read 'a or b' in parameter tables", () => {

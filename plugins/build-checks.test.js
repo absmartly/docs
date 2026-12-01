@@ -66,6 +66,7 @@ buildTest("every API endpoint .md has the spec-derived reference and no admoniti
 buildTest("the Web Console API index lists every endpoint", () => {
   const index = read(API_INDEX);
   assert.match(index, /^# ABsmartly Web Console API\n/);
+  assert.ok(index.includes("Some endpoints return HTTP 200 with `ok: false` on failure; always check `ok`."));
   const endpoints = index.split("\n## Endpoints\n")[1].split("\n").filter((l) => l.startsWith("- ["));
   assert.ok(endpoints.length >= 270, `${endpoints.length} endpoints`);
   for (const line of endpoints) assert.match(line, /\): (GET|PUT|POST|DELETE|PATCH|HEAD|OPTIONS) \//);
