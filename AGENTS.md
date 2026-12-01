@@ -111,7 +111,7 @@ yarn gen:api
   extension, relative to the file the link is in (`./get-started.mdx`, `../create.mdx#anchor`,
   `./index.mdx` for a category's index page, `%20` for spaces). Docusaurus turns them into the page
   URL, and `markdown.hooks.onBrokenMarkdownLinks: "throw"` fails the build when one doesn't
-  resolve. Don't write URL links (`./foo`, `/docs/...`): the build doesn't resolve them against
+  resolve. A file link without `./` (`get-started.mdx`) also resolves from the same folder. Don't write URL links (`./foo`, `/docs/...`): the build doesn't resolve them against
   files, and `./foo` silently changes target under trailing slashes.
 - `static/robots.txt` allows all crawlers (AI training crawlers included) everywhere except
   `/search`, and points to the sitemap and `/llms.txt`.
