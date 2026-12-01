@@ -16,9 +16,7 @@ const { siteUrl } = require("./plugins/site-url");
 // branch deploys, so agent-facing links on a preview stay on the preview.
 const SITE_URL = siteUrl();
 
-// Readable API page titles (spec summaries like "Goal [UPDATE]" stay in the sidebar).
-const apiOperations = listOperations(loadRawSpecsSync(__dirname));
-const apiTitleMap = buildTitleMap(apiOperations);
+const apiTitleMap = buildTitleMap(listOperations(loadRawSpecsSync(__dirname)));
 const apiOutputDirs = SPECS.map((s) => path.join(__dirname, s.docsDir));
 
 function readableCreateApiPageMD(page) {
@@ -176,6 +174,7 @@ const config = {
           "pages in one file; the Web Console API endpoints have their own index at " +
           "/docs/APIs-and-SDKs/Web-Console-API/llms.txt.",
         depth: 2,
+        apiTitles: apiTitleMap,
         // Rewrites llms.txt and llms-full.txt after the inner plugin has written
         // them; see plugins/llms-markdown/postprocess-llms.js.
         postProcess: {
@@ -267,10 +266,7 @@ const config = {
             require("./plugins/llms-markdown/remark-fix-md-links"),
             require("./plugins/llms-markdown/remark-tight-lists"),
           ],
-          beforeDefaultRehypePlugins: [
-            [require("./plugins/llms-markdown/rehype-api-markdown"), { siteUrl: SITE_URL }],
-            require("./plugins/llms-markdown/rehype-docusaurus-cleanup"),
-          ],
+          beforeDefaultRehypePlugins: [require("./plugins/llms-markdown/rehype-docusaurus-cleanup")],
         },
       },
     ],

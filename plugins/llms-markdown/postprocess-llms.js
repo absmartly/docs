@@ -8,7 +8,6 @@
 
 const fs = require("fs");
 const path = require("path");
-const { getLoadedIndex } = require("./api/spec-index");
 const { encodeUrlPath, POINTER_LEAD } = require("./pointer");
 
 const { siteUrl: defaultSiteUrl } = require("../site-url");
@@ -194,10 +193,8 @@ function markdownReader(outDir, siteUrl = defaultSiteUrl()) {
   };
 }
 
-function operationsByMarkdownUrl() {
-  const byMarkdownUrl = new Map();
-  for (const entry of getLoadedIndex().values()) byMarkdownUrl.set(`${entry.pageUrl}.md`, entry);
-  return byMarkdownUrl;
+function operationsByMarkdownUrl(index) {
+  return new Map([...index.values()].map((entry) => [`${entry.pageUrl}.md`, entry]));
 }
 
 // .md URL -> Markdown for every page entry of the (original) llms.txt.
@@ -211,14 +208,14 @@ function pagesOf(llmsTxt, readMd) {
   return pages;
 }
 
-async function postProcessLlms(outDir, options, siteUrl = defaultSiteUrl()) {
+async function postProcessLlms(outDir, options, index, siteUrl = defaultSiteUrl()) {
   if (!options) throw new Error("llms-txt wrapper: missing postProcess options");
   const { startHere, apiIndexHeader, fullNote } = options;
   const llmsTxtPath = path.join(outDir, "llms.txt");
   const fullPath = path.join(outDir, "llms-full.txt");
 
   const readMd = markdownReader(outDir, siteUrl);
-  const operations = operationsByMarkdownUrl();
+  const operations = operationsByMarkdownUrl(index);
   const llmsTxt = fs.readFileSync(llmsTxtPath, "utf8");
   const { main, apiIndex } = rewriteLlmsTxt(llmsTxt, {
     apiDescription: (url) => (operations.has(url) ? apiDescriptionFor(operations.get(url)) : null),

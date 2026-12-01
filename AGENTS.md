@@ -71,15 +71,18 @@ yarn gen:api
   its `<head>` (`src/theme/DocItem/Metadata/index.js`, a swizzle wrapper), and the `/llms.txt`
   header explains the `.md` suffix and `Accept: text/markdown` options.
 - API reference Markdown is generated from the OpenAPI specs, not from the client-rendered pages.
-  `llms-txt-wrapper.js` builds the operation index (`api/spec-index.js`: dereferenced specs, page
-  URLs) in its own `postBuild` before awaiting the inner plugin's `postBuild` (Docusaurus runs
-  postBuilds concurrently). `rehype-api-markdown.js` then replaces an endpoint page's content with
+  In its `postBuild` (Docusaurus runs postBuilds concurrently), `llms-txt-wrapper.js` builds the
+  operation index with `buildOperationIndex` (`api/spec-index.js`: dereferenced specs, generated
+  page URLs, readable titles), then runs the inner plugin with `rehype-api-markdown.js` added
+  first to `beforeDefaultRehypePlugins` and given that index, and passes the same index to
+  `postprocess-llms.js`. `rehype-api-markdown.js` replaces an endpoint page's content with
   Markdown from `api/render-operation.js` and `api/render-schema.js`. Auth lines are hand-written
   there (from `APIs-and-SDKs/overview.mdx`), never derived from `securitySchemes`. The raw specs
   are also published at `/openapi/*.yaml` (`publish-openapi-specs.js`) and linked from `/llms.txt`.
 - Readable API titles (`api/api-titles.js`) are applied at parse time by `markdown.parseFrontMatter`
-  plus a `createApiPageMD` wrapper in `docusaurus.config.js`. Sidebar labels keep the spec
-  summaries, and the generated `.api.mdx` files still contain the original `title:`.
+  plus a `createApiPageMD` wrapper in `docusaurus.config.js`, which builds the title map once and
+  also hands it to the wrapper (`apiTitles` option). Sidebar labels keep the spec summaries, and the
+  generated `.api.mdx` files still contain the original `title:`.
 - `pointer.js` holds the pointer line at the top of every `.md` (and of every rendered page): "For AI
   agents: this page is available as Markdown at `<route>.md`. The full documentation index is at
   https://docs.absmartly.com/llms.txt." Its `encodeUrlPath` percent-encodes page URLs (some SSO

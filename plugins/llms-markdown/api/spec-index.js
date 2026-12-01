@@ -70,58 +70,12 @@ async function loadDereferencedSpecs(siteDir) {
   return specs;
 }
 
-function buildOperationIndex(derefSpecs, siteUrl = defaultSiteUrl()) {
-  const index = new Map();
-  for (const o of listOperations(derefSpecs)) {
-    const key = `${o.method} ${o.path}`;
-    if (index.has(key)) throw new Error(`Duplicate operation ${key}`);
-    const spec = SPECS.find((s) => s.key === o.specKey);
-    index.set(key, {
-      ...o,
-      publishedUrl: `${siteUrl}${spec.publishedPath}`,
-      pageUrl: undefined,
-      title: undefined,
-    });
-  }
-  return index;
-}
-
-let loadedIndex = null;
-// Operation keys whose page content rehype-api-markdown replaced since the index was set.
-let replacedEndpoints = new Set();
-
-function setLoadedIndex(index) {
-  loadedIndex = index;
-  replacedEndpoints = new Set();
-}
-
-function getLoadedIndex() {
-  if (!loadedIndex) throw new Error("API spec index not loaded");
-  return loadedIndex;
-}
-
-function recordReplacedEndpoint(key) {
-  replacedEndpoints.add(key);
-}
-
-// Every operation has a page, so every one must have been replaced. Fewer means
-// the theme's endpoint markup changed and pages shipped as sparse Markdown.
-function assertAllEndpointsReplaced() {
-  const index = getLoadedIndex();
-  if (replacedEndpoints.size >= index.size) return;
-  const missing = [...index.keys()].filter((k) => !replacedEndpoints.has(k));
-  throw new Error(
-    `Only ${replacedEndpoints.size} of ${index.size} API endpoint pages got the spec-derived Markdown ` +
-      `(is the openapi__method-endpoint markup unchanged?). Missing: ${missing.slice(0, 5).join(", ")}` +
-      (missing.length > 5 ? ", …" : ""),
-  );
-}
-
 function normaliseEndpointPath(displayPath) {
   return displayPath.replace(/:([A-Za-z_][A-Za-z0-9_]*)/g, "{$1}");
 }
 
-function attachPageUrls(index, siteDir, siteUrl = defaultSiteUrl()) {
+function readApiPages(siteDir) {
+  const pages = new Map();
   for (const spec of SPECS) {
     const dir = path.join(siteDir, spec.docsDir);
     for (const file of fs.readdirSync(dir)) {
@@ -131,15 +85,40 @@ function attachPageUrls(index, siteDir, siteUrl = defaultSiteUrl()) {
       const method = (text.match(/method=\{"([a-z]+)"\}/) || [])[1];
       const p = (text.match(/path=\{"([^"]+)"\}/) || [])[1];
       if (!id || !method || !p) continue;
-      const entry = index.get(`${method.toUpperCase()} ${p}`);
-      if (entry && entry.specKey === spec.key) {
-        entry.pageUrl = `${siteUrl}${spec.docsDir}/${id}`;
-      }
+      pages.set(`${method.toUpperCase()} ${p}`, `${spec.docsDir}/${id}`);
     }
   }
-  for (const [key, entry] of index) {
-    if (!entry.pageUrl) throw new Error(`No generated API page for ${key}`);
+  return pages;
+}
+
+function buildOperationIndex(specs, pages, titles, siteUrl = defaultSiteUrl()) {
+  const index = new Map();
+  for (const o of listOperations(specs)) {
+    const key = `${o.method} ${o.path}`;
+    if (index.has(key)) throw new Error(`Duplicate operation ${key}`);
+    const route = pages.get(key);
+    if (!route) throw new Error(`No generated API page for ${key}`);
+    const title = titles.get(key);
+    if (!title) throw new Error(`No title for ${key}`);
+    const spec = SPECS.find((s) => s.key === o.specKey);
+    index.set(key, {
+      ...o,
+      publishedUrl: `${siteUrl}${spec.publishedPath}`,
+      pageUrl: `${siteUrl}${route}`,
+      title: title.title,
+    });
   }
+  return index;
+}
+
+function assertAllEndpointsReplaced(index, replacedKeys) {
+  if (replacedKeys.size >= index.size) return;
+  const missing = [...index.keys()].filter((k) => !replacedKeys.has(k));
+  throw new Error(
+    `Only ${replacedKeys.size} of ${index.size} API endpoint pages got the spec-derived Markdown ` +
+      `(is the openapi__method-endpoint markup unchanged?). Missing: ${missing.slice(0, 5).join(", ")}` +
+      (missing.length > 5 ? ", …" : ""),
+  );
 }
 
 module.exports = {
@@ -147,11 +126,8 @@ module.exports = {
   loadRawSpecsSync,
   listOperations,
   loadDereferencedSpecs,
-  buildOperationIndex,
-  setLoadedIndex,
-  getLoadedIndex,
-  recordReplacedEndpoint,
-  assertAllEndpointsReplaced,
   normaliseEndpointPath,
-  attachPageUrls,
+  readApiPages,
+  buildOperationIndex,
+  assertAllEndpointsReplaced,
 };

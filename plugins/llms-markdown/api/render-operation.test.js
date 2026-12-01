@@ -10,13 +10,10 @@ const siteDir = path.resolve(__dirname, "../../..");
 let cached;
 async function load() {
   if (!cached) {
-    const index = si.buildOperationIndex(await si.loadDereferencedSpecs(siteDir));
+    const specs = await si.loadDereferencedSpecs(siteDir);
+    const pages = new Map(si.listOperations(specs).map((o) => [`${o.method} ${o.path}`, `/docs/test/${o.operationId}`]));
     const titles = buildTitleMap(si.listOperations(si.loadRawSpecsSync(siteDir)));
-    for (const [k, e] of index) {
-      e.title = titles.get(k).title;
-      e.pageUrl = `https://docs.absmartly.com/docs/test/${e.operationId}`;
-    }
-    cached = index;
+    cached = si.buildOperationIndex(specs, pages, titles);
   }
   return cached;
 }

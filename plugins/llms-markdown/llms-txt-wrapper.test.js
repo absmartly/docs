@@ -2,75 +2,91 @@ const test = require("node:test");
 const assert = require("node:assert");
 const { createLlmsTxtWrapper, createValidateOptions } = require("./llms-txt-wrapper")._internal;
 
-test("postBuild sets the API index, then awaits the inner postBuild, then post-processes", async () => {
+const rehypeApiMarkdown = require("./rehype-api-markdown");
+const tick = () => new Promise((r) => setTimeout(r, 5));
+const cleanup = () => {};
+
+function fakeInner(calls, created, replaceKeys = []) {
+  return async () => (context, options) => {
+    created.push(options);
+    return {
+      name: "inner",
+      loadContent: () => "inner-content",
+      async postBuild() {
+        calls.push("inner:start");
+        const [plugin, apiOptions] = options.content.beforeDefaultRehypePlugins[0];
+        assert.strictEqual(plugin, rehypeApiMarkdown);
+        for (const key of replaceKeys) apiOptions.onReplaced(key);
+        await tick();
+        calls.push("inner:end");
+      },
+    };
+  };
+}
+
+const INDEX = new Map([["GET /a", { pageUrl: "https://x/a" }]]);
+
+test("postBuild loads the API index, converts pages with it, then post-processes with it", async () => {
   const calls = [];
-  const tick = () => new Promise((r) => setTimeout(r, 5));
-  let innerOptions;
+  const created = [];
   const wrapper = createLlmsTxtWrapper({
-    loadInner: async () => (context, options) => {
-      innerOptions = options;
-      return {
-        name: "inner",
-        loadContent: () => "inner-content",
-        async postBuild() {
-          calls.push("inner:start");
-          await tick();
-          calls.push("inner:end");
-        },
-      };
-    },
-    buildIndex: async (siteDir) => {
+    loadInner: fakeInner(calls, created, ["GET /a"]),
+    loadApiIndex: async (siteDir, titles, siteUrl) => {
       await tick();
-      calls.push(`index:${siteDir}`);
+      calls.push(`index:${siteDir}:${titles.get("GET /a")}:${siteUrl}`);
+      return INDEX;
     },
-    verifyApiPages: () => calls.push("verify"),
-    postProcess: async (outDir, options) => {
-      calls.push(`post:${outDir}:${options.marker}`);
+    postProcess: async (outDir, options, index, siteUrl) => {
+      assert.strictEqual(index, INDEX);
+      calls.push(`post:${outDir}:${options.marker}:${siteUrl}`);
     },
   });
-  const plugin = await wrapper({ siteDir: "/site" }, { depth: 2, postProcess: { marker: "m" } });
-  assert.deepStrictEqual(innerOptions, { depth: 2 }, "postProcess must not reach the inner plugin");
+  const options = {
+    depth: 2,
+    postProcess: { marker: "m" },
+    apiTitles: new Map([["GET /a", "A"]]),
+    content: { beforeDefaultRehypePlugins: [cleanup] },
+  };
+  const plugin = await wrapper({ siteDir: "/site", siteConfig: { url: "https://site" } }, options);
+  assert.deepStrictEqual(created[0], { depth: 2, content: { beforeDefaultRehypePlugins: [cleanup] } });
   assert.strictEqual(plugin.name, "inner");
   assert.strictEqual(plugin.loadContent(), "inner-content");
   await plugin.postBuild({ outDir: "/out" });
-  assert.deepStrictEqual(calls, ["index:/site", "inner:start", "inner:end", "verify", "post:/out:m"]);
+  assert.deepStrictEqual(calls, ["index:/site:A:https://site", "inner:start", "inner:end", "post:/out:m:https://site"]);
+  const [[plugin0, apiOptions], next] = created[1].content.beforeDefaultRehypePlugins;
+  assert.strictEqual(plugin0, rehypeApiMarkdown);
+  assert.strictEqual(apiOptions.index, INDEX);
+  assert.strictEqual(apiOptions.siteUrl, "https://site");
+  assert.strictEqual(next, cleanup);
 });
 
 test("postBuild fails when API pages were not all replaced", async () => {
   let postProcessed = false;
   const wrapper = createLlmsTxtWrapper({
-    loadInner: async () => () => ({ async postBuild() {} }),
-    buildIndex: async () => {},
-    verifyApiPages: () => {
-      throw new Error("Only 0 of 2 API endpoint pages");
-    },
+    loadInner: fakeInner([], []),
+    loadApiIndex: async () => INDEX,
     postProcess: async () => {
       postProcessed = true;
     },
   });
   const plugin = await wrapper({ siteDir: "/site" }, {});
-  await assert.rejects(plugin.postBuild({ outDir: "/out" }), /Only 0 of 2/);
+  await assert.rejects(plugin.postBuild({ outDir: "/out" }), /Only 0 of 1[\s\S]*GET \/a/);
   assert.strictEqual(postProcessed, false);
 });
 
-test("the default wrapper verifies with the spec index's completeness check", () => {
-  const { defaultDeps } = require("./llms-txt-wrapper")._internal;
-  const si = require("./api/spec-index");
-  assert.strictEqual(defaultDeps.verifyApiPages, si.assertAllEndpointsReplaced);
-});
-
-test("validateOptions validates without postProcess and keeps it on the result", () => {
+test("validateOptions validates without postProcess and apiTitles and keeps them on the result", () => {
   let seen;
+  const titles = new Map();
   const validateOptions = createValidateOptions(() => ({ options, validate }) => {
     seen = options;
     return { ...validate(options), id: "default" };
   });
   const result = validateOptions({
-    options: { depth: 2, postProcess: { a: 1 } },
+    options: { depth: 2, postProcess: { a: 1 }, apiTitles: titles },
     validate: (o) => ({ ...o, validated: true }),
   });
   assert.deepStrictEqual(seen, { depth: 2 });
-  assert.deepStrictEqual(result, { depth: 2, validated: true, id: "default", postProcess: { a: 1 } });
+  assert.deepStrictEqual(result, { depth: 2, validated: true, id: "default", postProcess: { a: 1 }, apiTitles: titles });
 });
 
 test("the exported validateOptions runs the real inner validation", () => {

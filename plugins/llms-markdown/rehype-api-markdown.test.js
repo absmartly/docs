@@ -17,16 +17,19 @@ const endpointHtml = (method, displayPath) =>
   `<pre class="openapi__method-endpoint"><span class="badge badge--info">${method}</span> ` +
   `<h2 class="openapi__method-endpoint-path">${displayPath}</h2></pre><p>client-side stub</p></div>`;
 
-let stubIndex;
-async function loadStubIndex() {
-  if (!stubIndex) {
-    const full = si.buildOperationIndex(await si.loadDereferencedSpecs(siteDir));
-    const entry = full.get("PUT /goals/{goalId}/archive");
-    entry.title = "Archive goal";
-    entry.pageUrl = PAGE_URL;
-    stubIndex = new Map([["PUT /goals/{goalId}/archive", entry]]);
+const keyOf = (o) => `${o.method} ${o.path}`;
+let fullIndex;
+async function loadIndex() {
+  if (!fullIndex) {
+    const specs = await si.loadDereferencedSpecs(siteDir);
+    const ops = si.listOperations(specs);
+    const pages = new Map(ops.map((o) => [keyOf(o), `/docs/test/${o.operationId}`]));
+    pages.set("PUT /goals/{goalId}/archive", "/docs/APIs-and-SDKs/Web-Console-API/archive-goal");
+    const titles = new Map(ops.map((o) => [keyOf(o), { title: `Title ${o.operationId}` }]));
+    titles.set("PUT /goals/{goalId}/archive", { title: "Archive goal" });
+    fullIndex = si.buildOperationIndex(specs, pages, titles);
   }
-  si.setLoadedIndex(stubIndex);
+  return fullIndex;
 }
 
 // Mirrors what the llms-txt plugin hands to rehype plugins: a root wrapping
@@ -40,59 +43,52 @@ async function contentRoot(html) {
   return { type: "root", children: [el] };
 }
 
-async function run(tree) {
-  rehypeApiMarkdown()(tree);
+async function run(tree, onReplaced = () => {}) {
+  rehypeApiMarkdown({ index: await loadIndex(), onReplaced })(tree);
   const { toHtml } = await import("hast-util-to-html");
   return toHtml(tree);
 }
 
 test("replaces an API page's content with the spec-derived reference", async () => {
-  await loadStubIndex();
   const html = await run(await contentRoot(endpointHtml("PUT", "/goals/:goalId/archive")));
   assert.match(html, /<td><code>goalId<\/code><\/td>/);
   assert.match(html, /<h1>Archive goal<\/h1>/);
   assert.match(html, /<blockquote>[\s\S]*For AI agents/);
+  assert.ok(html.includes(`${PAGE_URL}.md`));
   assert.ok(!html.includes("client-side stub"));
   assert.ok(!html.includes("Old title"));
 });
 
 test("real built archive-goal page", async (t) => {
   if (!fs.existsSync(builtArchiveGoal)) return t.skip("build/ absent");
-  await loadStubIndex();
   const html = await run(await contentRoot(fs.readFileSync(builtArchiveGoal, "utf8")));
   assert.match(html, /<td><code>goalId<\/code><\/td>/);
   assert.match(html, /<h2>Responses<\/h2>/);
 });
 
 test("JSON code fences keep their language", async () => {
-  const full = si.buildOperationIndex(await si.loadDereferencedSpecs(siteDir));
-  const entry = full.get("POST /experiments");
-  entry.title = "Create experiment";
-  entry.pageUrl = "https://docs.absmartly.com/docs/x";
-  si.setLoadedIndex(new Map([["POST /experiments", entry]]));
   const html = await run(await contentRoot(endpointHtml("POST", "/experiments")));
   assert.match(html, /<code class="language-json">/);
 });
 
 test("unknown endpoint throws naming method and path", async () => {
-  await loadStubIndex();
   const tree = await contentRoot(endpointHtml("GET", "/nope/:id"));
-  assert.throws(() => rehypeApiMarkdown()(tree), /No OpenAPI operation for GET \/nope\/\{id\}/);
+  await assert.rejects(run(tree), /No OpenAPI operation for GET \/nope\/\{id\}/);
 });
 
-test("records each replaced endpoint for the completeness check", async () => {
-  await loadStubIndex();
-  assert.throws(() => si.assertAllEndpointsReplaced(), /0 of 1/);
-  rehypeApiMarkdown()(await contentRoot(endpointHtml("PUT", "/goals/:goalId/archive")));
-  si.assertAllEndpointsReplaced();
+test("reports each replaced endpoint", async () => {
+  const replaced = [];
+  await run(await contentRoot(endpointHtml("PUT", "/goals/:goalId/archive")), (key) => replaced.push(key));
+  assert.deepStrictEqual(replaced, ["PUT /goals/{goalId}/archive"]);
 });
 
 test("pages without an endpoint pass through untouched", async () => {
-  si.setLoadedIndex(new Map());
   const tree = await contentRoot(
     `<div class="theme-doc-markdown"><h1>Web Console API</h1><p>Intro</p></div>`,
   );
   const before = JSON.stringify(tree);
-  rehypeApiMarkdown()(tree);
+  const replaced = [];
+  await run(tree, (key) => replaced.push(key));
   assert.strictEqual(JSON.stringify(tree), before);
+  assert.deepStrictEqual(replaced, []);
 });
