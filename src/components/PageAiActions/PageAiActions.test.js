@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { after, afterEach, beforeEach, describe, test } from "node:test";
+import { after, afterEach, beforeEach, describe, mock, test } from "node:test";
 import { JSDOM } from "jsdom";
 
 const dom = new JSDOM("<!doctype html><body></body>", { url: "https://docs.example.com/docs/page" });
@@ -15,7 +15,7 @@ globalThis.docusaurusMock = {
   doc: { metadata: { permalink: "/docs/page" }, frontMatter: {} },
 };
 
-const { act, cleanup, render, screen } = await import("@testing-library/react");
+const { act, cleanup, fireEvent, render, screen } = await import("@testing-library/react");
 const { default: userEvent } = await import("@testing-library/user-event");
 const { default: PageAiActions } = await import("./index.js");
 
@@ -27,28 +27,14 @@ function stubCopy({ succeeds }) {
   });
 }
 
-// Runs only the menu's 2 s close timer by hand; every other timer stays real.
-function controlCloseTimer() {
-  const realSetTimeout = globalThis.setTimeout;
-  const realClearTimeout = globalThis.clearTimeout;
-  const pending = new Map();
-  let nextId = 0;
-  globalThis.setTimeout = (callback, delay, ...args) => {
-    if (delay !== 2000) return realSetTimeout(callback, delay, ...args);
-    pending.set(++nextId, callback);
-    return nextId;
-  };
-  globalThis.clearTimeout = (id) => {
-    if (!pending.delete(id)) realClearTimeout(id);
-  };
-  return {
-    fire: () => act(() => [...pending.values()].forEach((callback) => callback())),
-    restore: () => {
-      globalThis.setTimeout = realSetTimeout;
-      globalThis.clearTimeout = realClearTimeout;
-    },
-  };
+// Fake timers catch the close timer whatever its delay; user-event waits on real timers, so fireEvent drives these steps.
+async function copyWithFakeTimers(copyItem) {
+  mock.timers.enable({ apis: ["setTimeout"] });
+  await act(async () => fireEvent.click(copyItem));
+  assert.equal(copyItem.textContent, "Copied");
 }
+
+const runAllTimers = () => act(() => mock.timers.runAll());
 
 function renderMenu() {
   const user = userEvent.setup({ delay: null });
@@ -64,13 +50,11 @@ function renderMenu() {
 }
 
 describe("PageAiActions", () => {
-  let closeTimer;
   after(() => dom.window.close());
   beforeEach(() => stubCopy({ succeeds: true }));
   afterEach(() => {
     cleanup();
-    closeTimer?.restore();
-    closeTimer = undefined;
+    mock.timers.reset();
   });
 
   test("clicking the trigger opens the menu and clicking again closes it", async () => {
@@ -159,27 +143,25 @@ describe("PageAiActions", () => {
   });
 
   test("reopening within 2 s of a copy keeps the menu open", async () => {
-    closeTimer = controlCloseTimer();
     const { user, trigger } = renderMenu();
     await user.click(trigger);
-    await user.click(screen.getByRole("menuitem", { name: "Copy page as Markdown" }));
+    await copyWithFakeTimers(screen.getByRole("menuitem", { name: "Copy page as Markdown" }));
 
-    await user.click(trigger);
-    await user.click(trigger);
-    closeTimer.fire();
+    fireEvent.click(trigger);
+    fireEvent.click(trigger);
+    runAllTimers();
 
     assert.equal(trigger.getAttribute("aria-expanded"), "true");
   });
 
   test("after a keyboard copy the timer closes the menu with focus back on the trigger", async () => {
-    closeTimer = controlCloseTimer();
     const { user, trigger, items } = renderMenu();
     trigger.focus();
     await user.keyboard("{ArrowDown}");
     assert.equal(document.activeElement, items()[0]);
 
-    await user.keyboard("{Enter}");
-    closeTimer.fire();
+    await copyWithFakeTimers(items()[0]);
+    runAllTimers();
 
     assert.equal(trigger.getAttribute("aria-expanded"), "false");
     assert.equal(document.activeElement, trigger);
