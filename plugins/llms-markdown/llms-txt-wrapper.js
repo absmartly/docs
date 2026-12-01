@@ -1,9 +1,12 @@
 // Wraps @signalwire/docusaurus-plugin-llms-txt so the OpenAPI operation index
-// is loaded before its postBuild converts pages (rehype-api-markdown reads it).
+// is loaded before its postBuild converts pages (rehype-api-markdown reads it),
+// and so the generated llms.txt / llms-full.txt are post-processed after it.
 // Docusaurus runs every plugin's postBuild concurrently, so the index must be
 // built inside this postBuild, before awaiting the inner one.
+//
+// Options are the inner plugin's, plus `postProcess` (see postprocess-llms.js).
 
-const { loadFreshModule } = require("@docusaurus/utils");
+const { createRequire } = require("module");
 const {
   loadRawSpecsSync,
   listOperations,
@@ -13,35 +16,70 @@ const {
   setLoadedIndex,
 } = require("./api/spec-index");
 const { buildTitleMap } = require("./api/api-titles");
+const { postProcessLlms } = require("./postprocess-llms");
+
+const INNER = "@signalwire/docusaurus-plugin-llms-txt";
+
+// The package's ESM build uses extensionless imports that Node rejects, so it
+// is loaded with jiti, as Docusaurus loads plugins (@docusaurus/utils'
+// loadFreshModule). That helper is async and Docusaurus calls validateOptions
+// synchronously, so this uses the same jiti, resolved from @docusaurus/utils,
+// synchronously.
+let innerModule;
+function loadInnerModule() {
+  if (!innerModule) {
+    const jiti = createRequire(require.resolve("@docusaurus/utils"))("jiti");
+    innerModule = jiti(__filename, { interopDefault: true })(require.resolve(INNER));
+  }
+  return innerModule;
+}
 
 async function buildApiIndex(siteDir) {
   const index = buildOperationIndex(await loadDereferencedSpecs(siteDir));
   attachPageUrls(index, siteDir);
   const titles = buildTitleMap(listOperations(loadRawSpecsSync(siteDir)));
-  for (const [key, entry] of index) entry.title = titles.get(key).title;
+  for (const [key, entry] of index) {
+    const title = titles.get(key);
+    if (!title) throw new Error(`No title for ${key}`);
+    entry.title = title.title;
+  }
   return index;
 }
 
-// Post-processing of the generated llms files (Task 6). No-op for now.
-async function postProcessLlms(_outDir, _options) {}
-
-module.exports = async function llmsTxtWrapper(context, options) {
-  const { postProcess, ...innerOptions } = options;
-  // The package's ESM build uses extensionless imports that Node's native
-  // import() rejects; load it the way Docusaurus loads plugins (jiti).
-  const innerModule = await loadFreshModule(
-    require.resolve("@signalwire/docusaurus-plugin-llms-txt"),
-  );
-  const innerFactory = innerModule.default ?? innerModule;
-  const inner = await innerFactory(context, innerOptions);
-  return {
-    ...inner,
-    async postBuild(props) {
-      setLoadedIndex(await buildApiIndex(props.siteDir || context.siteDir));
-      await inner.postBuild(props);
-      await postProcessLlms(props.outDir, postProcess);
-    },
+function createLlmsTxtWrapper({ loadInner, buildIndex, postProcess }) {
+  return async function llmsTxtWrapper(context, options) {
+    const { postProcess: postProcessOptions, ...innerOptions } = options;
+    const innerFactory = await loadInner();
+    const inner = await innerFactory(context, innerOptions);
+    return {
+      ...inner,
+      async postBuild(props) {
+        await buildIndex(props.siteDir || context.siteDir);
+        await inner.postBuild(props);
+        await postProcess(props.outDir, postProcessOptions);
+      },
+    };
   };
-};
+}
 
-module.exports._internal = { buildApiIndex, postProcessLlms };
+// Validates the inner plugin's options at config load; `postProcess` is ours.
+function createValidateOptions(getInnerValidate) {
+  return function validateOptions({ options, validate }) {
+    const { postProcess, ...innerOptions } = options;
+    const validated = getInnerValidate()({ options: innerOptions, validate });
+    return { ...validated, postProcess };
+  };
+}
+
+const llmsTxtWrapper = createLlmsTxtWrapper({
+  loadInner: async () => {
+    const inner = loadInnerModule();
+    return inner.default ?? inner;
+  },
+  buildIndex: async (siteDir) => setLoadedIndex(await buildApiIndex(siteDir)),
+  postProcess: postProcessLlms,
+});
+
+module.exports = llmsTxtWrapper;
+module.exports.validateOptions = createValidateOptions(() => loadInnerModule().validateOptions);
+module.exports._internal = { buildApiIndex, createLlmsTxtWrapper, createValidateOptions };

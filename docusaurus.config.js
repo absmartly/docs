@@ -121,8 +121,72 @@ const config = {
           "ABsmartly product documentation: experimentation platform, SDKs and APIs.\n\n" +
           "Every page is available as Markdown: append `.md` to the page URL " +
           "(e.g. https://docs.absmartly.com/docs/glossary.md), or request the normal URL " +
-          "with `Accept: text/markdown`. /llms-full.txt contains all pages in one file.",
+          "with `Accept: text/markdown`. /llms-full.txt has the guides and the Collector API " +
+          "pages in one file; the Web Console API endpoints have their own index at " +
+          "/docs/APIs-and-SDKs/Web-Console-API/llms.txt.",
         depth: 2,
+        // Rewrites llms.txt and llms-full.txt after the inner plugin has written
+        // them; see plugins/llms-markdown/postprocess-llms.js.
+        postProcess: {
+          startHere: [
+            {
+              title: "SDK getting started",
+              url: "https://docs.absmartly.com/docs/APIs-and-SDKs/SDK-Documentation/getting-started.md",
+              description: "Install an ABsmartly SDK, create a context and run your first experiment.",
+            },
+            {
+              title: "SDK guide",
+              url: "https://docs.absmartly.com/docs/APIs-and-SDKs/SDK-Documentation.md",
+              description: "How the SDKs assign variants, track exposures and goals, and handle feature flags.",
+            },
+            {
+              title: "Web Console API endpoint index",
+              url: "https://docs.absmartly.com/docs/APIs-and-SDKs/Web-Console-API/llms.txt",
+              description: "Every REST endpoint for managing experiments, metrics, goals, teams and settings.",
+            },
+            {
+              title: "Web Console API OpenAPI spec",
+              url: "https://docs.absmartly.com/openapi/web-console-api.yaml",
+              description: "Full request/response schemas for the Web Console API.",
+            },
+            {
+              title: "Collector API",
+              url: "https://docs.absmartly.com/docs/APIs-and-SDKs/SDK-API/absmartly-collector-api.md",
+              description: "The API the SDKs use to fetch assignments and publish events, for languages without an SDK.",
+            },
+            {
+              title: "Collector API OpenAPI spec",
+              url: "https://docs.absmartly.com/openapi/collector-api.yaml",
+              description: "Full request/response schemas for the Collector API.",
+            },
+            {
+              title: "MCP server",
+              url: "https://docs.absmartly.com/docs/APIs-and-SDKs/MCP-Server/overview.md",
+              description: "Connect AI assistants to ABsmartly through the Model Context Protocol.",
+            },
+            {
+              title: "CLI",
+              url: "https://docs.absmartly.com/docs/APIs-and-SDKs/CLI-Documentation.md",
+              description: "Manage experiments and feature flags from a terminal or script.",
+            },
+            {
+              title: "Glossary",
+              url: "https://docs.absmartly.com/docs/glossary.md",
+              description: "Key experimentation and ABsmartly concepts.",
+            },
+          ],
+          apiIndexHeader:
+            "# ABsmartly Web Console API\n\n" +
+            "> REST API for managing experiments, feature flags, metrics, goals, teams and settings in ABsmartly. " +
+            "Authenticate with `Authorization: Api-Key <key>` (API key from Settings → API Keys) or a federated OIDC access token. " +
+            "Full request/response schemas: https://docs.absmartly.com/openapi/web-console-api.yaml\n\n" +
+            "Each endpoint page below is Markdown. The main documentation index is at https://docs.absmartly.com/llms.txt.\n",
+          fullNote:
+            "This file has the guides and the Collector API pages. Web Console API endpoint pages are not " +
+            "included: see the endpoint index at https://docs.absmartly.com/docs/APIs-and-SDKs/Web-Console-API/llms.txt " +
+            "and the OpenAPI specs at https://docs.absmartly.com/openapi/web-console-api.yaml and " +
+            "https://docs.absmartly.com/openapi/collector-api.yaml.",
+        },
         // A page that fails to convert would still advertise a .md that 404s.
         onRouteError: "throw",
         optionalLinks: [
@@ -146,7 +210,10 @@ const config = {
           includeBlog: false,
           includePages: false,
           excludeRoutes: ["/search"],
-          remarkPlugins: [require("./plugins/llms-markdown/remark-fix-md-links")],
+          remarkPlugins: [
+            require("./plugins/llms-markdown/remark-fix-md-links"),
+            require("./plugins/llms-markdown/remark-tight-lists"),
+          ],
           beforeDefaultRehypePlugins: [
             require("./plugins/llms-markdown/rehype-api-markdown"),
             require("./plugins/llms-markdown/rehype-docusaurus-cleanup"),

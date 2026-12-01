@@ -1,0 +1,66 @@
+// Checks on the built site (yarn build). Each check is skipped when build/ is absent.
+const test = require("node:test");
+const assert = require("node:assert");
+const fs = require("fs");
+const path = require("path");
+
+const buildDir = path.resolve(__dirname, "../build");
+const read = (rel) => fs.readFileSync(path.join(buildDir, rel), "utf8");
+const API_INDEX = "docs/APIs-and-SDKs/Web-Console-API/llms.txt";
+const WC_URL = "https://docs.absmartly.com/docs/APIs-and-SDKs/Web-Console-API/";
+
+function buildTest(name, fn) {
+  test(name, (t) => {
+    if (!fs.existsSync(path.join(buildDir, "llms.txt"))) return t.skip("build/ absent");
+    return fn(t);
+  });
+}
+
+buildTest("main llms.txt is under 50,000 characters and has no Web Console endpoints", () => {
+  const main = read("llms.txt");
+  assert.ok(main.length < 50000, `llms.txt is ${main.length} chars`);
+  assert.match(main, /\n## Start here\n/);
+  assert.ok(main.includes(`(${WC_URL}llms.txt)`));
+  const wcEntries = main.split("\n").filter((l) => l.startsWith("- [") && l.includes(`](${WC_URL}`) && !l.includes("llms.txt)"));
+  assert.deepStrictEqual(wcEntries, []);
+});
+
+buildTest("llms.txt descriptions are not truncated or Markdown-formatted", () => {
+  const { isTruncated } = require("./llms-markdown/postprocess-llms");
+  for (const file of ["llms.txt", API_INDEX]) {
+    for (const line of read(file).split("\n")) {
+      const m = line.match(/^- \[(.*?)\]\((https:[^)]*)\): (.*)$/);
+      if (!m || !m[2].startsWith("https://docs.absmartly.com/docs/")) continue;
+      assert.ok(!m[3].includes("**") && !m[3].includes(":::"), `${file}: ${line}`);
+      // Descriptions that fell back to the page title are allowed.
+      if (m[3] !== m[1]) assert.ok(!isTruncated(m[3]), `${file}: truncated: ${line}`);
+    }
+  }
+});
+
+buildTest("the Web Console API index lists every endpoint", () => {
+  const index = read(API_INDEX);
+  assert.match(index, /^# ABsmartly Web Console API\n/);
+  const endpoints = index.split("\n## Endpoints\n")[1].split("\n").filter((l) => l.startsWith("- ["));
+  assert.ok(endpoints.length >= 270, `${endpoints.length} endpoints`);
+  for (const line of endpoints) assert.match(line, /\): (GET|PUT|POST|DELETE|PATCH|HEAD|OPTIONS) \//);
+});
+
+buildTest("llms-full.txt excludes Web Console endpoint pages but keeps Collector ones", () => {
+  const full = read("llms-full.txt");
+  assert.ok(!full.includes(`Markdown at <${WC_URL}`), "Web Console section left in llms-full.txt");
+  assert.ok(full.includes("SDK-API/collector-health-check.md"));
+  assert.ok(full.includes(`${WC_URL}llms.txt`), "note pointing to the API index");
+});
+
+buildTest("every generated .md page is under 50,000 characters", () => {
+  const walk = (dir) =>
+    fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+      const p = path.join(dir, e.name);
+      return e.isDirectory() ? walk(p) : e.name.endsWith(".md") ? [p] : [];
+    });
+  for (const file of walk(path.join(buildDir, "docs"))) {
+    const size = fs.readFileSync(file, "utf8").length;
+    assert.ok(size < 50000, `${path.relative(buildDir, file)} is ${size} chars`);
+  }
+});

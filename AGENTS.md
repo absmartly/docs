@@ -52,6 +52,10 @@ yarn gen:api
 
 - `@signalwire/docusaurus-plugin-llms-txt` converts every built page to Markdown at `<route>.md`
   (e.g. `/docs/glossary/` -> `/docs/glossary.md`) and writes `/llms.txt` and `/llms-full.txt`.
+- It is wrapped by `plugins/llms-markdown/llms-txt-wrapper.js`, whose `postBuild` then runs
+  `postprocess-llms.js` (options: `postProcess` in `docusaurus.config.js`): adds the "Start here"
+  block, moves Web Console API endpoints to `/docs/APIs-and-SDKs/Web-Console-API/llms.txt`, fixes
+  truncated descriptions, and drops Web Console endpoint pages from `/llms-full.txt`.
 - `plugins/llms-markdown/rehype-docusaurus-cleanup.js` rewrites tabs, code blocks, admonitions and
   `<details>` into plain HTML first so they survive the conversion.
 - `netlify/edge-functions/markdown-negotiation.js` serves the `.md` at the normal page URL when the
