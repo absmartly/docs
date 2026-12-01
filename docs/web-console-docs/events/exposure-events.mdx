@@ -31,11 +31,11 @@ For a given user identifier, the **treatment** call will always return the same 
 This is a very important feature as this means the same visitor will always be shown the same variant.
 :::
 
-Before sending exposure events, make sure to correctly initialise and enrich the ABsmartly's context with the [visitor's identity](visitors-identity).
+Before sending exposure events, make sure to correctly initialise and enrich the ABsmartly's context with the [visitor's identity](/docs/web-console-docs/events/visitors-identity).
 
 ## The events page
 
-As soon as your code is deployed and visitors enter this part of your product, exposure events will start being appearing in the ABsmartly's [events' page](the-events-page).
+As soon as your code is deployed and visitors enter this part of your product, exposure events will start being appearing in the ABsmartly's [events' page](/docs/web-console-docs/events/the-events-page).
 
 <Image
   img="events/events-page-exposures.png"
@@ -109,10 +109,10 @@ Below is an overview of some of the data you will find in the exposure event's r
 
 The `flags` field matters most when you export events and crunch the numbers
 yourself. Inside the UI it's already applied, so you rarely have to think about
-it. A raw [events-page export](downloading-events#from-the-events-page) gives you
+it. A raw [events-page export](/docs/web-console-docs/events/downloading-events#from-the-events-page) gives you
 every exposure we ingested, and `flags` is how you tell a real participant apart
 from a bot, an ineligible visitor or an overridden assignment. An
-[experiment export](downloading-events#from-the-experiments-overview) skips this
+[experiment export](/docs/web-console-docs/events/downloading-events#from-the-experiments-overview) skips this
 step, since it's already filtered down to effective exposures, but any query you
 run against a raw export or your own warehouse needs it.
 

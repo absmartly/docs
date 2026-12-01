@@ -11,7 +11,7 @@ ABsmartly supports two ways of running Warehouse Native, depending on how much o
 - **Hybrid Warehouse Native** - ABsmartly handles assignment and exposures, while your **goals and metrics** can be computed against your own warehouse. This is set per goal, so you can mix goals that stay with ABsmartly with goals sourced from your warehouse.
 - **Fully Warehouse Native** - your warehouse holds **everything** - exposures, goals, and attributes - and nothing user-level ever leaves your infrastructure.
 
-Both modes are built on the same foundation: **[data sources](./get-started)**. The mode you're in is determined by which data source is your **default**.
+Both modes are built on the same foundation: **[data sources](/docs/web-console-docs/warehouse-native/get-started)**. The mode you're in is determined by which data source is your **default**.
 
 ## The default data source
 
@@ -30,7 +30,7 @@ In Hybrid mode, you keep the ABsmartly-managed data source as your default and a
 
 - **Assignment and exposures** are handled by ABsmartly.
 - **Goals and metrics** are assigned a data source per goal. A goal can be sourced from an external warehouse - where your business data already lives, so results line up with what your BI and finance teams report - or it can stay managed by ABsmartly. You can mix both.
-- When a goal is sourced from an external warehouse, ABsmartly makes the default source's exposures available to that warehouse so the two can be evaluated together. You enable this by pointing ABsmartly at an object store through the **[Exposures import](./get-started#step-4-configure-exposures-import-hybrid-only)** section on each external data source.
+- When a goal is sourced from an external warehouse, ABsmartly makes the default source's exposures available to that warehouse so the two can be evaluated together. You enable this by pointing ABsmartly at an object store through the **[Exposures import](/docs/web-console-docs/warehouse-native/get-started#step-4-configure-exposures-import-hybrid-only)** section on each external data source.
 - Because that import lands the exposures inside your warehouse, **goals sourced from your warehouse can filter and enrich those exposures** the same way Fully mode does - strip out bots and internal traffic, or join in your own attributes table. **Goals that stay managed by ABsmartly don't get this**, since their exposures never leave ABsmartly's default data source.
 
 ![Hybrid Warehouse Native architecture: the ABsmartly SDK sends exposures into ABsmartly's default source, which handles unfiltered managed goals directly and also imports exposures into the customer's external warehouse, where imported exposures, goals, and attributes are filtered and enriched before ABsmartly Cloud runs a scheduled query and returns only aggregate results. ABsmartly Cloud retains user-level data for exposures and any goals kept on the managed default source.](/img/warehouse-native/hybrid-architecture.svg)
@@ -72,5 +72,5 @@ Exposure-side filtering (bots, scrapers, internal traffic) and attribute enrichm
 
 Whichever mode you're targeting, the setup starts the same way — by connecting a data source:
 
-- **[Get Started with Warehouse Native](./get-started)** — connect your warehouse, map your tables, and configure data freshness.
-- **[Connect your warehouse](./get-started#step-1-connect-to-your-data-warehouse)** — step-by-step guides for BigQuery, Snowflake, ClickHouse, Redshift, and Databricks.
+- **[Get Started with Warehouse Native](/docs/web-console-docs/warehouse-native/get-started)** — connect your warehouse, map your tables, and configure data freshness.
+- **[Connect your warehouse](/docs/web-console-docs/warehouse-native/get-started#step-1-connect-to-your-data-warehouse)** — step-by-step guides for BigQuery, Snowflake, ClickHouse, Redshift, and Databricks.
