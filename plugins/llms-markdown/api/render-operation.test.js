@@ -326,3 +326,58 @@ test("the full-on page shows the success example and the ok discriminator", asyn
   assert.ok(md.includes("Option 1 (`ok: true`)"));
   assert.ok(md.includes("Always `false`."));
 });
+
+test("admonitions in the description become labelled blockquotes", () => {
+  const md = renderOperationMarkdown(
+    fixture("webConsole", {
+      description: "**Required**: x :::\n\n:::caution\nFirst line.\n\nSecond line.\n:::\n\n:::note Heads up\nA note.\n:::",
+    }),
+    { pageUrl: "https://x/y" },
+  );
+  assert.ok(md.includes("**Required**: x\n\n> **Caution:** First line.\n>\n> Second line.\n\n> **Note:** A note."), md);
+  assert.ok(!md.includes(":::"));
+});
+
+test("the size guard shrinks the response before the request", () => {
+  const deep = (n) =>
+    n ? { type: "object", properties: { [`level${n}`]: deep(n - 1) } } : { type: "string", description: "deepleaf" };
+  const inner = Object.fromEntries(
+    Array.from({ length: 5 }, (_, i) => [`f${i}`, { type: "string", description: "d".repeat(100) }]),
+  );
+  const wide = {
+    type: "object",
+    properties: Object.fromEntries(Array.from({ length: 300 }, (_, i) => [`p${i}`, { type: "object", properties: inner }])),
+  };
+  const md = renderOperationMarkdown(
+    fixture("webConsole", {
+      requestBody: { content: { "application/json": { schema: deep(4), example: { level4: {} } } } },
+      responses: { 200: { description: "OK", content: { "application/json": { schema: wide } } } },
+    }),
+    { pageUrl: "https://x/y" },
+  );
+  assert.ok(md.length < SIZE_BUDGET, `${md.length}`);
+  assert.ok(md.includes("deepleaf"), md.slice(0, 1500));
+  assert.ok(md.includes("`p299`"));
+});
+
+test("real pages: root shapes, maps, cautions, request depth and back-references", async () => {
+  const idx = await load();
+  const summary = render(idx.get("GET /metrics/{metricId}/usage/summary"));
+  assert.ok(summary.includes("Aggregate usage totals and breakdowns for the metric.\n\nJSON object (free-form)."), summary);
+  assert.ok(!summary.includes("No response body"));
+  const alerts = render(idx.get("GET /platform_alerts"));
+  assert.match(alerts, /Array of:\n\n- `id`[\s\S]*- `message`/);
+  const goal = render(idx.get("PUT /goals/{goalId}"));
+  assert.match(goal, /^> \*\*Caution:\*\* Regular fields provided/m);
+  assert.match(goal, /^> However, if relationship fields .*ALL existing related records will be DELETED/m);
+  const create = render(idx.get("POST /experiments"));
+  const request = create.split("\n## Responses\n")[0];
+  assert.ok(!request.includes("nested fields omitted"), "request fields dropped on POST /experiments");
+  assert.match(
+    request,
+    /- `custom_section_field_values` \(map of object, required\)\n {2}- `<key>` \(object\)\. Key pattern: `\^\[0-9\]\+\$`\.\n {4}- `experiment_id`/,
+  );
+  const fullOn = render(idx.get("PUT /experiments/{experimentId}/full_on"));
+  assert.ok(!fullOn.includes("(option"), "option numbers in back-references");
+  assert.match(fullOn, /`seed` \(integer or string\)/);
+});

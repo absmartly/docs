@@ -7,6 +7,7 @@ const { sampleResponseFromSchema } = require("docusaurus-plugin-openapi-docs/lib
 const MAX_CHARS = 50000;
 const HTML_ROUND_TRIP_MARGIN = 5000;
 const SIZE_BUDGET = MAX_CHARS - HTML_ROUND_TRIP_MARGIN;
+const MAX_DEPTH = 6;
 const ALL_EXAMPLES = "all";
 const ONE_EXAMPLE_EACH = "one-each";
 const REQUEST_EXAMPLE_ONLY = "request-only";
@@ -34,6 +35,33 @@ function stripAdmonitions(text) {
     .filter((l) => !/^\s*:::/.test(l))
     .join("\n")
     .replace(/:::\w*/g, "")
+    .trim();
+}
+
+function admonitionQuote(type, lines) {
+  const body = lines.map((l) => l.trim());
+  while (body.length && !body[0]) body.shift();
+  while (body.length && !body[body.length - 1]) body.pop();
+  const label = `**${type[0].toUpperCase()}${type.slice(1).toLowerCase()}:**`;
+  return body.map((l, i) => (i === 0 ? `> ${label} ${l}` : l ? `> ${l}` : ">")).join("\n");
+}
+
+function quoteAdmonitions(text) {
+  const out = [];
+  let open = null;
+  for (const line of String(text || "").split("\n")) {
+    const start = !open && line.match(/^\s*:::(\w+)/);
+    if (start) open = { type: start[1], lines: [] };
+    else if (open && /^\s*:::\s*$/.test(line)) {
+      out.push(admonitionQuote(open.type, open.lines));
+      open = null;
+    } else (open ? open.lines : out).push(line);
+  }
+  if (open) out.push(admonitionQuote(open.type, open.lines));
+  return out
+    .join("\n")
+    .replace(/:::\w*/g, "")
+    .replace(/[ \t]+$/gm, "")
     .trim();
 }
 
@@ -133,7 +161,7 @@ function fieldList(schema, maxDepth) {
   return stripAdmonitions(renderSchemaFields(schema, { maxDepth }));
 }
 
-function build(entry, pageUrl, { maxDepth, examples, siteUrl }) {
+function build(entry, pageUrl, { requestDepth, responseDepth, examples, siteUrl }) {
   const op = entry.op || {};
   const params = mergeParams(entry.pathParameters, op.parameters);
   const sections = [];
@@ -144,14 +172,14 @@ function build(entry, pageUrl, { maxDepth, examples, siteUrl }) {
   push(`\`${entry.method} ${entry.path}\``);
   push(`Base URL: your ABsmartly instance's API endpoint, e.g. \`${BASE_URLS[entry.specKey]}\``);
   push(Array.isArray(op.security) && op.security.length === 0 ? NO_AUTH_LINE : authLines(siteUrl)[entry.specKey]);
-  push(stripAdmonitions(op.description || entry.description));
+  push(quoteAdmonitions(op.description || entry.description));
   push(paramTable(params, "path", "Path parameters"));
   push(paramTable(params, "query", "Query parameters"));
   push(paramTable(params, "header", "Header parameters"));
 
   const body = op.requestBody && pickContent(op.requestBody.content);
   if (body) {
-    const fields = fieldList(body.media.schema, maxDepth);
+    const fields = fieldList(body.media.schema, requestDepth);
     const exs = examplesFor(body.media, sampleRequestFromSchema, body.media.schema, examples);
     const note = fields || exs.length ? fields : "No schema is defined for this body.";
     push(`## Request body (\`${body.type}\`)` + (note ? `\n\n${note}` : ""));
@@ -174,7 +202,7 @@ function build(entry, pageUrl, { maxDepth, examples, siteUrl }) {
       if (content) {
         const schemaNotOk = isObj(content.media.schema) && canReturnNotOk(content.media.schema);
         if (schemaNotOk || ownExamples(content.media).some((ex) => isNotOk(ex.value))) parts.push(NOT_OK_LINE);
-        const fields = fieldList(content.media.schema, maxDepth);
+        const fields = fieldList(content.media.schema, responseDepth);
         if (fields) parts.push(fields);
         if (examples !== REQUEST_EXAMPLE_ONLY) {
           const exs = examplesFor(content.media, sampleResponseFromSchema, content.media.schema, examples);
@@ -196,14 +224,17 @@ function build(entry, pageUrl, { maxDepth, examples, siteUrl }) {
   return sections.join("\n\n") + "\n";
 }
 
-// Size guard: drop extra examples, then response examples, then reduce schema depth.
+// Size guard: drop extra examples, then response examples, then reduce response depth, then request depth.
 function renderOperationMarkdown(entry, { pageUrl, siteUrl = defaultSiteUrl() }) {
   const attempts = [
-    { maxDepth: 6, examples: ALL_EXAMPLES },
-    { maxDepth: 6, examples: ONE_EXAMPLE_EACH },
-    { maxDepth: 6, examples: REQUEST_EXAMPLE_ONLY },
+    { requestDepth: MAX_DEPTH, responseDepth: MAX_DEPTH, examples: ALL_EXAMPLES },
+    { requestDepth: MAX_DEPTH, responseDepth: MAX_DEPTH, examples: ONE_EXAMPLE_EACH },
+    { requestDepth: MAX_DEPTH, responseDepth: MAX_DEPTH, examples: REQUEST_EXAMPLE_ONLY },
   ];
-  for (let d = 5; d >= 1; d--) attempts.push({ maxDepth: d, examples: REQUEST_EXAMPLE_ONLY });
+  for (let d = MAX_DEPTH - 1; d >= 1; d--) {
+    attempts.push({ requestDepth: MAX_DEPTH, responseDepth: d, examples: REQUEST_EXAMPLE_ONLY });
+  }
+  for (let d = MAX_DEPTH - 1; d >= 1; d--) attempts.push({ requestDepth: d, responseDepth: 1, examples: REQUEST_EXAMPLE_ONLY });
   let out;
   for (const a of attempts) {
     out = build(entry, pageUrl, { ...a, siteUrl });

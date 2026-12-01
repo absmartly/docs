@@ -153,10 +153,8 @@ test("null alternative in anyOf/oneOf folds into nullable", () => {
   });
   assert.match(out, /^- `one` \(string, nullable\)$/m);
   assert.ok(!out.includes("Option 3") && !out.includes("(any)"));
-  assert.match(out, /^- `two` \(nullable\)/m);
-  assert.match(out, /Option 1 \(string\)/);
-  assert.match(out, /Option 2 \(integer\)/);
-  assert.strictEqual(out.split("One of:").length - 1, 1);
+  assert.match(out, /^- `two` \(string or integer, nullable\)$/m);
+  assert.ok(!out.includes("One of:"));
 });
 
 test("required inside an option is honoured", () => {
@@ -214,4 +212,73 @@ test("const renders as Always and labels the options it discriminates", () => {
   assert.match(out, /^- Option 2 \(`ok: false`\)$/m);
   assert.match(out, /^ {2}- `ok` \(boolean, required\)\. Always `true`\.$/m);
   assert.match(out, /^ {2}- `ok` \(boolean, required\)\. Always `false`\.$/m);
+});
+
+test("a root array renders Array of: and the item fields", () => {
+  const out = renderSchemaFields({
+    type: "array",
+    items: { type: "object", properties: { id: { type: "integer" }, message: { type: "string" } } },
+  });
+  assert.match(out, /^Array of:\n\n- `id` \(integer\)\n- `message` \(string\)$/);
+  assert.strictEqual(renderSchemaFields({ type: "array", items: { type: "string" } }), "Array of string.");
+});
+
+test("a free-form root renders its description and JSON object (free-form)", () => {
+  assert.strictEqual(
+    renderSchemaFields({ type: "object", additionalProperties: true, description: "Usage totals" }),
+    "Usage totals.\n\nJSON object (free-form).",
+  );
+  assert.strictEqual(renderSchemaFields({ type: "object" }), "JSON object (free-form).");
+});
+
+test("a root description precedes the fields", () => {
+  const out = renderSchemaFields({ type: "object", description: "The thing.", properties: { a: { type: "string" } } });
+  assert.strictEqual(out, "The thing.\n\n- `a` (string)");
+});
+
+test("additionalProperties renders as a map from the key pattern to the value shape", () => {
+  const out = renderSchemaFields({
+    type: "object",
+    properties: {
+      values: {
+        type: "object",
+        propertyNames: { pattern: "^[0-9]+$" },
+        additionalProperties: { type: "object", properties: { v: { type: "string" } } },
+      },
+      scores: { type: "object", additionalProperties: { type: "number" } },
+    },
+  });
+  assert.match(out, /^- `values` \(map of object\)$/m);
+  assert.match(out, /^ {2}- `<key>` \(object\)\. Key pattern: `\^\[0-9\]\+\$`\.$/m);
+  assert.match(out, /^ {4}- `v` \(string\)$/m);
+  assert.match(out, /^- `scores` \(map of number\)$/m);
+  assert.match(out, /^ {2}- `<key>` \(number\)$/m);
+});
+
+test("back-references name fields, not options", () => {
+  const user = { type: "object", properties: { id: { type: "integer" } } };
+  const out = renderSchemaFields({
+    oneOf: [
+      { type: "object", properties: { experiment: { type: "object", properties: { owner: user } } } },
+      { type: "object", properties: { other: user } },
+    ],
+  });
+  assert.ok(out.includes("(same shape as `experiment.owner` above)"), out);
+  assert.ok(!out.includes("(option"), out);
+});
+
+test("scalar unions render inline", () => {
+  const out = renderSchemaFields({
+    type: "object",
+    properties: { seed: { description: "Seed.", oneOf: [{ type: "integer" }, { type: "string" }] } },
+  });
+  assert.strictEqual(out, "- `seed` (integer or string): Seed.");
+});
+
+test("admonitions in field descriptions keep their label", () => {
+  const out = renderSchemaFields({
+    type: "object",
+    properties: { x: { type: "string", description: "Values.\n:::caution\nOrder may vary.\n:::" } },
+  });
+  assert.match(out, /`x` \(string\): Values\. \*\*Caution:\*\* Order may vary\.$/m);
 });
