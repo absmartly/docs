@@ -141,6 +141,13 @@ buildTest("canonical URLs and sitemap entries use the trailing-slash form", () =
   assert.deepStrictEqual(docs.filter((u) => !u.endsWith("/")), []);
 });
 
+buildTest("config-api's SDK Guide overview link points at the SDK docs index, not itself", () => {
+  const html = read("docs/APIs-and-SDKs/SDK-Documentation/config-api/index.html");
+  assert.match(html, /<a [^>]*href="\/docs\/APIs-and-SDKs\/SDK-Documentation\/">SDK Guide overview<\/a>/);
+  const md = read("docs/APIs-and-SDKs/SDK-Documentation/config-api.md");
+  assert.ok(md.includes("[SDK Guide overview](https://docs.absmartly.com/docs/APIs-and-SDKs/SDK-Documentation.md)"));
+});
+
 buildTest("Markdown copies stay at <route>.md and link to <route>.md", () => {
   assert.ok(fs.existsSync(path.join(buildDir, "docs/glossary.md")));
   assert.ok(!fs.existsSync(path.join(buildDir, "docs/glossary/.md")));

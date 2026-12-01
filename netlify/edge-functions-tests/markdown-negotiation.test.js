@@ -105,6 +105,13 @@ Deno.test("negotiation: agent gets Markdown, browser gets HTML", async () => {
   eq(r.status, 404);
 });
 
+Deno.test("negotiation on the no-slash URL gives the trailing-slash canonical", async () => {
+  const r = await call("/docs/glossary", "text/markdown");
+  eq(r.status, 200);
+  eq(r.headers.get("content-type").startsWith("text/markdown"), true);
+  eq(r.headers.get("link"), canonicalLink("/docs/glossary/"));
+});
+
 Deno.test("negotiation adds Accept to an upstream Vary: Accept-Encoding", async () => {
   const withVary = async (p) => {
     const r = await serve(p);
