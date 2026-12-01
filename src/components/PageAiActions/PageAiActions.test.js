@@ -131,14 +131,31 @@ describe("PageAiActions", () => {
   test("a failed copy offers the link in a live region outside the menu", async () => {
     stubCopy({ succeeds: false });
     const { user, trigger } = renderMenu();
+    const note = screen.getByRole("status");
+    assert.equal(note.textContent, "");
+    assert.equal(note.closest('[role="menu"]'), null);
     await user.click(trigger);
 
     await user.click(screen.getByRole("menuitem", { name: "Copy page as Markdown" }));
 
     assert.ok(screen.getByRole("menuitem", { name: "Couldn't copy" }));
-    const note = screen.getByRole("status");
-    assert.equal(note.closest('[role="menu"]'), null);
+    assert.equal(screen.getByRole("status"), note);
+    assert.match(note.textContent, /Copy the link instead/);
     assert.equal(note.querySelector("a").getAttribute("href"), "https://docs.example.com/docs/page.md");
+
+    await user.click(trigger);
+    assert.equal(note.textContent, "");
+  });
+
+  test("the page losing focus closes the menu", async () => {
+    const { user, trigger } = renderMenu();
+    await user.click(trigger);
+
+    act(() => {
+      window.dispatchEvent(new window.Event("blur"));
+    });
+
+    assert.equal(trigger.getAttribute("aria-expanded"), "false");
   });
 
   test("reopening within 2 s of a copy keeps the menu open", async () => {

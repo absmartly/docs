@@ -61,6 +61,10 @@
   overflow-wrap: anywhere;
 }
 
+.note:empty {
+  padding: 0;
+}
+
 @media (max-width: 996px) {
   .root {
     float: none;

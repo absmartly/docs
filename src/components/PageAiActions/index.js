@@ -43,10 +43,13 @@ export default function PageAiActions() {
           triggerRef.current?.focus();
         }
       };
+      const closeOnPageBlur = () => setIsOpen(false);
       document.addEventListener("mousedown", closeOnOutsidePointer);
       document.addEventListener("touchstart", closeOnOutsidePointer);
       document.addEventListener("keydown", closeOnEscape);
+      window.addEventListener("blur", closeOnPageBlur);
       return () => {
+        window.removeEventListener("blur", closeOnPageBlur);
         document.removeEventListener("mousedown", closeOnOutsidePointer);
         document.removeEventListener("touchstart", closeOnOutsidePointer);
         document.removeEventListener("keydown", closeOnEscape);
@@ -60,7 +63,11 @@ export default function PageAiActions() {
       rootRef.current.querySelector('[role="menuitem"]')?.focus();
     }
     shouldFocusFirstItem.current = false;
-  });
+  }, [isOpen]);
+
+  useEffect(function clearStatusOnClose() {
+    if (!isOpen) setStatus("idle");
+  }, [isOpen]);
 
   useEffect(() => () => clearTimeout(closeTimer.current), []);
 
@@ -72,7 +79,6 @@ export default function PageAiActions() {
       ref={rootRef}
       className={clsx("page-ai-actions", "dropdown", styles.root, isInline && styles.inline, isOpen && "dropdown--show")}
       onBlur={(event) => {
-        // A null relatedTarget (Safari doesn't focus clicked buttons) must not close the menu mid-click.
         if (event.relatedTarget && !rootRef.current.contains(event.relatedTarget)) setIsOpen(false);
       }}
     >
@@ -102,57 +108,60 @@ export default function PageAiActions() {
           <path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.5" />
         </svg>
       </button>
-      <div
-        className={clsx("dropdown__menu", styles.menu)}
-        role="menu"
-        onKeyDown={(event) => {
-          if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
-          event.preventDefault();
-          const items = [...rootRef.current.querySelectorAll('[role="menuitem"]')];
-          const step = event.key === "ArrowDown" ? 1 : -1;
-          const current = items.indexOf(document.activeElement);
-          items[(current + step + items.length) % items.length]?.focus();
-        }}
-      >
-        <button
-          type="button"
-          role="menuitem"
-          className={itemClass}
-          onClick={async () => {
-            let result = "copied";
-            try {
-              await copyMarkdown(`${metadata.permalink.replace(/\/+$/, "")}.md`); // same-origin copy
-            } catch (error) {
-              result = "failed";
-            }
-            setStatus(result);
-            clearTimeout(closeTimer.current);
-            if (result === "copied") {
-              closeTimer.current = setTimeout(() => {
-                setStatus("idle");
-                if (rootRef.current?.contains(document.activeElement)) triggerRef.current?.focus();
-                setIsOpen(false);
-              }, 2000);
-            }
+      <div className={clsx("dropdown__menu", styles.menu)}>
+        <div
+          role="menu"
+          onKeyDown={(event) => {
+            if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+            event.preventDefault();
+            const items = [...rootRef.current.querySelectorAll('[role="menuitem"]')];
+            const step = event.key === "ArrowDown" ? 1 : -1;
+            const current = items.indexOf(document.activeElement);
+            items[(current + step + items.length) % items.length]?.focus();
           }}
         >
-          {copyLabels[status]}
-        </button>
-        <a {...externalLink} href={mdUrl}>
-          View as Markdown
-        </a>
-        <a {...externalLink} href={`https://claude.ai/new?q=${prompt}`}>
-          Open in Claude
-        </a>
-        <a {...externalLink} href={`https://chatgpt.com/?q=${prompt}`}>
-          Open in ChatGPT
-        </a>
-      </div>
-      {status === "failed" && (
-        <div className={styles.note} role="status">
-          Copy the link instead: <a href={mdUrl}>{mdUrl}</a>
+          <button
+            type="button"
+            role="menuitem"
+            className={itemClass}
+            onClick={async () => {
+              let result = "copied";
+              try {
+                await copyMarkdown(`${metadata.permalink.replace(/\/+$/, "")}.md`); // same-origin copy
+              } catch (error) {
+                result = "failed";
+              }
+              setStatus(result);
+              clearTimeout(closeTimer.current);
+              if (result === "copied") {
+                closeTimer.current = setTimeout(() => {
+                  setStatus("idle");
+                  if (rootRef.current?.contains(document.activeElement)) triggerRef.current?.focus();
+                  setIsOpen(false);
+                }, 2000);
+              }
+            }}
+          >
+            {copyLabels[status]}
+          </button>
+          <a {...externalLink} href={mdUrl}>
+            View as Markdown
+          </a>
+          <a {...externalLink} href={`https://claude.ai/new?q=${prompt}`}>
+            Open in Claude
+          </a>
+          <a {...externalLink} href={`https://chatgpt.com/?q=${prompt}`}>
+            Open in ChatGPT
+          </a>
         </div>
-      )}
+        <div className={styles.note} role="status">
+          {status === "failed" && (
+            <>
+              Copy the link instead: <a href={mdUrl}>{mdUrl}</a>
+            </>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
