@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 import clsx from "clsx";
 import useDocusaurusContext from "@docusaurus/useDocusaurusContext";
 import { useDoc } from "@docusaurus/plugin-content-docs/client";
@@ -24,6 +24,8 @@ export default function PageAiActions() {
   const triggerRef = useRef(null);
   const closeTimer = useRef(null);
   const shouldFocusFirstItem = useRef(false);
+  const triggerId = useId();
+  const firstItem = () => rootRef.current.querySelector('[role="menuitem"]');
 
   useEffect(
     function closeOnOutsidePointerOrEscape() {
@@ -54,7 +56,7 @@ export default function PageAiActions() {
 
   useEffect(function focusFirstItemAfterKeyboardOpen() {
     if (isOpen && shouldFocusFirstItem.current) {
-      rootRef.current.querySelector('[role="menuitem"]')?.focus();
+      firstItem()?.focus();
     }
     shouldFocusFirstItem.current = false;
   }, [isOpen]);
@@ -66,7 +68,8 @@ export default function PageAiActions() {
   useEffect(() => () => clearTimeout(closeTimer.current), []);
 
   const itemClass = clsx("dropdown__link", styles.item);
-  const externalLink = { target: "_blank", rel: "noopener noreferrer", role: "menuitem", className: itemClass };
+  const menuItem = { role: "menuitem", tabIndex: -1, className: itemClass };
+  const externalLink = { ...menuItem, target: "_blank", rel: "noopener noreferrer" };
 
   return (
     <div
@@ -78,18 +81,28 @@ export default function PageAiActions() {
     >
       <button
         ref={triggerRef}
+        id={triggerId}
         type="button"
         className={styles.trigger}
         aria-haspopup="menu"
         aria-expanded={isOpen}
         onKeyDown={(event) => {
-          const opensMenu = event.key === "ArrowDown" || (event.key === "Enter" && !isOpen);
-          if (!opensMenu) return;
+          const isActivation = event.key === "Enter" || event.key === " ";
+          if (event.key !== "ArrowDown" && !isActivation) return;
           event.preventDefault();
-          clearTimeout(closeTimer.current);
-          shouldFocusFirstItem.current = true;
-          setStatus("idle");
-          setIsOpen(true);
+          if (isActivation && isOpen) {
+            setIsOpen(false);
+          } else if (isOpen) {
+            firstItem()?.focus();
+          } else {
+            clearTimeout(closeTimer.current);
+            shouldFocusFirstItem.current = true;
+            setStatus("idle");
+            setIsOpen(true);
+          }
+        }}
+        onKeyUp={(event) => {
+          if (event.key === " ") event.preventDefault();
         }}
         onClick={() => {
           clearTimeout(closeTimer.current);
@@ -105,7 +118,12 @@ export default function PageAiActions() {
       <div className={clsx("dropdown__menu", styles.menu)}>
         <div
           role="menu"
+          aria-labelledby={triggerId}
           onKeyDown={(event) => {
+            if (event.key === "Tab") {
+              setIsOpen(false);
+              return;
+            }
             if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
             event.preventDefault();
             const items = [...rootRef.current.querySelectorAll('[role="menuitem"]')];
@@ -116,8 +134,7 @@ export default function PageAiActions() {
         >
           <button
             type="button"
-            role="menuitem"
-            className={itemClass}
+            {...menuItem}
             onClick={async () => {
               let result = "copied";
               try {

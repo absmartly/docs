@@ -36,6 +36,14 @@ async function copyWithFakeTimers(copyItem) {
 
 const runAllTimers = () => act(() => mock.timers.runAll());
 
+const describeElement = (el) => (el ? `<${el.tagName.toLowerCase()}> "${el.textContent}"` : String(el));
+
+// assert.equal would inspect the jsdom nodes on failure, which never finishes.
+function assertFocused(expected) {
+  const actual = document.activeElement;
+  assert.ok(actual === expected, `focus is on ${describeElement(actual)}, expected ${describeElement(expected)}`);
+}
+
 function renderMenu() {
   const user = userEvent.setup({ delay: null });
   render(
@@ -76,10 +84,10 @@ describe("PageAiActions", () => {
     await user.keyboard("{Escape}");
 
     assert.equal(trigger.getAttribute("aria-expanded"), "false");
-    assert.equal(document.activeElement, trigger);
+    assertFocused(trigger);
   });
 
-  for (const key of ["{ArrowDown}", "{Enter}"]) {
+  for (const key of ["{ArrowDown}", "{Enter}", "[Space]"]) {
     test(`${key} on the trigger opens the menu and focuses the first item`, async () => {
       const { user, trigger, items } = renderMenu();
       trigger.focus();
@@ -87,9 +95,80 @@ describe("PageAiActions", () => {
       await user.keyboard(key);
 
       assert.equal(trigger.getAttribute("aria-expanded"), "true");
-      assert.equal(document.activeElement, items()[0]);
+      assertFocused(items()[0]);
     });
   }
+
+  for (const key of ["{Enter}", "[Space]"]) {
+    test(`${key} on the trigger of an open menu closes it`, async () => {
+      const { user, trigger } = renderMenu();
+      await user.click(trigger);
+
+      await user.keyboard(key);
+
+      assert.equal(trigger.getAttribute("aria-expanded"), "false");
+      assertFocused(trigger);
+    });
+  }
+
+  test("ArrowDown on the trigger of an open menu focuses the first item", async () => {
+    const { user, trigger, items } = renderMenu();
+    await user.click(trigger);
+    assertFocused(trigger);
+
+    await user.keyboard("{ArrowDown}");
+
+    assert.equal(trigger.getAttribute("aria-expanded"), "true");
+    assertFocused(items()[0]);
+  });
+
+  test("the menu is named by its trigger", () => {
+    const { trigger } = renderMenu();
+    const menu = document.querySelector('[role="menu"]');
+    assert.ok(trigger.id);
+    assert.equal(menu.getAttribute("aria-labelledby"), trigger.id);
+  });
+
+  test("the arrow keys move between items and wrap", async () => {
+    const { user, trigger, items } = renderMenu();
+    trigger.focus();
+    await user.keyboard("{ArrowDown}");
+
+    await user.keyboard("{ArrowDown}");
+    assertFocused(items()[1]);
+    await user.keyboard("{ArrowUp}{ArrowUp}");
+    assertFocused(items().at(-1));
+    await user.keyboard("{ArrowDown}");
+    assertFocused(items()[0]);
+  });
+
+  test("only the trigger is in the tab order; the items are reached with the arrow keys", () => {
+    const { items } = renderMenu();
+    for (const item of items()) assert.equal(item.getAttribute("tabindex"), "-1", item.textContent);
+  });
+
+  test("Tab from the first item closes the menu and moves past it", async () => {
+    const { user, trigger, items } = renderMenu();
+    trigger.focus();
+    await user.keyboard("{ArrowDown}");
+    assertFocused(items()[0]);
+
+    await user.tab();
+
+    assert.equal(trigger.getAttribute("aria-expanded"), "false");
+    assertFocused(screen.getByRole("button", { name: "Outside" }));
+  });
+
+  test("Shift+Tab from an item closes the menu and moves to the trigger", async () => {
+    const { user, trigger, items } = renderMenu();
+    trigger.focus();
+    await user.keyboard("{ArrowDown}");
+
+    await user.tab({ shift: true });
+
+    assert.equal(trigger.getAttribute("aria-expanded"), "false");
+    assertFocused(trigger);
+  });
 
   test("tabbing out of the menu closes it", async () => {
     const { user, trigger, items } = renderMenu();
@@ -99,7 +178,7 @@ describe("PageAiActions", () => {
 
     await user.tab();
 
-    assert.equal(document.activeElement, screen.getByRole("button", { name: "Outside" }));
+    assertFocused(screen.getByRole("button", { name: "Outside" }));
     assert.equal(trigger.getAttribute("aria-expanded"), "false");
   });
 
@@ -117,13 +196,13 @@ describe("PageAiActions", () => {
     const { user, trigger } = renderMenu();
     const note = screen.getByRole("status");
     assert.equal(note.textContent, "");
-    assert.equal(note.closest('[role="menu"]'), null);
+    assert.ok(note.closest('[role="menu"]') === null);
     await user.click(trigger);
 
     await user.click(screen.getByRole("menuitem", { name: "Copy page as Markdown" }));
 
     assert.ok(screen.getByRole("menuitem", { name: "Couldn't copy" }));
-    assert.equal(screen.getByRole("status"), note);
+    assert.ok(screen.getByRole("status") === note);
     assert.match(note.textContent, /Copy the link instead/);
     assert.equal(note.querySelector("a").getAttribute("href"), "https://docs.example.com/docs/page.md");
 
@@ -158,12 +237,12 @@ describe("PageAiActions", () => {
     const { user, trigger, items } = renderMenu();
     trigger.focus();
     await user.keyboard("{ArrowDown}");
-    assert.equal(document.activeElement, items()[0]);
+    assertFocused(items()[0]);
 
     await copyWithFakeTimers(items()[0]);
     runAllTimers();
 
     assert.equal(trigger.getAttribute("aria-expanded"), "false");
-    assert.equal(document.activeElement, trigger);
+    assertFocused(trigger);
   });
 });
