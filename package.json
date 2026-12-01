@@ -13,7 +13,7 @@
     "write-translations": "docusaurus write-translations",
     "write-heading-ids": "docusaurus write-heading-ids",
     "typecheck": "tsc",
-    "test": "node --test \"plugins/**/*.test.js\"",
+    "test": "node --import ./test-support/register.mjs --test \"plugins/**/*.test.js\" \"src/**/*.test.js\"",
     "gen:api": "docusaurus gen-api-docs all",
     "clean:api": "docusaurus clean-api-docs all"
   },
@@ -45,7 +45,11 @@
     "@absmartly/api-mocks": "1.0.11",
     "@docusaurus/module-type-aliases": "^3.10.2",
     "@swc/core": "^1.4.13",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.13",
     "@tsconfig/docusaurus": "^2.0.3",
+    "jsdom": "^31.0.1",
     "swc-loader": "^0.2.6",
     "typescript": "^5.4.3"
   },

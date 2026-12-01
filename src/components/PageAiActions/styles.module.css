@@ -24,13 +24,6 @@
   background: var(--ifm-color-emphasis-200);
 }
 
-/* Click-only: Infima also opens .dropdown on hover. */
-.root.closed:hover > .menu {
-  visibility: hidden;
-  opacity: 0;
-  pointer-events: none;
-}
-
 .inline {
   float: none;
   margin: 0 0 1rem;
