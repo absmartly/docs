@@ -156,3 +156,50 @@ buildTest("Markdown copies stay at <route>.md and link to <route>.md", () => {
   assert.ok(!/\/\.md(?=[)?#\s])/.test(md), "found a /.md link");
   assert.match(md, /\(https:\/\/docs\.absmartly\.com\/docs\/[^)\s]*\.md(?:#[^)\s]*)?\)/);
 });
+
+buildTest("robots.txt allows crawling, blocks /search and points at the sitemap", () => {
+  const robots = read("robots.txt");
+  assert.match(robots, /^User-agent: \*$/m);
+  assert.match(robots, /^Disallow: \/search$/m);
+  assert.match(robots, /^Allow: \/$/m);
+  assert.ok(robots.includes("Sitemap: https://docs.absmartly.com/sitemap.xml"));
+  assert.ok(robots.includes("https://docs.absmartly.com/llms.txt"));
+});
+
+buildTest("sitemap has no /search or /blog URLs", () => {
+  const locs = [...read("sitemap.xml").matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]).pathname);
+  assert.deepStrictEqual(locs.filter((p) => /^\/(search|blog)(\/|$)/.test(p)), []);
+});
+
+buildTest("hand-written docs have lastmod and generated API pages do not (full history only)", (t) => {
+  const { execSync } = require("child_process");
+  let shallow;
+  try {
+    shallow = execSync("git rev-parse --is-shallow-repository", { cwd: buildDir, stdio: ["ignore", "pipe", "ignore"] }).toString().trim();
+  } catch {
+    return t.skip("no git");
+  }
+  if (shallow !== "false") return t.skip("shallow clone: dates disabled by config");
+  const entries = [...read("sitemap.xml").matchAll(/<url>([\s\S]*?)<\/url>/g)].map((m) => m[1]);
+  const hasLastmod = (e) => /<lastmod>/.test(e);
+  const loc = (e) => e.match(/<loc>([^<]+)/)[1];
+  const glossary = entries.find((e) => loc(e).endsWith("/docs/glossary/"));
+  assert.ok(glossary && hasLastmod(glossary), "glossary has no lastmod");
+  const api = entries.filter((e) => /\/APIs-and-SDKs\/(Web-Console-API|SDK-API)\/[^/]+\/$/.test(loc(e)));
+  assert.ok(api.length > 50, `${api.length} API entries`);
+  assert.deepStrictEqual(api.filter(hasLastmod).map(loc), []);
+  const html = read("docs/APIs-and-SDKs/Web-Console-API/0100-000-list-experiments/index.html");
+  assert.ok(!html.includes("Last updated"));
+  assert.ok(read("docs/glossary/index.html").includes("Last updated"));
+});
+
+buildTest("hand-written page titles are unique", () => {
+  const seen = new Map();
+  for (const f of fs.readdirSync(path.join(buildDir, "docs"), { recursive: true })) {
+    if (!String(f).endsWith("index.html")) continue;
+    const m = read(path.join("docs", String(f))).match(/<title[^>]*>([^<]*)/);
+    if (!m) continue;
+    seen.set(m[1], [...(seen.get(m[1]) || []), String(f)]);
+  }
+  assert.deepStrictEqual([...seen].filter(([, v]) => v.length > 1), []);
+});

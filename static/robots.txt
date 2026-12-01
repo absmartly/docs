@@ -1,0 +1,6 @@
+# Documentation index for AI agents: https://docs.absmartly.com/llms.txt
+User-agent: *
+Disallow: /search
+Allow: /
+
+Sitemap: https://docs.absmartly.com/sitemap.xml

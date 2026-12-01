@@ -11,6 +11,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          # Full history: "Last updated" dates and sitemap lastmod come from git log.
+          fetch-depth: 0
 
       - name: Set Node.js
         uses: actions/setup-node@v7

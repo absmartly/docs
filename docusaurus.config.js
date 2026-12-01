@@ -5,6 +5,8 @@ const { themes } = require("prism-react-renderer");
 const lightCodeTheme = themes.github;
 const darkCodeTheme = themes.dracula;
 const path = require("path");
+const { execFileSync } = require("child_process");
+const { getVcsPreset } = require("@docusaurus/utils");
 const { createApiPageMD } = require("docusaurus-plugin-openapi-docs/lib/markdown");
 const { loadRawSpecsSync, listOperations, SPECS } = require("./plugins/llms-markdown/api/spec-index");
 const { buildTitleMap, readableApiTitle, titleForMdx } = require("./plugins/llms-markdown/api/api-titles");
@@ -23,6 +25,42 @@ function readableCreateApiPageMD(page) {
   });
 }
 
+// "Last updated" dates and sitemap lastmod come from git history. A shallow
+// checkout (CI default, possibly Netlify) would stamp every page with the
+// checkout date, so they are only enabled when full history is available.
+function hasFullGitHistory() {
+  try {
+    const out = execFileSync("git", ["rev-parse", "--is-shallow-repository"], {
+      cwd: __dirname,
+      stdio: ["ignore", "pipe", "ignore"],
+    });
+    return out.toString().trim() === "false";
+  } catch {
+    return false; // no git, or unknown: be safe
+  }
+}
+const gitDates = hasFullGitHistory();
+if (!gitDates) {
+  console.warn(
+    "[docs] Git history is shallow or unavailable: 'Last updated' dates and sitemap lastmod are disabled " +
+      "(they would all show the checkout date). Use a full clone (git fetch --unshallow) to enable them."
+  );
+}
+
+// Generated API pages (*.api.mdx, *.info.mdx) are gitignored. Some were tracked
+// before and still have history, so git would report a misleading date for
+// them; others are untracked and make Docusaurus warn. Report "no date" for
+// all of them: no "Last updated" line, no sitemap lastmod, no warning.
+const defaultVcs = getVcsPreset("default-v1");
+const isGeneratedApiPage = (filePath) =>
+  /\.(api|info)\.mdx$/.test(filePath) && apiOutputDirs.some((d) => filePath.startsWith(d + path.sep));
+const vcs = {
+  initialize: (params) => defaultVcs.initialize(params),
+  getFileCreationInfo: (filePath) => defaultVcs.getFileCreationInfo(filePath),
+  getFileLastUpdateInfo: (filePath) =>
+    isGeneratedApiPage(filePath) ? Promise.resolve(null) : defaultVcs.getFileLastUpdateInfo(filePath),
+};
+
 /** @type {import('@docusaurus/types').Config} */
 const config = {
   title: "The ABsmartly Docs",
@@ -33,6 +71,7 @@ const config = {
   // Matches Netlify, which redirects /docs/foo to /docs/foo/, so canonical
   // tags and sitemap URLs point at the served page rather than a redirect.
   trailingSlash: true,
+  future: { experimental_vcs: vcs },
   onBrokenLinks: "throw",
   onBrokenMarkdownLinks: "warn",
   favicon: "img/favicon.ico",
@@ -100,6 +139,7 @@ const config = {
           sidebarPath: require.resolve("./sidebars.js"),
           editUrl: "https://github.com/absmartly/docs/edit/master",
           docItemComponent: "@theme/ApiItem",
+          showLastUpdateTime: gitDates,
         },
         theme: {
           customCss: require.resolve("./src/scss/custom.scss"),
@@ -108,6 +148,9 @@ const config = {
           changefreq: "weekly",
           priority: 0.5,
           filename: "sitemap.xml",
+          // /search is the Algolia search page; /blog redirects off-site.
+          ignorePatterns: ["/search/**", "/search", "/blog/**", "/blog"],
+          lastmod: gitDates ? "date" : null,
         },
       }),
     ],
