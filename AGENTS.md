@@ -66,6 +66,12 @@ yarn gen:api
 - API reference pages render schemas client-side, so their Markdown has only the endpoint and
   description; the raw specs are published at `/openapi/*.yaml` and linked from `/llms.txt`.
 
+## Social previews
+
+- The site-wide link-preview image (`og:image` / `twitter:image`) is `static/img/og-default.png`,
+  set by `themeConfig.image` (1200×630 PNG).
+- A doc can use its own preview image with `image: /img/<file>.png` front matter (1200×630 works best).
+
 ## Notes
 
 - The Web Console API spec uses placeholder metadata (`sandbox.example.com/v1`, `api@example.com`) from the api-mocks package; this is intentional.

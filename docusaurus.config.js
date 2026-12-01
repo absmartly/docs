@@ -175,6 +175,7 @@ const config = {
   themeConfig:
     /** @type {import('@docusaurus/preset-classic').ThemeConfig} */
     ({
+      image: "img/og-default.png",
       algolia: {
         appId: "A47TZVJSFX",
         apiKey: "3b31040c2db84765897ab2b3d77208b2",
