@@ -115,6 +115,11 @@ function transform(node) {
     if (hasClass(child, "hash-link") || child.tagName === "svg") continue;
 
     let replacement = null;
+    // Visually hidden agent pointer (a div, so Algolia skips it) -> blockquote line.
+    if (hasClass(child, "agent-pointer")) {
+      next.push(el("blockquote", {}, [el("p", {}, child.children)]));
+      continue;
+    }
     if (hasClass(child, "theme-code-block")) replacement = convertCodeBlock(child);
     else if (hasClass(child, "tabs-container")) replacement = convertTabs(child);
     else if (hasClass(child, "theme-admonition")) replacement = convertAdmonition(child);

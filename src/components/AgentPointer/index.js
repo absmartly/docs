@@ -1,0 +1,23 @@
+import React from "react";
+import { useDoc } from "@docusaurus/plugin-content-docs/client";
+import { pointerParts } from "../../../plugins/llms-markdown/pointer";
+import { pageUrlFor } from "../../utils/markdownUrl";
+import styles from "./styles.module.css";
+
+// Visually hidden line that points HTML-reading agents at the page's Markdown
+// version and the llms.txt index. A div (not a p) so Algolia does not index it.
+// The `agent-pointer` class is the hook rehype-docusaurus-cleanup uses to turn
+// it into the Markdown pointer blockquote.
+export default function AgentPointer() {
+  const { metadata } = useDoc();
+  const p = pointerParts(pageUrlFor(metadata.permalink));
+  return (
+    <div className={`agent-pointer ${styles.srOnly}`}>
+      {p.before}
+      <a href={p.markdownUrl}>{p.markdownUrl}</a>
+      {p.between}
+      <a href={p.llmsUrl}>{p.llmsUrl}</a>
+      {p.after}
+    </div>
+  );
+}

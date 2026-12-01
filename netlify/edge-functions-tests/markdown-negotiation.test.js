@@ -85,7 +85,7 @@ const PAGE = "/docs/APIs-and-SDKs/SDK-Documentation/getting-started/";
 Deno.test("negotiation: agent gets Markdown, browser gets HTML", async () => {
   let r = await call(PAGE, "text/markdown");
   eq(r.headers.get("content-type").startsWith("text/markdown"), true);
-  eq((await r.text()).startsWith("# Getting Started"), true);
+  eq((await r.text()).includes("\n# Getting Started"), true);
   eq(r.headers.get("vary"), "Accept");
 
   r = await call(PAGE, "text/html,*/*;q=0.8");
@@ -129,7 +129,7 @@ Deno.test("negotiated Markdown drops upstream encoding/length headers", async ()
     const r = await call(PAGE, "text/markdown");
     eq(r.headers.get("content-encoding"), null);
     eq(r.headers.get("content-length"), null);
-    eq((await r.text()).startsWith("# Getting Started"), true);
+    eq((await r.text()).includes("\n# Getting Started"), true);
   } finally {
     globalThis.fetch = (u) => serve(new URL(u).pathname);
   }

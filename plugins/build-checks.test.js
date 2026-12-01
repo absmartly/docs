@@ -58,7 +58,10 @@ buildTest("the Web Console API index and any sub-index are under 50,000 characte
 
 buildTest("llms-full.txt excludes Web Console endpoint pages but keeps Collector ones", () => {
   const full = read("llms-full.txt");
-  assert.ok(!full.includes(`Markdown at <${WC_URL}`), "Web Console section left in llms-full.txt");
+  // Pages that keep a pointer line: the overview and the hand-written examples, never endpoint pages.
+  const wcPages = [...full.matchAll(/Markdown at <(https:[^>]*Web-Console-API\/[^>]*)\.md>/g)].map((m) => m[1]);
+  const endpointPages = wcPages.filter((u) => !u.endsWith("/absmartly-web-console-api") && !u.includes("/examples/"));
+  assert.deepStrictEqual(endpointPages, [], "Web Console endpoint pages left in llms-full.txt");
   assert.ok(full.includes("SDK-API/collector-health-check.md"));
   // Pages without a pointer line are kept, including the Web Console API overview.
   const overview = read("docs/APIs-and-SDKs/Web-Console-API/absmartly-web-console-api.md");
@@ -77,5 +80,40 @@ buildTest("every generated .md page is under 50,000 characters", () => {
   for (const file of walk(path.join(buildDir, "docs"))) {
     const size = fs.readFileSync(file, "utf8").length;
     assert.ok(size < 50000, `${path.relative(buildDir, file)} is ${size} chars`);
+  }
+});
+
+const { pointerLine } = require("./llms-markdown/pointer");
+const SITE = "https://docs.absmartly.com";
+
+buildTest("page Markdown starts with the agent pointer line (before the H1) and the HTML carries it", () => {
+  const md = read("docs/glossary.md");
+  const lines = md.split("\n");
+  assert.match(lines[2], /^# /);
+  // Markdown conversion renders bare URLs as autolinks.
+  const autolinked = pointerLine(`${SITE}/docs/glossary`).replace(/https:[^ ]*?(\.md|\.txt)/g, "<$&>");
+  assert.strictEqual(lines[0], autolinked);
+  assert.strictEqual(md.split("For AI agents:").length - 1, 1);
+  const html = read("docs/glossary/index.html");
+  assert.ok(html.includes("For AI agents: this page is available as Markdown at"));
+  assert.ok(html.includes(`${SITE}/docs/glossary.md`) && html.includes(`${SITE}/llms.txt`));
+  assert.ok(!/<p[^>]*>For AI agents/.test(html), "pointer must not be a <p> (Algolia)");
+});
+
+buildTest("the SSO page pointer URL equals the URL llms.txt lists for it", () => {
+  const rel = "docs/Third-party-integrations/SSO/Okta SAML Setup.md";
+  const listed = read("llms.txt").match(/\[SAML SSO - Okta\]\((https:[^)]*)\)/);
+  assert.ok(listed, "Okta page listed in llms.txt");
+  assert.ok(read(rel).split("\n")[0].includes(listed[1]));
+});
+
+buildTest("an API endpoint .md has exactly one pointer line", () => {
+  const md = read("docs/APIs-and-SDKs/SDK-API/collector-health-check.md");
+  assert.strictEqual(md.split("For AI agents:").length - 1, 1);
+});
+
+buildTest("llms.txt descriptions never start with the pointer", () => {
+  for (const file of ["llms.txt", API_INDEX]) {
+    assert.ok(!/: For AI agents/.test(read(file)), file);
   }
 });
