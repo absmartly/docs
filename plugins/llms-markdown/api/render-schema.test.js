@@ -86,9 +86,8 @@ test("depth cap emits omission note", () => {
 test("descriptions are cleaned", () => {
   const out = renderSchemaFields({
     type: "object",
-    properties: { x: { type: "string", description: "x :::\nline two" } },
+    properties: { x: { type: "string", description: "x\n  line two" } },
   });
-  assert.ok(!out.includes(":::"));
   assert.ok(!out.includes("\nline"));
   assert.match(out, /x line two/);
 });

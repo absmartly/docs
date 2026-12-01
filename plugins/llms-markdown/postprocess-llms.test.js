@@ -62,10 +62,6 @@ test("apiDescriptionFor drops admonitions and permission text, keeps unterminate
   );
   assert.strictEqual(apiDescriptionFor({ method: "GET", path: "/x" }), "GET /x.");
   assert.strictEqual(
-    apiDescriptionFor({ method: "PUT", path: "/goals/{goalId}/archive", description: "**Required Permissions**: `Goal Archive` or `Goal Admin` :::\n" }),
-    "PUT /goals/{goalId}/archive.",
-  );
-  assert.strictEqual(
     apiDescriptionFor({ method: "HEAD", path: "/files/{id}", description: "**Required Permissions**: Access to the file based on its usage type." }),
     "HEAD /files/{id}.",
   );

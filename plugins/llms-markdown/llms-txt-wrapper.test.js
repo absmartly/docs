@@ -31,9 +31,9 @@ test("postBuild loads the API index, converts pages with it, then post-processes
   const created = [];
   const wrapper = createLlmsTxtWrapper({
     loadInner: fakeInner(calls, created, ["GET /a"]),
-    loadApiIndex: async (siteDir, titles, siteUrl) => {
+    loadApiIndex: async (siteDir, siteUrl) => {
       await tick();
-      calls.push(`index:${siteDir}:${titles.get("GET /a")}:${siteUrl}`);
+      calls.push(`index:${siteDir}:${siteUrl}`);
       return INDEX;
     },
     postProcess: async (outDir, options, index, siteUrl) => {
@@ -44,7 +44,6 @@ test("postBuild loads the API index, converts pages with it, then post-processes
   const options = {
     depth: 2,
     postProcess: { marker: "m" },
-    apiTitles: new Map([["GET /a", "A"]]),
     content: { beforeDefaultRehypePlugins: [cleanup] },
   };
   const plugin = await wrapper({ siteDir: "/site", siteConfig: { url: "https://site" } }, options);
@@ -52,7 +51,7 @@ test("postBuild loads the API index, converts pages with it, then post-processes
   assert.strictEqual(plugin.name, "inner");
   assert.strictEqual(plugin.loadContent(), "inner-content");
   await plugin.postBuild({ outDir: "/out" });
-  assert.deepStrictEqual(calls, ["index:/site:A:https://site", "inner:start", "inner:end", "post:/out:m:https://site"]);
+  assert.deepStrictEqual(calls, ["index:/site:https://site", "inner:start", "inner:end", "post:/out:m:https://site"]);
   const [[plugin0, apiOptions], next] = created[1].content.beforeDefaultRehypePlugins;
   assert.strictEqual(plugin0, rehypeApiMarkdown);
   assert.strictEqual(apiOptions.index, INDEX);
@@ -74,19 +73,18 @@ test("postBuild fails when API pages were not all replaced", async () => {
   assert.strictEqual(postProcessed, false);
 });
 
-test("validateOptions validates without postProcess and apiTitles and keeps them on the result", () => {
+test("validateOptions validates without postProcess and keeps it on the result", () => {
   let seen;
-  const titles = new Map();
   const validateOptions = createValidateOptions(() => ({ options, validate }) => {
     seen = options;
     return { ...validate(options), id: "default" };
   });
   const result = validateOptions({
-    options: { depth: 2, postProcess: { a: 1 }, apiTitles: titles },
+    options: { depth: 2, postProcess: { a: 1 } },
     validate: (o) => ({ ...o, validated: true }),
   });
   assert.deepStrictEqual(seen, { depth: 2 });
-  assert.deepStrictEqual(result, { depth: 2, validated: true, id: "default", postProcess: { a: 1 }, apiTitles: titles });
+  assert.deepStrictEqual(result, { depth: 2, validated: true, id: "default", postProcess: { a: 1 } });
 });
 
 test("the exported validateOptions runs the real inner validation", () => {

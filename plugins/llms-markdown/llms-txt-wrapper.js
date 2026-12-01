@@ -20,8 +20,8 @@ function loadInnerModule() {
   return innerModule;
 }
 
-async function loadApiIndex(siteDir, titles, siteUrl) {
-  return buildOperationIndex(await loadDereferencedSpecs(siteDir), readApiPages(siteDir), titles, siteUrl);
+async function loadApiIndex(siteDir, siteUrl) {
+  return buildOperationIndex(await loadDereferencedSpecs(siteDir), readApiPages(siteDir), siteUrl);
 }
 
 function withApiMarkdown(innerOptions, apiMarkdownOptions) {
@@ -40,14 +40,14 @@ function withApiMarkdown(innerOptions, apiMarkdownOptions) {
 
 function createLlmsTxtWrapper({ loadInner, loadApiIndex, postProcess }) {
   return async function llmsTxtWrapper(context, options) {
-    const { postProcess: postProcessOptions, apiTitles, ...innerOptions } = options;
+    const { postProcess: postProcessOptions, ...innerOptions } = options;
     const innerFactory = await loadInner();
     const inner = await innerFactory(context, innerOptions);
     const siteUrl = context.siteConfig?.url;
     return {
       ...inner,
       async postBuild(props) {
-        const index = await loadApiIndex(props.siteDir || context.siteDir, apiTitles, siteUrl);
+        const index = await loadApiIndex(props.siteDir || context.siteDir, siteUrl);
         const replaced = new Set();
         const converter = await innerFactory(
           context,
@@ -63,9 +63,9 @@ function createLlmsTxtWrapper({ loadInner, loadApiIndex, postProcess }) {
 
 function createValidateOptions(getInnerValidate) {
   return function validateOptions({ options, validate }) {
-    const { postProcess, apiTitles, ...innerOptions } = options;
+    const { postProcess, ...innerOptions } = options;
     const validated = getInnerValidate()({ options: innerOptions, validate });
-    return { ...validated, postProcess, apiTitles };
+    return { ...validated, postProcess };
   };
 }
 

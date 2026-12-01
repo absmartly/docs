@@ -25,9 +25,7 @@ async function loadIndex() {
     const ops = si.listOperations(specs);
     const pages = new Map(ops.map((o) => [keyOf(o), `/docs/test/${o.operationId}`]));
     pages.set("PUT /goals/{goalId}/archive", "/docs/APIs-and-SDKs/Web-Console-API/archive-goal");
-    const titles = new Map(ops.map((o) => [keyOf(o), { title: `Title ${o.operationId}` }]));
-    titles.set("PUT /goals/{goalId}/archive", { title: "Archive goal" });
-    fullIndex = si.buildOperationIndex(specs, pages, titles);
+    fullIndex = si.buildOperationIndex(specs, pages, "https://docs.absmartly.com");
   }
   return fullIndex;
 }
@@ -44,7 +42,7 @@ async function contentRoot(html) {
 }
 
 async function run(tree, onReplaced = () => {}) {
-  rehypeApiMarkdown({ index: await loadIndex(), onReplaced })(tree);
+  rehypeApiMarkdown({ index: await loadIndex(), onReplaced, siteUrl: "https://docs.absmartly.com" })(tree);
   const { toHtml } = await import("hast-util-to-html");
   return toHtml(tree);
 }
@@ -52,7 +50,7 @@ async function run(tree, onReplaced = () => {}) {
 test("replaces an API page's content with the spec-derived reference", async () => {
   const html = await run(await contentRoot(endpointHtml("PUT", "/goals/:goalId/archive")));
   assert.match(html, /<td><code>goalId<\/code><\/td>/);
-  assert.match(html, /<h1>Archive goal<\/h1>/);
+  assert.match(html, /<h1>Goal archive<\/h1>/);
   assert.match(html, /<blockquote>[\s\S]*For AI agents/);
   assert.ok(html.includes(`${PAGE_URL}.md`));
   assert.ok(!html.includes("client-side stub"));

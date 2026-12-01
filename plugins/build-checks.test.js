@@ -248,6 +248,28 @@ buildTest("hand-written page titles are unique", () => {
   assert.deepStrictEqual([...seen].filter(([, v]) => v.length > 1), []);
 });
 
+buildTest("Web Console API page titles are the readable spec summaries, unique", () => {
+  const dir = path.join(buildDir, "docs/APIs-and-SDKs/Web-Console-API");
+  const titles = fs.readdirSync(dir, { withFileTypes: true })
+    .filter((d) => d.isDirectory() && fs.existsSync(path.join(dir, d.name, "index.html")))
+    .map((d) => fs.readFileSync(path.join(dir, d.name, "index.html"), "utf8").match(/<title[^>]*>([^<]*)/)[1]);
+  assert.ok(titles.length >= 270, `${titles.length} pages`);
+  assert.deepStrictEqual(titles.filter((t) => t.includes("[")), []);
+  assert.deepStrictEqual(titles.filter((t, i) => titles.indexOf(t) !== i), []);
+});
+
+buildTest("redirects of renamed API pages point from a missing page to a built one", () => {
+  const rules = read("_redirects").split("\n")
+    .map((l) => l.trim().split(/\s+/))
+    .filter(([from]) => from && from.startsWith("/docs/APIs-and-SDKs/Web-Console-API/0"));
+  assert.ok(rules.length >= 2, "no API rename redirects");
+  const built = (p) => fs.existsSync(path.join(buildDir, p.endsWith("/") ? `${p}index.html` : p));
+  for (const [from, to] of rules) {
+    assert.ok(!built(from) && !built(`${from}/`), `${from} still exists`);
+    assert.ok(built(to), `${to} missing`);
+  }
+});
+
 buildTest("no hand-written page's H1 is a bare generic heading", () => {
   const generic = new Set(["# Overview", "# Authentication", "# Experiment Templates"]);
   const apiDir = /^APIs-and-SDKs\/(Web-Console-API|SDK-API)\//;

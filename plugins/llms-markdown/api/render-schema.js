@@ -90,8 +90,8 @@ function admonitionLabel(type) {
 
 function cleanDescription(text) {
   return String(text)
-    .replace(/:::(\w+)/g, (_, type) => admonitionLabel(type))
-    .replace(/:::/g, "")
+    .replace(/^\s*:::(\w+)/gm, (_, type) => admonitionLabel(type))
+    .replace(/^\s*:::\s*$/gm, "")
     .replace(/\s*\n\s*/g, " ")
     .replace(/\s{2,}/g, " ")
     .trim();

@@ -2,8 +2,6 @@ const fs = require("fs");
 const path = require("path");
 const yaml = require("js-yaml");
 
-const { siteUrl: defaultSiteUrl } = require("../../site-url");
-
 const METHODS = ["get", "put", "post", "delete", "patch", "head", "options", "trace"];
 
 const SPECS = [
@@ -87,21 +85,20 @@ function readApiPages(siteDir) {
   return pages;
 }
 
-function buildOperationIndex(specs, pages, titles, siteUrl = defaultSiteUrl()) {
+function buildOperationIndex(specs, pages, siteUrl) {
   const index = new Map();
   for (const o of listOperations(specs)) {
     const key = `${o.method} ${o.path}`;
     if (index.has(key)) throw new Error(`Duplicate operation ${key}`);
     const route = pages.get(key);
     if (!route) throw new Error(`No generated API page for ${key}`);
-    const title = titles.get(key);
-    if (!title) throw new Error(`No title for ${key}`);
+    if (!o.summary) throw new Error(`No summary for ${key}`);
     const spec = SPECS.find((s) => s.key === o.specKey);
     index.set(key, {
       ...o,
       publishedUrl: `${siteUrl}${spec.publishedPath}`,
       pageUrl: `${siteUrl}${route}`,
-      title: title.title,
+      title: o.summary,
     });
   }
   return index;

@@ -186,3 +186,9 @@
 # APIs-and-SDKs overview rename
 # =============================================================================
 /docs/APIs-and-SDKs/apis-and-sdks /docs/APIs-and-SDKs/overview/ 302
+
+# =============================================================================
+# Web Console API operationId rename (api-mocks 1.0.12: 0100_014addExperimentMetric → 0100_014queryExperimentMetricData)
+# =============================================================================
+/docs/APIs-and-SDKs/Web-Console-API/0100-014-add-experiment-metric.md /docs/APIs-and-SDKs/Web-Console-API/0100-014-query-experiment-metric-data.md 301
+/docs/APIs-and-SDKs/Web-Console-API/0100-014-add-experiment-metric /docs/APIs-and-SDKs/Web-Console-API/0100-014-query-experiment-metric-data/ 301

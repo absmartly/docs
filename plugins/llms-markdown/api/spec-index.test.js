@@ -22,8 +22,7 @@ test("listOperations covers both real specs without duplicates", () => {
 const keyOf = (o) => `${o.method} ${o.path}`;
 const pagesFor = (specs) =>
   new Map(si.listOperations(specs).map((o) => [keyOf(o), `/docs/test/${o.operationId}`]));
-const titlesFor = (specs) => new Map(si.listOperations(specs).map((o) => [keyOf(o), { title: `Title ${o.operationId}` }]));
-const indexFor = (specs, siteUrl) => si.buildOperationIndex(specs, pagesFor(specs), titlesFor(specs), siteUrl);
+const indexFor = (specs, siteUrl = "https://docs.absmartly.com") => si.buildOperationIndex(specs, pagesFor(specs), siteUrl);
 
 test("buildOperationIndex builds complete, dereferenced entries", async () => {
   const index = indexFor(await si.loadDereferencedSpecs(siteDir));
@@ -32,7 +31,7 @@ test("buildOperationIndex builds complete, dereferenced entries", async () => {
   assert.strictEqual(entry.specKey, "webConsole");
   assert.strictEqual(entry.publishedUrl, "https://docs.absmartly.com/openapi/web-console-api.yaml");
   assert.strictEqual(entry.pageUrl, "https://docs.absmartly.com/docs/test/ArchiveGoal");
-  assert.strictEqual(entry.title, "Title ArchiveGoal");
+  assert.strictEqual(entry.title, "Goal archive");
   assert.ok(!JSON.stringify(entry.op.parameters || []).includes('"$ref"'));
 });
 
@@ -54,11 +53,10 @@ test("duplicate method+path across specs throws", () => {
   assert.throws(() => indexFor(specs), /Duplicate operation/);
 });
 
-test("buildOperationIndex throws for an operation without a page or a title", () => {
+test("buildOperationIndex throws for an operation without a page or a summary", () => {
   const specs = tinySpecs({}, { "/a": { get: op } });
-  const titles = titlesFor(specs);
-  assert.throws(() => si.buildOperationIndex(specs, new Map(), titles), /No generated API page for GET \/a/);
-  assert.throws(() => si.buildOperationIndex(specs, pagesFor(specs), new Map()), /No title for GET \/a/);
+  assert.throws(() => si.buildOperationIndex(specs, new Map(), "https://x"), /No generated API page for GET \/a/);
+  assert.throws(() => indexFor(tinySpecs({}, { "/a": { get: { operationId: "x" } } })), /No summary for GET \/a/);
 });
 
 test("entries carry path-item parameters", async () => {

@@ -2,7 +2,6 @@ const test = require("node:test");
 const assert = require("node:assert");
 const path = require("path");
 const si = require("./spec-index");
-const { buildTitleMap } = require("./api-titles");
 const { renderOperationMarkdown, MAX_CHARS, SIZE_BUDGET } = require("./render-operation");
 const { pointerLine } = require("../pointer");
 
@@ -12,8 +11,7 @@ async function load() {
   if (!cached) {
     const specs = await si.loadDereferencedSpecs(siteDir);
     const pages = new Map(si.listOperations(specs).map((o) => [`${o.method} ${o.path}`, `/docs/test/${o.operationId}`]));
-    const titles = buildTitleMap(si.listOperations(si.loadRawSpecsSync(siteDir)));
-    cached = si.buildOperationIndex(specs, pages, titles);
+    cached = si.buildOperationIndex(specs, pages, "https://docs.absmartly.com");
   }
   return cached;
 }
@@ -38,7 +36,7 @@ test("archive goal page", async () => {
   const e = (await load()).get("PUT /goals/{goalId}/archive");
   const md = render(e);
   assert.ok(md.startsWith(pointerLine(e.pageUrl, SITE)));
-  assert.ok(md.includes("# Archive goal"));
+  assert.ok(md.includes("# Goal archive"));
   assert.ok(md.includes("`PUT /goals/{goalId}/archive`"));
   assert.match(md, /## Path parameters[\s\S]*\| `goalId` \|/);
   assert.ok(md.includes("Api-Key"));
@@ -317,7 +315,10 @@ test("type arrays read 'a or b' in parameter tables", () => {
 test("the full-on page shows the success example and the ok discriminator", async () => {
   const md = render((await load()).get("PUT /experiments/{experimentId}/full_on"));
   assert.ok(md.includes("`https://<your-subdomain>.absmartly.com/v1`"));
-  assert.ok(md.includes("Example: `put_experiments_id_full_on_200`"), md);
+  assert.ok(md.includes("### Example request body\n"), md);
+  const labels = md.split("\n").filter((l) => l.startsWith("Example: "));
+  assert.strictEqual(labels[0], "Example: Success");
+  assert.ok(labels.slice(1).length >= 1 && labels.slice(1).every((l) => l.startsWith("Example: Error: ")), labels.join("\n"));
   assert.match(md, /"ok": true/);
   assert.match(md, /"ok": false/);
   assert.ok(md.includes("Option 1 (`ok: true`)"));
@@ -327,7 +328,7 @@ test("the full-on page shows the success example and the ok discriminator", asyn
 test("admonitions in the description become labelled blockquotes", () => {
   const md = renderOperationMarkdown(
     fixture("webConsole", {
-      description: "**Required**: x :::\n\n:::caution\nFirst line.\n\nSecond line.\n:::\n\n:::note Heads up\nA note.\n:::",
+      description: "**Required**: x\n\n:::caution\nFirst line.\n\nSecond line.\n:::\n\n:::note Heads up\nA note.\n:::",
     }),
     { pageUrl: "https://x/y" },
   );

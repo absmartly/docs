@@ -7,24 +7,12 @@ const darkCodeTheme = themes.dracula;
 const path = require("path");
 const { execFileSync } = require("child_process");
 const { getVcsPreset } = require("@docusaurus/utils");
-const { createApiPageMD } = require("docusaurus-plugin-openapi-docs/lib/markdown");
-const { loadRawSpecsSync, listOperations, SPECS } = require("./plugins/llms-markdown/api/spec-index");
-const { buildTitleMap, readableApiTitle, titleForMdx } = require("./plugins/llms-markdown/api/api-titles");
+const { SPECS } = require("./plugins/llms-markdown/api/spec-index");
 const { siteUrl } = require("./plugins/site-url");
 
 const SITE_URL = siteUrl();
 
-const apiTitleMap = buildTitleMap(listOperations(loadRawSpecsSync(__dirname)));
 const apiOutputDirs = SPECS.map((s) => path.join(__dirname, s.docsDir));
-
-function readableCreateApiPageMD(page) {
-  const method = String(page.api.method).toUpperCase();
-  const entry = apiTitleMap.get(`${method} ${page.api.path}`);
-  return createApiPageMD({
-    ...page,
-    title: entry ? entry.title : readableApiTitle({ ...page.api, summary: page.title }),
-  });
-}
 
 function hasFullGitHistory() {
   try {
@@ -70,17 +58,6 @@ const config = {
   markdown: {
     mermaid: true,
     hooks: { onBrokenMarkdownLinks: "throw" },
-    parseFrontMatter: async ({ filePath, fileContent, defaultParseFrontMatter }) => {
-      const result = await defaultParseFrontMatter({ filePath, fileContent });
-      if (filePath.endsWith(".api.mdx") && apiOutputDirs.some((d) => filePath.startsWith(d + path.sep))) {
-        const titles = titleForMdx(fileContent, apiTitleMap);
-        if (titles) {
-          result.frontMatter.title = titles.title;
-          result.frontMatter.sidebar_label = titles.sidebarLabel;
-        }
-      }
-      return result;
-    },
   },
 
   // Speeding up the build with swc - was 2m34s on M1 Macbook, now 1m29s
@@ -160,7 +137,6 @@ const config = {
           "pages in one file; the Web Console API endpoints have their own index at " +
           "/docs/APIs-and-SDKs/Web-Console-API/llms.txt.",
         depth: 2,
-        apiTitles: apiTitleMap,
         postProcess: {
           startHere: [
             {
@@ -279,7 +255,6 @@ const config = {
         docsPluginId: "classic",
         config: {
           collector: {
-            markdownGenerators: { createApiPageMD: readableCreateApiPageMD },
             specPath: "api-spec.yaml", // Path to designated spec file
             outputDir: "docs/APIs-and-SDKs/SDK-API", // Output directory for generated .mdx docs
             sidebarOptions: {
@@ -288,7 +263,6 @@ const config = {
             },
           },
           nodeapi: {
-            markdownGenerators: { createApiPageMD: readableCreateApiPageMD },
             specPath: "node_modules/@absmartly/api-mocks/openapi/openapi.bundle.yaml",
             outputDir: "docs/APIs-and-SDKs/Web-Console-API", // Output directory for generated .mdx docs
             sidebarOptions: {

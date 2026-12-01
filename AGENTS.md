@@ -73,16 +73,16 @@ yarn gen:api
 - API reference Markdown is generated from the OpenAPI specs, not from the client-rendered pages.
   In its `postBuild` (Docusaurus runs postBuilds concurrently), `llms-txt-wrapper.js` builds the
   operation index with `buildOperationIndex` (`api/spec-index.js`: dereferenced specs, generated
-  page URLs, readable titles), then runs the inner plugin with `rehype-api-markdown.js` added
+  page URLs, titles from the spec summaries), then runs the inner plugin with `rehype-api-markdown.js` added
   first to `beforeDefaultRehypePlugins` and given that index, and passes the same index to
   `postprocess-llms.js`. `rehype-api-markdown.js` replaces an endpoint page's content with
   Markdown from `api/render-operation.js` and `api/render-schema.js`. Auth lines are hand-written
   there (from `APIs-and-SDKs/overview.mdx`), never derived from `securitySchemes`. The raw specs
   are also published at `/openapi/*.yaml` (`publish-openapi-specs.js`) and linked from `/llms.txt`.
-- Readable API titles (`api/api-titles.js`) are applied at parse time by `markdown.parseFrontMatter`
-  plus a `createApiPageMD` wrapper in `docusaurus.config.js`, which builds the title map once and
-  also hands it to the wrapper (`apiTitles` option). Sidebar labels keep the spec summaries, and the
-  generated `.api.mdx` files still contain the original `title:`.
+- API page titles, sidebar labels, breadcrumbs and llms.txt entry titles are the operation
+  `summary` values from the specs (api-mocks uses readable, unique "{Resource} {action}" summaries,
+  e.g. "Goal archive"); the docs don't rewrite them. When an operationId changes, the generated page
+  slug changes too: add a 301 for the old page URL and its `.md` to `static/_redirects`.
 - `pointer.js` holds the pointer line at the top of every `.md` (and of every rendered page): "For AI
   agents: this page is available as Markdown at `<route>.md`. The full documentation index is at
   https://docs.absmartly.com/llms.txt." Its `encodeUrlPath` percent-encodes page URLs (some SSO
@@ -142,5 +142,5 @@ yarn gen:api
 ## Notes
 
 - The site URL comes from `plugins/site-url.js` (client code: `siteConfig.url`): Netlify deploy previews and branch deploys use their own `DEPLOY_PRIME_URL`, so their llms.txt, `.md` pages, pointer lines, copy menu and canonical headers link to the preview; every other build uses `https://docs.absmartly.com`. Don't hard-code the production URL elsewhere (a test checks `plugins/` and `src/`); `static/robots.txt` is the exception.
-- The Web Console API spec uses placeholder metadata (`sandbox.example.com/v1`, `api@example.com`) from the api-mocks package; this is intentional.
+- The Web Console API spec's server (`https://{subdomain}.absmartly.com/v1`) and auth header (`Authorization: Api-Key <key>`) are real; only `info.contact` (`api@example.com`) and `license.url` are still placeholders from the api-mocks package.
 - `yarn build` may emit a pre-existing broken-anchor warning on `SDK-Documentation/getting-started` (`#using-a-custom-event-logger`) — unrelated to the API docs work.

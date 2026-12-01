@@ -34,7 +34,6 @@ function stripAdmonitions(text) {
     .split("\n")
     .filter((l) => !/^\s*:::/.test(l))
     .join("\n")
-    .replace(/:::\w*/g, "")
     .trim();
 }
 
@@ -59,7 +58,6 @@ function quoteAdmonitions(text) {
   if (open) out.push(admonitionQuote(open.type, open.lines));
   return out
     .join("\n")
-    .replace(/:::\w*/g, "")
     .replace(/[ \t]+$/gm, "")
     .trim();
 }
@@ -132,7 +130,7 @@ function sample(fn, schema) {
 
 function jsonBlock(value) {
   const text = typeof value === "string" ? value : JSON.stringify(value, null, 2);
-  return "```json\n" + text.replace(/:::/g, ":: :") + "\n```";
+  return "```json\n" + text + "\n```";
 }
 
 function isNotOk(value) {
@@ -183,7 +181,8 @@ function build(entry, pageUrl, { requestDepth, responseDepth, examples, siteUrl 
     const note = fields || exs.length ? fields : "No schema is defined for this body.";
     push(`## Request body (\`${body.type}\`)` + (note ? `\n\n${note}` : ""));
     for (const ex of exs) {
-      const suffix = ex.generated ? " (generated from the schema)" : ex.label ? `: ${ex.label}` : "";
+      const label = ex.label === "Example request" ? null : ex.label;
+      const suffix = ex.generated ? " (generated from the schema)" : label ? `: ${label}` : "";
       push(`### Example request body${suffix}\n\n${jsonBlock(ex.value)}`);
     }
   }
