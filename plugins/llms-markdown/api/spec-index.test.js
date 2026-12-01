@@ -39,6 +39,13 @@ test("duplicate method+path across specs throws", () => {
   assert.throws(() => si.buildOperationIndex(specs), /Duplicate operation/);
 });
 
+test("entries carry path-item parameters", async () => {
+  const index = si.buildOperationIndex(await si.loadDereferencedSpecs(siteDir));
+  const entry = index.get("GET /experiments/{experimentId}");
+  assert.ok(entry.pathParameters.some((p) => p.name === "experimentId" && p.in === "path"));
+  assert.deepStrictEqual(index.get("GET /healthy").pathParameters, []);
+});
+
 test("normaliseEndpointPath converts colon params", () => {
   assert.strictEqual(
     si.normaliseEndpointPath("/goals/:goalId/archive"),

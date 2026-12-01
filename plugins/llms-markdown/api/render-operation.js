@@ -1,5 +1,7 @@
 const { renderSchemaFields } = require("./render-schema");
 const { pointerLine } = require("../pointer");
+const { sampleRequestFromSchema } = require("docusaurus-plugin-openapi-docs/lib/openapi/createRequestExample");
+const { sampleResponseFromSchema } = require("docusaurus-plugin-openapi-docs/lib/openapi/createResponseExample");
 
 const MAX_CHARS = 50000;
 const BASE_URL_LINE =
@@ -38,6 +40,15 @@ function paramType(schema) {
   return t;
 }
 
+// Path-item parameters apply to every operation; operation-level ones win on name+in.
+function mergeParams(pathParams, opParams) {
+  const own = Array.isArray(opParams) ? opParams : [];
+  const inherited = (Array.isArray(pathParams) ? pathParams : []).filter(
+    (p) => !own.some((o) => o.name === p.name && o.in === p.in),
+  );
+  return [...inherited, ...own];
+}
+
 function paramTable(params, where, title) {
   const rows = params.filter((p) => p.in === where);
   if (!rows.length) return "";
@@ -45,7 +56,7 @@ function paramTable(params, where, title) {
   for (const p of rows) {
     let desc = oneLine(p.description || (p.schema && p.schema.description));
     const en = p.schema && Array.isArray(p.schema.enum) ? p.schema.enum : null;
-    if (en) desc += `${desc ? " " : ""}One of: ${en.map((v) => `\`${v}\``).join(", ")}.`;
+    if (en) desc += `${desc ? " " : ""}One of: ${en.map((v) => `\`${String(v).replace(/\|/g, "\\|")}\``).join(", ")}.`;
     lines.push(`| \`${p.name}\` | ${paramType(p.schema)} | ${p.required || where === "path" ? "yes" : "no"} | ${desc} |`);
   }
   return lines.join("\n");
@@ -99,10 +110,8 @@ function fieldList(schema, maxDepth) {
 }
 
 function build(entry, pageUrl, { maxDepth, responseExample }) {
-  const { sampleRequestFromSchema } = require("docusaurus-plugin-openapi-docs/lib/openapi/createRequestExample");
-  const { sampleResponseFromSchema } = require("docusaurus-plugin-openapi-docs/lib/openapi/createResponseExample");
   const op = entry.op || {};
-  const params = Array.isArray(op.parameters) ? op.parameters : [];
+  const params = mergeParams(entry.pathParameters, op.parameters);
   const sections = [];
   const push = (s) => s && sections.push(s);
 
@@ -172,6 +181,7 @@ function renderOperationMarkdown(entry, { pageUrl }) {
     out = build(entry, pageUrl, a);
     if (out.length <= MAX_CHARS) return out;
   }
+  console.warn(`${entry.method} ${entry.path}: ${out.length} chars, still over ${MAX_CHARS} after the size guard`);
   return out;
 }
 

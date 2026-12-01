@@ -83,3 +83,49 @@ test("every operation renders under the cap without :::", async () => {
     noEmptySections(md);
   }
 });
+
+test("every {placeholder} in every path has a parameter row", async () => {
+  const idx = await load();
+  for (const [k, e] of idx) {
+    const md = render(e);
+    for (const [, name] of e.path.matchAll(/\{([^}]+)\}/g)) {
+      assert.ok(md.includes(`| \`${name}\` |`), `${k} is missing a row for ${name}`);
+    }
+  }
+});
+
+test("operation-level parameters override path-level ones", () => {
+  const entry = {
+    specKey: "webConsole",
+    method: "GET",
+    path: "/a/{id}",
+    operationId: "x",
+    title: "X",
+    publishedUrl: "u",
+    pathParameters: [
+      { name: "id", in: "path", required: true, schema: { type: "integer" }, description: "path-level" },
+      { name: "q", in: "query", schema: { type: "string" }, description: "inherited" },
+    ],
+    op: {
+      parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" }, description: "op-level" }],
+      responses: {},
+    },
+  };
+  const md = renderOperationMarkdown(entry, { pageUrl: "https://x/y" });
+  assert.ok(md.includes("op-level"));
+  assert.ok(!md.includes("path-level"));
+  assert.ok(md.includes("| `q` |"));
+});
+
+test("enum values escape pipes", () => {
+  const entry = {
+    specKey: "collector",
+    method: "GET",
+    path: "/a",
+    operationId: "x",
+    title: "X",
+    publishedUrl: "u",
+    op: { parameters: [{ name: "q", in: "query", schema: { type: "string", enum: ["a|b"] } }], responses: {} },
+  };
+  assert.ok(renderOperationMarkdown(entry, { pageUrl: "https://x/y" }).includes("`a\\|b`"));
+});

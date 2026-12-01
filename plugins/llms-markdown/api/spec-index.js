@@ -47,6 +47,7 @@ function listOperations(rawSpecs) {
           summary: op.summary,
           description: op.description,
           op,
+          pathParameters: Array.isArray(item.parameters) ? item.parameters : [],
         });
       }
     }
