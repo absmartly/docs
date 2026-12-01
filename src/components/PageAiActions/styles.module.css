@@ -44,6 +44,11 @@
   min-width: 14rem;
 }
 
+/* Infima transitions visibility, so the items can't take focus at the moment the menu opens. */
+.root:global(.dropdown--show) .menu {
+  transition-property: opacity, transform;
+}
+
 .item {
   display: block;
   width: 100%;
