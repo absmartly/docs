@@ -107,8 +107,12 @@ yarn gen:api
 
 ## SEO
 
-- `trailingSlash: true`. Write internal links as absolute `/docs/.../` paths; page-relative links
-  (`./foo`) break or silently change target under trailing slashes.
+- `trailingSlash: true`. Write internal links as file links: the target's source file, with its
+  extension, relative to the file the link is in (`./get-started.mdx`, `../create.mdx#anchor`,
+  `./index.mdx` for a category's index page, `%20` for spaces). Docusaurus turns them into the page
+  URL, and `markdown.hooks.onBrokenMarkdownLinks: "throw"` fails the build when one doesn't
+  resolve. Don't write URL links (`./foo`, `/docs/...`): the build doesn't resolve them against
+  files, and `./foo` silently changes target under trailing slashes.
 - `static/robots.txt` allows all crawlers (AI training crawlers included) everywhere except
   `/search`, and points to the sitemap and `/llms.txt`.
   The sitemap ignores `/search` and `/blog`.
@@ -118,7 +122,9 @@ yarn gen:api
 
 ## Tests
 
-- `yarn test` runs `node --test` over `plugins/**/*.test.js`. Run `yarn gen:api` first (tests
+- `yarn test` runs `node --test` over `plugins/**/*.test.js` and the React component tests in
+  `src/**/*.test.js` (JSX loaded through `test-support/register.mjs`, which compiles it with swc
+  and stubs the Docusaurus modules). Run `yarn gen:api` first (tests
   that need the generated `.api.mdx` pages skip without them) and `yarn build` for
   `plugins/build-checks.test.js`, which inspects `build/` and is skipped when it is absent.
 - Edge function: `yarn build && deno test --no-check --allow-read netlify/edge-functions-tests/`.

@@ -72,8 +72,8 @@ Match the neighbors' usage — `:::tip` for guidance, `:::note` for caveats, `::
 
 ## Internal links and anchors
 
-- **Cross-page:** relative path without extension — `[Get Started](./get-started)` or `[Modes](./modes)`.
-- **Anchor on another page:** `./get-started#step-4-configure-exposures-import-hybrid-only`.
+- **Cross-page:** a file link — the target's source file, with its extension, relative to the file the link is in: `[Get Started](./get-started.mdx)`, `[Create](../create.mdx)`, or `./index.mdx` for a category's index page. Percent-encode spaces (`./SAML%20Role%20Mapping.mdx`). Docusaurus turns it into the page URL, and the build fails (`markdown.hooks.onBrokenMarkdownLinks: "throw"`) when it doesn't resolve. Don't write URL links (`./get-started`, `/docs/...`): the build doesn't resolve them against files, and `./get-started` silently changes target under `trailingSlash: true`.
+- **Anchor on another page:** `./get-started.mdx#step-4-configure-exposures-import-hybrid-only`.
 - **Same-page anchor:** `#the-default-data-source`.
 - The anchor **slug is the kebab-cased heading text** (lowercased, spaces→hyphens, punctuation dropped, `_italics_` markers dropped). So `## Step 4: Configure exposures import _(Hybrid only)_` → `step-4-configure-exposures-import-hybrid-only`.
 - **If you rename a heading, update every link that targets its old slug.** Validation (Phase 5) catches broken anchors, but grep for the old slug proactively:

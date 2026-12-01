@@ -242,3 +242,12 @@ buildTest("hand-written page titles are unique", () => {
   }
   assert.deepStrictEqual([...seen].filter(([, v]) => v.length > 1), []);
 });
+
+buildTest("no hand-written page's H1 is a bare generic heading", () => {
+  const generic = new Set(["# Overview", "# Authentication", "# Experiment Templates"]);
+  const apiDir = /^APIs-and-SDKs\/(Web-Console-API|SDK-API)\//;
+  const bare = fs.readdirSync(path.join(buildDir, "docs"), { recursive: true }).map(String)
+    .filter((f) => f.endsWith(".md") && !apiDir.test(f))
+    .filter((f) => generic.has(read(path.join("docs", f)).split("\n").find((l) => l.startsWith("# "))));
+  assert.deepStrictEqual(bare, []);
+});

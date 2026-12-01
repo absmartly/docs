@@ -78,11 +78,11 @@ const config = {
   trailingSlash: true,
   future: { experimental_vcs: vcs },
   onBrokenLinks: "throw",
-  onBrokenMarkdownLinks: "warn",
   favicon: "img/favicon.ico",
 
   markdown: {
     mermaid: true,
+    hooks: { onBrokenMarkdownLinks: "throw" },
     parseFrontMatter: async ({ filePath, fileContent, defaultParseFrontMatter }) => {
       const result = await defaultParseFrontMatter({ filePath, fileContent });
       if (filePath.endsWith(".api.mdx") && apiOutputDirs.some((d) => filePath.startsWith(d + path.sep))) {
