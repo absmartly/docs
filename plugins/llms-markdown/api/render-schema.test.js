@@ -202,3 +202,16 @@ test("every schema in both real specs renders without throwing", async () => {
   const input = sizes.find(([n]) => n === "webConsole:ExperimentInput");
   assert.ok(input[1] < 40000, `ExperimentInput is ${input[1]} chars`);
 });
+
+test("const renders as Always and labels the options it discriminates", () => {
+  const out = renderSchemaFields({
+    oneOf: [
+      { type: "object", required: ["ok"], properties: { ok: { const: true }, id: { type: "integer" } } },
+      { type: "object", required: ["ok"], properties: { ok: { const: false } } },
+    ],
+  });
+  assert.match(out, /^- Option 1 \(`ok: true`\)$/m);
+  assert.match(out, /^- Option 2 \(`ok: false`\)$/m);
+  assert.match(out, /^ {2}- `ok` \(boolean, required\)\. Always `true`\.$/m);
+  assert.match(out, /^ {2}- `ok` \(boolean, required\)\. Always `false`\.$/m);
+});

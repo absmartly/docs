@@ -4,6 +4,12 @@ function isObj(v) {
   return v && typeof v === "object" && !Array.isArray(v);
 }
 
+function constType(value) {
+  if (Array.isArray(value)) return "array";
+  if (Number.isInteger(value)) return "integer";
+  return typeof value;
+}
+
 function isNullSchema(s) {
   return isObj(s) && (s.type === "null" || (Array.isArray(s.enum) && s.enum.length === 1 && s.enum[0] === null));
 }
@@ -24,7 +30,7 @@ function merge(schema, seen = new Set()) {
   const visit = (s) => {
     if (!isObj(s) || seen.has(s)) return;
     seen.add(s);
-    for (const key of ["description", "format", "default", "enum", "title", "items"]) {
+    for (const key of ["description", "format", "default", "enum", "const", "title", "items"]) {
       if (m[key] === undefined && s[key] !== undefined) m[key] = s[key];
     }
     const t = Array.isArray(s.type) ? s.type : s.type ? [s.type] : [];
@@ -56,6 +62,7 @@ function merge(schema, seen = new Set()) {
   if (!m.types.length) {
     if (m.properties.size) m.types.push("object");
     else if (m.items) m.types.push("array");
+    else if (m.const !== undefined && m.const !== null) m.types.push(constType(m.const));
   }
   return m;
 }
@@ -101,8 +108,18 @@ function typeLabel(m) {
   return m.types.join(" or ");
 }
 
+function constFields(m) {
+  return [...m.properties]
+    .map(([name, prop]) => [name, merge(prop).const])
+    .filter(([, value]) => value !== undefined)
+    .map(([name, value]) => `${name}: ${JSON.stringify(value)}`);
+}
+
 function optionLabel(opt) {
   const om = merge(opt);
+  if (om.const !== undefined) return code(om.const);
+  const consts = constFields(om);
+  if (consts.length) return consts.map(code).join(", ");
   return (opt && opt.title) || om.title || typeLabel(om) || "any";
 }
 
@@ -158,6 +175,7 @@ function renderField(name, prop, required, ctx, depth, indent, path, lines) {
   if (Array.isArray(enumVals) && enumVals.length) {
     sentences.push(`One of: ${enumVals.map(code).join(", ")}.`);
   }
+  if (m.const !== undefined) sentences.push(`Always ${code(m.const)}.`);
   if (m.default !== undefined) sentences.push(`Default: ${code(m.default)}.`);
   if (m.format) sentences.push(`Format: ${code(m.format)}.`);
 
@@ -178,4 +196,12 @@ function renderSchemaFields(schema, { maxDepth = 6 } = {}) {
   return renderFields(schema, ctx, 1, 0, [{ key: canon(schema), name: null, label: "" }]).join("\n");
 }
 
-module.exports = { renderSchemaFields };
+function canReturnNotOk(schema) {
+  const m = merge(schema);
+  return [schema, ...(m.oneOf || []), ...(m.anyOf || [])].some((option) => {
+    const ok = merge(option).properties.get("ok");
+    return ok !== undefined && merge(ok).const === false;
+  });
+}
+
+module.exports = { renderSchemaFields, canReturnNotOk };

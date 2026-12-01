@@ -172,3 +172,91 @@ test("param descriptions and enum lists are separate sentences", () => {
   assert.ok(md.includes("| Ends in a stop. One of: `a`. |"));
   assert.ok(md.includes("| One of: `b`. |"));
 });
+
+const fixture = (specKey, op) => ({
+  specKey,
+  method: "PUT",
+  path: "/a",
+  operationId: "x",
+  title: "X",
+  publishedUrl: "https://docs.absmartly.com/openapi/x.yaml",
+  op: { responses: {}, ...op },
+});
+
+test("the base URL depends on the spec", () => {
+  const wc = renderOperationMarkdown(fixture("webConsole", {}), { pageUrl: "https://x/y" });
+  const collector = renderOperationMarkdown(fixture("collector", {}), { pageUrl: "https://x/y" });
+  assert.ok(wc.includes("`https://<your-subdomain>.absmartly.com/v1`"), wc);
+  assert.ok(!wc.includes("absmartly.io"));
+  assert.ok(collector.includes("`https://<your-subdomain>.absmartly.io/v1`"), collector);
+});
+
+const okSchema = {
+  anyOf: [
+    { type: "object", required: ["ok"], properties: { ok: { const: true }, id: { type: "integer" } } },
+    { type: "object", required: ["ok"], properties: { ok: { const: false }, errors: { type: "array", items: { type: "string" } } } },
+  ],
+};
+const okResponses = (examples) => ({
+  responses: { 200: { description: "OK", content: { "application/json": { schema: okSchema, examples } } } },
+});
+
+test("every named response example is rendered with its summary or key", () => {
+  const md = renderOperationMarkdown(
+    fixture(
+      "webConsole",
+      okResponses({
+        failed: { value: { ok: false, errors: ["Internal Server Error"] } },
+        succeeded: { summary: "Success", value: { ok: true, id: 7 } },
+      }),
+    ),
+    { pageUrl: "https://x/y" },
+  );
+  assert.ok(md.includes("Example: `failed`"), md);
+  assert.ok(md.includes("Example: Success"), md);
+  assert.ok(md.includes('"Internal Server Error"'));
+  assert.ok(md.includes('"id": 7'));
+});
+
+test("endpoints whose 200 can carry ok: false say so", () => {
+  const md = renderOperationMarkdown(fixture("webConsole", okResponses(undefined)), { pageUrl: "https://x/y" });
+  assert.ok(md.includes("This endpoint can return HTTP 200 with `ok: false` on failure; always check `ok`."), md);
+  const plain = renderOperationMarkdown(
+    fixture("webConsole", {
+      responses: {
+        200: { description: "OK", content: { "application/json": { schema: { type: "object", properties: { id: { type: "integer" } } } } } },
+      },
+    }),
+    { pageUrl: "https://x/y" },
+  );
+  assert.ok(!plain.includes("ok: false"));
+});
+
+test("the size guard drops extra examples before the first one", () => {
+  const big = { ok: false, errors: ["x".repeat(MAX_CHARS)] };
+  const md = renderOperationMarkdown(
+    fixture("webConsole", okResponses({ first: { value: { ok: true, id: 1 } }, second: { value: big } })),
+    { pageUrl: "https://x/y" },
+  );
+  assert.ok(md.includes('"id": 1'), md.slice(0, 2000));
+  assert.ok(!md.includes("xxxxxxxxxx"));
+  assert.ok(md.length < MAX_CHARS);
+});
+
+test("type arrays read 'a or b' in parameter tables", () => {
+  const md = renderOperationMarkdown(
+    fixture("collector", { parameters: [{ name: "q", in: "query", schema: { type: ["integer", "string"] } }] }),
+    { pageUrl: "https://x/y" },
+  );
+  assert.ok(md.includes("| `q` | integer or string | no |"), md);
+});
+
+test("the full-on page shows the success example and the ok discriminator", async () => {
+  const md = render((await load()).get("PUT /experiments/{experimentId}/full_on"));
+  assert.ok(md.includes("`https://<your-subdomain>.absmartly.com/v1`"));
+  assert.ok(md.includes("Example: `put_experiments_id_full_on_200`"), md);
+  assert.match(md, /"ok": true/);
+  assert.match(md, /"ok": false/);
+  assert.ok(md.includes("Option 1 (`ok: true`)"));
+  assert.ok(md.includes("Always `false`."));
+});

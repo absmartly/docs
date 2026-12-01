@@ -54,8 +54,9 @@ buildTest("every API endpoint .md has the spec-derived reference and no admoniti
       if (!f.endsWith(".md")) continue;
       const md = fs.readFileSync(path.join(api, dir, f), "utf8");
       assert.ok(!md.includes(":::"), `${dir}/${f}: contains :::`);
+      if (dir === "Web-Console-API") assert.ok(!md.includes("absmartly.io/v1"), `${dir}/${f}: Collector base URL`);
       if (f.endsWith("-api.md") || f.startsWith("examples")) continue;
-      assert.ok(md.includes("\n## Responses\n"), `${dir}/${f}: no ## Responses`);
+      assert.match(md, /^Source: <https?:.*> \(operationId `/m, `${dir}/${f}: not rendered from the spec`);
       endpoints++;
     }
   }

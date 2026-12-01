@@ -1,12 +1,17 @@
-const { renderSchemaFields } = require("./render-schema");
+const { renderSchemaFields, canReturnNotOk } = require("./render-schema");
 const { pointerLine } = require("../pointer");
 const { siteUrl: defaultSiteUrl } = require("../../site-url");
 const { sampleRequestFromSchema } = require("docusaurus-plugin-openapi-docs/lib/openapi/createRequestExample");
 const { sampleResponseFromSchema } = require("docusaurus-plugin-openapi-docs/lib/openapi/createResponseExample");
 
 const MAX_CHARS = 50000;
-const BASE_URL_LINE =
-  "Base URL: your ABsmartly instance's API endpoint, e.g. `https://<your-subdomain>.absmartly.io/v1`";
+// Converting to HTML and back pads tables and autolinks URLs, so the final page is longer.
+const SIZE_BUDGET = MAX_CHARS - 5000;
+const BASE_URLS = {
+  webConsole: "https://<your-subdomain>.absmartly.com/v1",
+  collector: "https://<your-subdomain>.absmartly.io/v1",
+};
+const NOT_OK_LINE = "This endpoint can return HTTP 200 with `ok: false` on failure; always check `ok`.";
 const authLines = (siteUrl) => ({
   webConsole:
     "**Authentication:** send `Authorization: Api-Key <key>`, with an API key from **Settings → API Keys**, " +
@@ -35,7 +40,7 @@ function oneLine(text) {
 
 function paramType(schema) {
   if (!isObj(schema)) return "";
-  let t = Array.isArray(schema.type) ? schema.type.join(" | ") : schema.type || "";
+  let t = Array.isArray(schema.type) ? schema.type.join(" or ") : schema.type || "";
   if (t === "array" && isObj(schema.items)) t = `array of ${paramType(schema.items) || "any"}`;
   if (schema.format) t += ` (${schema.format})`;
   return t;
@@ -72,16 +77,14 @@ function pickContent(content) {
   return { type, media: content[type] || {} };
 }
 
-function operationExample(media, operationId) {
-  if (media.example !== undefined) return media.example;
-  if (isObj(media.examples)) {
-    const keys = Object.keys(media.examples);
-    if (!keys.length) return undefined;
-    const key = keys.find((k) => k === operationId) || keys[0];
-    const ex = media.examples[key];
-    return isObj(ex) && "value" in ex ? ex.value : ex;
-  }
-  return undefined;
+function ownExamples(media) {
+  if (media.example !== undefined) return [{ label: null, value: media.example }];
+  if (!isObj(media.examples)) return [];
+  const named = Object.entries(media.examples);
+  return named.map(([key, ex]) => ({
+    label: isObj(ex) && ex.summary ? oneLine(ex.summary) : named.length > 1 ? `\`${key}\`` : null,
+    value: isObj(ex) && "value" in ex ? ex.value : ex,
+  }));
 }
 
 function sample(fn, schema) {
@@ -98,12 +101,17 @@ function jsonBlock(value) {
   return "```json\n" + text.replace(/:::/g, ":: :") + "\n```";
 }
 
-function exampleFor(media, operationId, sampler, schema) {
-  const own = operationExample(media, operationId);
-  if (own !== undefined) return { value: own, generated: false };
+function examplesFor(media, sampler, schema, allExamples) {
+  const own = ownExamples(media);
+  if (own.length) return allExamples ? own : own.slice(0, 1);
   const gen = sample(sampler, schema);
-  if (gen === undefined || (isObj(gen) && !Object.keys(gen).length)) return null;
-  return { value: gen, generated: true };
+  if (gen === undefined || (isObj(gen) && !Object.keys(gen).length)) return [];
+  return [{ label: null, value: gen, generated: true }];
+}
+
+function exampleCaption(ex) {
+  if (ex.generated) return "Example (generated from the schema):";
+  return ex.label ? `Example: ${ex.label}` : "Example:";
 }
 
 function fieldList(schema, maxDepth) {
@@ -111,7 +119,8 @@ function fieldList(schema, maxDepth) {
   return stripAdmonitions(renderSchemaFields(schema, { maxDepth }));
 }
 
-function build(entry, pageUrl, { maxDepth, responseExample, siteUrl }) {
+// `examples`: "all" named examples, only the "first" of each, or "request" (first request example, no response examples).
+function build(entry, pageUrl, { maxDepth, examples, siteUrl }) {
   const op = entry.op || {};
   const params = mergeParams(entry.pathParameters, op.parameters);
   const sections = [];
@@ -120,7 +129,7 @@ function build(entry, pageUrl, { maxDepth, responseExample, siteUrl }) {
   push(pointerLine(pageUrl, siteUrl));
   push(`# ${entry.title || entry.summary || entry.operationId}`);
   push(`\`${entry.method} ${entry.path}\``);
-  push(BASE_URL_LINE);
+  push(`Base URL: your ABsmartly instance's API endpoint, e.g. \`${BASE_URLS[entry.specKey]}\``);
   push(Array.isArray(op.security) && op.security.length === 0 ? NO_AUTH_LINE : authLines(siteUrl)[entry.specKey]);
   push(stripAdmonitions(op.description || entry.description));
   push(paramTable(params, "path", "Path parameters"));
@@ -130,11 +139,12 @@ function build(entry, pageUrl, { maxDepth, responseExample, siteUrl }) {
   const body = op.requestBody && pickContent(op.requestBody.content);
   if (body) {
     const fields = fieldList(body.media.schema, maxDepth);
-    const ex = exampleFor(body.media, entry.operationId, sampleRequestFromSchema, body.media.schema);
-    const note = fields || ex ? fields : "No schema is defined for this body.";
+    const exs = examplesFor(body.media, sampleRequestFromSchema, body.media.schema, examples === "all");
+    const note = fields || exs.length ? fields : "No schema is defined for this body.";
     push(`## Request body (\`${body.type}\`)` + (note ? `\n\n${note}` : ""));
-    if (ex) {
-      push(`### Example request body${ex.generated ? " (generated from the schema)" : ""}\n\n${jsonBlock(ex.value)}`);
+    for (const ex of exs) {
+      const suffix = ex.generated ? " (generated from the schema)" : ex.label ? `: ${ex.label}` : "";
+      push(`### Example request body${suffix}\n\n${jsonBlock(ex.value)}`);
     }
   }
 
@@ -149,11 +159,12 @@ function build(entry, pageUrl, { maxDepth, responseExample, siteUrl }) {
       const parts = [`### ${code} ${oneLine(r.description)}`.trim()];
       const content = pickContent(r.content);
       if (content) {
+        if (isObj(content.media.schema) && canReturnNotOk(content.media.schema)) parts.push(NOT_OK_LINE);
         const fields = fieldList(content.media.schema, maxDepth);
         if (fields) parts.push(fields);
-        if (responseExample) {
-          const ex = exampleFor(content.media, entry.operationId, sampleResponseFromSchema, content.media.schema);
-          if (ex) parts.push(`${ex.generated ? "Example (generated from the schema):" : "Example:"}\n\n${jsonBlock(ex.value)}`);
+        if (examples !== "request") {
+          const exs = examplesFor(content.media, sampleResponseFromSchema, content.media.schema, examples === "all");
+          for (const ex of exs) parts.push(`${exampleCaption(ex)}\n\n${jsonBlock(ex.value)}`);
         }
       }
       if (parts.length === 1) parts.push("No response body.");
@@ -171,19 +182,20 @@ function build(entry, pageUrl, { maxDepth, responseExample, siteUrl }) {
   return sections.join("\n\n") + "\n";
 }
 
-// Size guard: drop the response example first, then reduce schema depth.
+// Size guard: drop extra examples, then response examples, then reduce schema depth.
 function renderOperationMarkdown(entry, { pageUrl, siteUrl = defaultSiteUrl() }) {
   const attempts = [
-    { maxDepth: 6, responseExample: true },
-    { maxDepth: 6, responseExample: false },
+    { maxDepth: 6, examples: "all" },
+    { maxDepth: 6, examples: "first" },
+    { maxDepth: 6, examples: "request" },
   ];
-  for (let d = 5; d >= 1; d--) attempts.push({ maxDepth: d, responseExample: false });
+  for (let d = 5; d >= 1; d--) attempts.push({ maxDepth: d, examples: "request" });
   let out;
   for (const a of attempts) {
     out = build(entry, pageUrl, { ...a, siteUrl });
-    if (out.length <= MAX_CHARS) return out;
+    if (out.length < SIZE_BUDGET) return out;
   }
-  console.warn(`${entry.method} ${entry.path}: ${out.length} chars, still over ${MAX_CHARS} after the size guard`);
+  console.warn(`${entry.method} ${entry.path}: ${out.length} chars, still over ${SIZE_BUDGET} after the size guard`);
   return out;
 }
 
