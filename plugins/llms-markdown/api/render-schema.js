@@ -120,7 +120,7 @@ function hasStructure(m) {
 
 function scalarLabel(option) {
   const om = merge(option);
-  if (hasStructure(om) || om.types.includes("object")) return null;
+  if (hasStructure(om) || om.types.includes("object") || om.enum || om.description) return null;
   if (om.items && hasStructure(merge(om.items))) return null;
   if (om.const !== undefined) return code(om.const);
   return typeLabel(om) || null;
@@ -145,12 +145,45 @@ function constFields(m) {
     .map(([name, value]) => `${name}: ${JSON.stringify(value)}`);
 }
 
-function optionLabel(opt) {
-  const om = merge(opt);
-  if (om.const !== undefined) return code(om.const);
-  const consts = constFields(om);
-  if (consts.length) return consts.map(code).join(", ");
-  return (opt && opt.title) || om.title || typeLabel(om) || "any";
+const MAX_LABEL_FIELDS = 3;
+
+function optionLabels(options) {
+  const merged = options.map((opt) => merge(opt));
+  return options.map((opt, i) => {
+    const om = merged[i];
+    if (om.const !== undefined) return code(om.const);
+    const consts = constFields(om);
+    if (consts.length) return consts.map(code).join(", ");
+    if (opt.title || om.title) return opt.title || om.title;
+    const names = [...om.properties.keys()];
+    if (!names.length) return typeLabel(om) || "any";
+    const own = names.filter((n) => !merged.some((other, j) => j !== i && other.properties.has(n)));
+    return `object with ${(own.length ? own : names).slice(0, MAX_LABEL_FIELDS).map(code).join(", ")}`;
+  });
+}
+
+function sharesFieldNames(options) {
+  const seen = new Set();
+  for (const opt of options) {
+    for (const name of merge(opt).properties.keys()) {
+      if (seen.has(name)) return true;
+      seen.add(name);
+    }
+  }
+  return false;
+}
+
+function describe(sentences, hasDescription) {
+  if (!sentences.length) return "";
+  return hasDescription ? `: ${sentences.join(" ")}` : `. ${sentences.join(" ")}`;
+}
+
+function descriptionSentences(m) {
+  const sentences = [];
+  if (m.description) sentences.push(endSentence(cleanDescription(m.description)));
+  const enumVals = Array.isArray(m.enum) ? m.enum : m.items ? merge(m.items).enum : null;
+  if (Array.isArray(enumVals) && enumVals.length) sentences.push(`One of: ${enumVals.map(code).join(", ")}.`);
+  return sentences;
 }
 
 // Lines for the fields of `schema` at nesting `depth` (1 = top level).
@@ -171,25 +204,33 @@ function renderFields(schema, ctx, depth, indent, path) {
   for (const kw of ["oneOf", "anyOf"]) {
     if (!m[kw]) continue;
     lines.push(`${pad}One of:`);
+    const labels = optionLabels(m[kw]);
+    const disambiguate = sharesFieldNames(m[kw]);
     m[kw].forEach((opt, i) => {
-      lines.push(`${pad}- Option ${i + 1} (${optionLabel(opt)})`);
-      lines.push(...renderNested(opt, here.name, here.label, ctx, depth, indent + 1, path));
+      const om = merge(opt);
+      lines.push(`${pad}- Option ${i + 1} (${labels[i]})${describe(descriptionSentences(om), Boolean(om.description))}`);
+      const option = disambiguate ? labels[i].replace(/`/g, "") : here.option;
+      lines.push(...renderNested(opt, here.name, here.label, ctx, depth, indent + 1, path, option));
     });
   }
   return lines;
 }
 
 // Nested lines for `target` (already unwrapped from arrays), or [] if it has no structure.
-function renderNested(target, name, label, ctx, depth, indent, path) {
+function renderNested(target, name, label, ctx, depth, indent, path, option) {
   if (!hasStructure(merge(target))) return [];
   const key = canon(target);
   const pad = "  ".repeat(indent);
   const onPath = path.find((p) => p.key === key);
   if (onPath) return [`${pad}- (recursive: same shape as ${code(onPath.name || name || "parent")})`];
-  if (ctx.seen.has(key)) return [`${pad}- (same shape as ${code(ctx.seen.get(key))} above)`];
+  if (ctx.seen.has(key)) {
+    const first = ctx.seen.get(key);
+    const under = first.option ? ` under option ${code(first.option)}` : "";
+    return [`${pad}- (same shape as ${code(first.label)}${under} above)`];
+  }
   if (depth >= ctx.maxDepth) return [`${pad}- ${OMITTED}`];
-  if (label) ctx.seen.set(key, label);
-  return renderFields(target, ctx, depth + 1, indent, [...path, { key, name, label }]);
+  if (label) ctx.seen.set(key, { label, option });
+  return renderFields(target, ctx, depth + 1, indent, [...path, { key, name, label, option }]);
 }
 
 function renderField(name, prop, { required = false, keyPattern }, ctx, depth, indent, path) {
@@ -203,25 +244,18 @@ function renderField(name, prop, { required = false, keyPattern }, ctx, depth, i
   let head = `${"  ".repeat(indent)}- ${code(name)}`;
   if (meta.length) head += ` (${meta.join(", ")})`;
 
-  const sentences = [];
-  const desc = m.description ? cleanDescription(m.description) : "";
-  if (desc) sentences.push(endSentence(desc));
-  const enumVals = Array.isArray(m.enum) ? m.enum : m.items ? merge(m.items).enum : null;
-  if (Array.isArray(enumVals) && enumVals.length) {
-    sentences.push(`One of: ${enumVals.map(code).join(", ")}.`);
-  }
+  const sentences = descriptionSentences(m);
   if (m.const !== undefined) sentences.push(`Always ${code(m.const)}.`);
   if (m.default !== undefined) sentences.push(`Default: ${code(m.default)}.`);
   if (m.format) sentences.push(`Format: ${code(m.format)}.`);
   if (keyPattern) sentences.push(`Key pattern: ${code(keyPattern)}.`);
 
-  if (sentences.length) head += desc ? `: ${sentences.join(" ")}` : `. ${sentences.join(" ")}`;
-  lines.push(head);
+  lines.push(head + describe(sentences, Boolean(m.description)));
 
   const target = m.types.includes("array") && m.items ? m.items : prop;
-  const parent = path[path.length - 1].label;
+  const { label: parent, option } = path[path.length - 1];
   const label = parent ? `${parent}.${name}` : name;
-  lines.push(...renderNested(target, name, label, ctx, depth, indent + 1, path));
+  lines.push(...renderNested(target, name, label, ctx, depth, indent + 1, path, option));
   return lines;
 }
 
@@ -254,4 +288,4 @@ function canReturnNotOk(schema) {
   });
 }
 
-module.exports = { renderSchemaFields, canReturnNotOk };
+module.exports = { renderSchemaFields, canReturnNotOk, admonitionLabel };

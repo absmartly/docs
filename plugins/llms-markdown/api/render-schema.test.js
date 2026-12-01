@@ -282,3 +282,49 @@ test("admonitions in field descriptions keep their label", () => {
   });
   assert.match(out, /`x` \(string\): Values\. \*\*Caution:\*\* Order may vary\.$/m);
 });
+
+test("object options are labelled by their distinguishing fields", () => {
+  const out = renderSchemaFields({
+    oneOf: [
+      { type: "object", properties: { id: { type: "integer" }, unit_type_id: { type: "integer" } } },
+      { type: "object", properties: { id: { type: "integer" }, name: { type: "string" }, display_name: { type: "string" }, extra: { type: "string" } } },
+      { type: "object", properties: { id: { type: "integer" } } },
+    ],
+  });
+  assert.match(out, /^- Option 1 \(object with `unit_type_id`\)$/m);
+  assert.match(out, /^- Option 2 \(object with `name`, `display_name`, `extra`\)$/m);
+  assert.match(out, /^- Option 3 \(object with `id`\)$/m);
+});
+
+test("back-references name the option when options share a field name", () => {
+  const e1 = { type: "object", properties: { p: { type: "string" } } };
+  const e2 = { type: "object", properties: { q: { type: "string" } } };
+  const out = renderSchemaFields({
+    type: "object",
+    properties: {
+      r: {
+        oneOf: [
+          { type: "object", properties: { experiment: e1, id: { type: "integer" } } },
+          { type: "object", properties: { experiment: e2, name: { type: "string" } } },
+        ],
+      },
+      again: e2,
+    },
+  });
+  assert.ok(out.includes("(same shape as `r.experiment` under option `object with name` above)"), out);
+});
+
+test("scalar options with an enum or a description stay as options", () => {
+  const out = renderSchemaFields({
+    type: "object",
+    properties: { v: { oneOf: [{ type: "string", enum: ["a", "b"] }, { type: "integer", description: "Count" }] } },
+  });
+  assert.match(out, /^ {2}One of:$/m);
+  assert.match(out, /^ {2}- Option 1 \(string\)\. One of: `a`, `b`\.$/m);
+  assert.match(out, /^ {2}- Option 2 \(integer\): Count\.$/m);
+});
+
+test("empty-object and scalar roots", () => {
+  assert.strictEqual(renderSchemaFields({ type: "object", additionalProperties: false }), "Empty JSON object.");
+  assert.strictEqual(renderSchemaFields({ type: "string", format: "binary" }), "Type: string.");
+});

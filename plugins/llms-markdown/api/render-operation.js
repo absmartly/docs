@@ -1,4 +1,4 @@
-const { renderSchemaFields, canReturnNotOk } = require("./render-schema");
+const { renderSchemaFields, canReturnNotOk, admonitionLabel } = require("./render-schema");
 const { pointerLine } = require("../pointer");
 const { siteUrl: defaultSiteUrl } = require("../../site-url");
 const { sampleRequestFromSchema } = require("docusaurus-plugin-openapi-docs/lib/openapi/createRequestExample");
@@ -42,8 +42,7 @@ function admonitionQuote(type, lines) {
   const body = lines.map((l) => l.trim());
   while (body.length && !body[0]) body.shift();
   while (body.length && !body[body.length - 1]) body.pop();
-  const label = `**${type[0].toUpperCase()}${type.slice(1).toLowerCase()}:**`;
-  return body.map((l, i) => (i === 0 ? `> ${label} ${l}` : l ? `> ${l}` : ">")).join("\n");
+  return body.map((l, i) => (i === 0 ? `> ${admonitionLabel(type)} ${l}` : l ? `> ${l}` : ">")).join("\n");
 }
 
 function quoteAdmonitions(text) {
