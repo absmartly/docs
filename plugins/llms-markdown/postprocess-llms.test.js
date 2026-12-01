@@ -3,6 +3,7 @@ const assert = require("node:assert");
 const {
   rewriteLlmsTxt,
   resourceOf,
+  resourceActions,
   rewriteLlmsFull,
   apiDescriptionFor,
   markdownReader,
@@ -120,9 +121,9 @@ Every page is available as Markdown.
 - [Authentication](${SITE}/docs/APIs-and-SDKs/MCP-Server/authentication.md): The ABsmartly MCP server supports two authentication methods. Both are
 - [Global Options & Configuration](${SITE}/docs/APIs-and-SDKs/CLI-Documentation/configuration.md): Global options
 - [Good page](${SITE}/docs/a/good.md): Connect ABsmartly to Snowflake.
-- [Set experiment to development](${WC}/003-set-experiment-to-development.md): **Required Permissions**: \`Experiment Development\` or \`Experiment Admin\`
+- [Experiment development start](${WC}/003-set-experiment-to-development.md): **Required Permissions**: \`Experiment Development\` or \`Experiment Admin\`
 - [ABsmartly Web Console API](${WC}/absmartly-web-console-api.md): An OpenAPI Specification that describes the ABsmartly API for working wit
-- [List experiments](${WC}/0100-000-list-experiments.md): **Required Permissions**: \`Experiment List\` or \`Experiment Admin\`
+- [Experiment list](${WC}/0100-000-list-experiments.md): **Required Permissions**: \`Experiment List\` or \`Experiment Admin\`
 - [Goal list](${WC}/0200-000-list-goals.md): **Required Permissions**: \`Goal List\`
 - [Check Service Health](${SITE}/docs/APIs-and-SDKs/SDK-API/collector-health-check.md): A GET request to check that the service is running as expected.
 
@@ -223,8 +224,8 @@ test("the API index lists one entry per resource and no endpoint pages", () => {
   assert.ok(!/\/0\d{2}[^)]*\.md\)/.test(apiIndex), "endpoint page linked from the API index");
   const resources = apiIndex.split("\n## Resources\n\n")[1].trimEnd().split("\n");
   assert.deepStrictEqual(resources, [
-    `- [Experiments](${WC}/llms/experiments.txt): 2 endpoints — List experiments, Set experiment to development`,
-    `- [Goals](${WC}/llms/goals.txt): 1 endpoint — Goal list`,
+    `- [Experiments](${WC}/llms/experiments.txt): 2 endpoints: list, development start`,
+    `- [Goals](${WC}/llms/goals.txt): 1 endpoint: list`,
   ]);
 });
 
@@ -240,12 +241,49 @@ test("each resource file lists its endpoints sorted by title and points back to 
       "",
       "## Endpoints",
       "",
-      `- [List experiments](${WC}/0100-000-list-experiments.md): GET /experiments.`,
-      `- [Set experiment to development](${WC}/003-set-experiment-to-development.md): PUT /experiments/{experimentId}/development.`,
+      `- [Experiment development start](${WC}/003-set-experiment-to-development.md): PUT /experiments/{experimentId}/development.`,
+      `- [Experiment list](${WC}/0100-000-list-experiments.md): GET /experiments.`,
       "",
     ].join("\n"),
   );
   assert.match(resources.get("goals"), /\n- \[Goal list\]\([^)]*\): GET \/goals\. Lists goals\.\n$/);
+});
+
+test("resourceActions strips the common prefix and orders list, get, create, update, delete, archive first", () => {
+  assert.deepStrictEqual(
+    resourceActions(["API key update", "API key delete", "API key list", "API key create", "API key get"]),
+    ["list", "get", "create", "update", "delete"],
+  );
+  assert.deepStrictEqual(
+    resourceActions(["Datasource connection test", "Datasource archive", "Datasource list", "Datasource introspect"]),
+    ["list", "archive", "connection test", "introspect"],
+  );
+  assert.deepStrictEqual(resourceActions(["Permission list"]), ["list"]);
+  assert.deepStrictEqual(resourceActions(["Config update", "Config bulk update", "Config update"]), ["update", "bulk update"]);
+  assert.deepStrictEqual(
+    resourceActions(["Role create", "Role list", "Team role list", "Role get"]),
+    ["list", "get", "create", "Team role list"],
+  );
+});
+
+test("a resource entry ends in … only when the full action list would pass 300 characters", () => {
+  const actions = Array.from({ length: 40 }, (_, i) => `step${String(i).padStart(2, "0")} run`);
+  const lines = actions.map((a, i) => `- [Widget ${a}](${WC}/w-${i}.md): x`).join("\n");
+  const ops = Object.fromEntries(
+    actions.map((a, i) => [`${WC}/w-${i}.md`, { method: "GET", path: `/widgets/${i}`, publishedUrl: WC_SPEC }]),
+  );
+  const { apiIndex } = rewriteLlmsTxt(`# T\n\n## docs\n\n${lines}\n`, {
+    apiOperation: (url) => ops[url] ?? null,
+    apiIndexUrl: API_INDEX_URL,
+    startHere: [],
+    apiIndexHeader: "# H\n",
+    siteUrl: SITE,
+  });
+  const line = entryLine(apiIndex, "Widgets");
+  assert.ok(line.length <= 300, `${line.length} chars`);
+  assert.match(line, /\): 40 endpoints: step00 run, step01 run, .*, …$/);
+  const short = entryLine(rewrite().apiIndex, "Experiments");
+  assert.ok(!short.includes("…"));
 });
 
 test("resourceOf groups by the path's first segment", () => {

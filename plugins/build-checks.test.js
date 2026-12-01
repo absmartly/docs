@@ -88,7 +88,10 @@ buildTest("the Web Console API index links each resource file once", () => {
   const linked = linkLines(index.split("\n## Resources\n")[1]).map((l) => l.match(/\]\(([^)]*)\)/)[1]);
   assert.deepStrictEqual(linked, [...new Set(linked)]);
   assert.deepStrictEqual(linked.sort(), resourceFiles().map((rel) => `${PRODUCTION_URL}/${rel}`).sort());
-  for (const line of linkLines(index.split("\n## Resources\n")[1])) assert.match(line, /\): \d+ endpoints? — /);
+  for (const line of linkLines(index.split("\n## Resources\n")[1])) {
+    assert.match(line, /\): \d+ endpoints?: \S/);
+    assert.ok(line.length <= 300, `${line.length} chars: ${line}`);
+  }
 });
 
 buildTest("the resource files list every Web Console endpoint page exactly once", () => {

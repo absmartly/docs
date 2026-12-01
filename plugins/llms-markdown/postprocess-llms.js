@@ -6,7 +6,8 @@ const WEB_CONSOLE_API_DIR = "/docs/APIs-and-SDKs/Web-Console-API/";
 const API_INDEX_PATH = "docs/APIs-and-SDKs/Web-Console-API/llms.txt";
 const RESOURCE_DIR = "docs/APIs-and-SDKs/Web-Console-API/llms/";
 const ACRONYMS = new Set(["api", "cors"]);
-const RESOURCE_SUMMARY_TITLES = 3;
+const ACTION_ORDER = ["list", "get", "create", "update", "delete", "archive"];
+const MAX_RESOURCE_LINE = 300;
 const MAX_DESCRIPTION = 200;
 const SECTION_SEPARATOR = "\n\n---\n\n";
 const FULL_CONTENT_HEADING = "# Full Documentation Content\n\n";
@@ -72,11 +73,33 @@ function resourceFile(resource, apiIndexUrl) {
   ].join("\n");
 }
 
+// Titles outside the most common first word (e.g. "Team role list" among roles) are kept whole.
+function resourceActions(titles) {
+  const words = titles.map((t) => t.split(" "));
+  const firstWordCount = (w) => words.filter((v) => v[0] === w[0]).length;
+  const lead = words.reduce((best, w) => (firstWordCount(w) > firstWordCount(best) ? w : best))[0];
+  const group = words.filter((w) => w[0] === lead);
+  const shortest = Math.min(...group.map((w) => w.length));
+  let common = 0;
+  while (common < shortest - 1 && group.every((w) => w[common] === group[0][common])) common++;
+  const actions = [...new Set(words.map((w) => (w[0] === lead ? w.slice(common) : w).join(" ")))];
+  const rank = (action) => {
+    const at = ACTION_ORDER.indexOf(action);
+    return at < 0 ? ACTION_ORDER.length : at;
+  };
+  return actions.sort((x, y) => rank(x) - rank(y) || x.localeCompare(y));
+}
+
 function resourceEntry(resource, url) {
-  const titles = [...resource.endpoints].sort(byTitle).map((e) => e.title);
-  const shown = titles.slice(0, RESOURCE_SUMMARY_TITLES).join(", ");
-  const more = titles.length > RESOURCE_SUMMARY_TITLES ? ", …" : "";
-  return { title: resource.name, url, description: `${plural(titles.length, "endpoint")} — ${shown}${more}` };
+  const actions = resourceActions(resource.endpoints.map((e) => e.title));
+  const entry = (shown) => {
+    const more = shown < actions.length ? ", …" : "";
+    const list = `${actions.slice(0, shown).join(", ")}${more}`;
+    return { title: resource.name, url, description: `${plural(resource.endpoints.length, "endpoint")}: ${list}` };
+  };
+  let shown = actions.length;
+  while (shown > 1 && renderLinks([entry(shown)]).length > MAX_RESOURCE_LINE) shown--;
+  return entry(shown);
 }
 
 function rewriteLlmsTxt(llmsTxt, { apiOperation, apiIndexUrl, startHere, apiIndexHeader, siteUrl }) {
@@ -268,6 +291,7 @@ module.exports = {
   apiDescriptionFor,
   rewriteLlmsTxt,
   resourceOf,
+  resourceActions,
   rewriteLlmsFull,
   markdownReader,
   postProcessLlms,

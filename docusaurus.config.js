@@ -152,7 +152,7 @@ const config = {
             {
               title: "Web Console API endpoint index",
               url: `${SITE_URL}/docs/APIs-and-SDKs/Web-Console-API/llms.txt`,
-              description: "Every REST endpoint for managing experiments, metrics, goals, teams and settings.",
+              description: "Web Console API resources (experiments, metrics, goals, teams, settings…), each linking to its REST endpoints.",
             },
             {
               title: "Web Console API OpenAPI spec",
@@ -191,7 +191,9 @@ const config = {
             "Authenticate with `Authorization: Api-Key <key>` (API key from Settings → API Keys) or a federated OIDC access token. " +
             `Full request/response schemas: ${SITE_URL}/openapi/web-console-api.yaml\n\n` +
             "Some endpoints return HTTP 200 with `ok: false` on failure; always check `ok`.\n\n" +
-            `Each resource below links to a list of its endpoints; every endpoint page is Markdown. The main documentation index is at ${SITE_URL}/llms.txt.\n`,
+            `Each resource below links to a list of its endpoints; every endpoint page is Markdown. ` +
+            "Sub-resources such as experiment custom sections and action dialog fields have their own lists. " +
+            `The main documentation index is at ${SITE_URL}/llms.txt.\n`,
           fullNote:
             "This file has the guides and the Collector API pages. Web Console API endpoint pages are not " +
             `included: see the endpoint index at ${SITE_URL}/docs/APIs-and-SDKs/Web-Console-API/llms.txt ` +
