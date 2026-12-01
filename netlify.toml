@@ -22,7 +22,7 @@
 
 # The per-resource Web Console API endpoint lists (linked from the endpoint index).
 [[headers]]
-  for = "/docs/APIs-and-SDKs/Web-Console-API/llms/*"
+  for = "/docs/APIs-and-SDKs/Web-Console-API/llms/*.txt"
   [headers.values]
     Content-Type = "text/plain; charset=utf-8"
     Access-Control-Allow-Origin = "*"
