@@ -22,7 +22,7 @@ function headerRules() {
 
 test("every llms.txt index is served as UTF-8 plain text with open CORS", () => {
   const rules = headerRules();
-  for (const file of ["/llms*.txt", "/docs/APIs-and-SDKs/Web-Console-API/llms.txt"]) {
+  for (const file of ["/llms*.txt", "/docs/APIs-and-SDKs/Web-Console-API/llms.txt", "/docs/APIs-and-SDKs/Web-Console-API/llms/*"]) {
     const rule = rules.get(file);
     assert.ok(rule, `no [[headers]] rule for ${file}`);
     assert.strictEqual(rule["Content-Type"], "text/plain; charset=utf-8", file);

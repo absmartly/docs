@@ -2,6 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert");
 const {
   rewriteLlmsTxt,
+  resourceOf,
   rewriteLlmsFull,
   apiDescriptionFor,
   markdownReader,
@@ -122,6 +123,7 @@ Every page is available as Markdown.
 - [Set experiment to development](${WC}/003-set-experiment-to-development.md): **Required Permissions**: \`Experiment Development\` or \`Experiment Admin\`
 - [ABsmartly Web Console API](${WC}/absmartly-web-console-api.md): An OpenAPI Specification that describes the ABsmartly API for working wit
 - [List experiments](${WC}/0100-000-list-experiments.md): **Required Permissions**: \`Experiment List\` or \`Experiment Admin\`
+- [Goal list](${WC}/0200-000-list-goals.md): **Required Permissions**: \`Goal List\`
 - [Check Service Health](${SITE}/docs/APIs-and-SDKs/SDK-API/collector-health-check.md): A GET request to check that the service is running as expected.
 
 ### glossary
@@ -134,13 +136,22 @@ Every page is available as Markdown.
 - [Missing page](${SITE}/docs/missing.md): Left as it is
 `;
 
+const WC_SPEC = `${SITE}/openapi/web-console-api.yaml`;
 const API = {
-  [`${WC}/003-set-experiment-to-development.md`]:
-    "PUT /experiments/{experimentId}/development.",
-  [`${WC}/0100-000-list-experiments.md`]:
-    "GET /experiments.",
-  [`${SITE}/docs/APIs-and-SDKs/SDK-API/collector-health-check.md`]:
-    "GET /healthy. A GET request to check that the service is running as expected.",
+  [`${WC}/003-set-experiment-to-development.md`]: {
+    method: "PUT",
+    path: "/experiments/{experimentId}/development",
+    description: "**Required Permissions**: `Experiment Development`",
+    publishedUrl: WC_SPEC,
+  },
+  [`${WC}/0100-000-list-experiments.md`]: { method: "GET", path: "/experiments", publishedUrl: WC_SPEC },
+  [`${WC}/0200-000-list-goals.md`]: { method: "GET", path: "/goals", description: "Lists goals.", publishedUrl: WC_SPEC },
+  [`${SITE}/docs/APIs-and-SDKs/SDK-API/collector-health-check.md`]: {
+    method: "GET",
+    path: "/healthy",
+    description: "A GET request to check that the service is running as expected.",
+    publishedUrl: `${SITE}/openapi/collector-api.yaml`,
+  },
 };
 
 const API_INDEX_URL = `${WC}/llms.txt`;
@@ -151,7 +162,7 @@ const START_HERE = [
 
 function rewrite() {
   return rewriteLlmsTxt(LLMS_TXT, {
-    apiDescription: (url) => API[url] ?? null,
+    apiOperation: (url) => API[url] ?? null,
     apiIndexUrl: API_INDEX_URL,
     startHere: START_HERE,
     apiIndexHeader: "# ABsmartly Web Console API\n\n> Auth line. Spec link.\n",
@@ -191,24 +202,63 @@ test("rewriteLlmsTxt moves Web Console entries to the API index and links it onc
   assert.ok(!main.includes("**"));
   const link = main.split("\n").filter((l) => l.startsWith("- [") && l.includes(`](${API_INDEX_URL})`));
   assert.strictEqual(link.length, 2, "Start here link + section link");
-  assert.match(main, /Index of the 2 Web Console API endpoint pages/);
+  assert.match(main, /Index of the 3 Web Console API endpoints, grouped by resource/);
   assert.match(
     entryLine(main, "Check Service Health"),
     /\): GET \/healthy\. A GET request to check that the service is running as expected\.$/,
   );
 
   assert.ok(apiIndex.startsWith("# ABsmartly Web Console API\n\n> Auth line. Spec link.\n"));
-  assert.match(apiIndex, /\n## Endpoints\n\n- \[Set experiment to development\]/);
-  assert.match(
-    entryLine(apiIndex, "List experiments"),
-    /\): GET \/experiments\.$/,
-  );
   assert.match(
     entryLine(apiIndex, "ABsmartly Web Console API"),
     /\): An OpenAPI Specification that describes the ABsmartly API for working wit$/,
   );
-  assert.ok(apiIndex.indexOf("## Overview and examples") < apiIndex.indexOf("## Endpoints"));
+  assert.ok(apiIndex.indexOf("## Overview and examples") < apiIndex.indexOf("## Resources"));
   assert.ok(!apiIndex.includes("**"));
+});
+
+test("the API index lists one entry per resource and no endpoint pages", () => {
+  const { apiIndex } = rewrite();
+  assert.ok(!apiIndex.includes("## Endpoints"));
+  assert.ok(!/\/0\d{2}[^)]*\.md\)/.test(apiIndex), "endpoint page linked from the API index");
+  const resources = apiIndex.split("\n## Resources\n\n")[1].trimEnd().split("\n");
+  assert.deepStrictEqual(resources, [
+    `- [Experiments](${WC}/llms/experiments.txt): 2 endpoints — List experiments, Set experiment to development`,
+    `- [Goals](${WC}/llms/goals.txt): 1 endpoint — Goal list`,
+  ]);
+});
+
+test("each resource file lists its endpoints sorted by title and points back to the index and spec", () => {
+  const { resources } = rewrite();
+  assert.deepStrictEqual([...resources.keys()], ["experiments", "goals"]);
+  assert.strictEqual(
+    resources.get("experiments"),
+    [
+      "# ABsmartly Web Console API: Experiments",
+      "",
+      `> 2 endpoints. Authentication, the \`ok: false\` note and the other resources: ${API_INDEX_URL}. Full schemas: ${WC_SPEC}.`,
+      "",
+      "## Endpoints",
+      "",
+      `- [List experiments](${WC}/0100-000-list-experiments.md): GET /experiments.`,
+      `- [Set experiment to development](${WC}/003-set-experiment-to-development.md): PUT /experiments/{experimentId}/development.`,
+      "",
+    ].join("\n"),
+  );
+  assert.match(resources.get("goals"), /\n- \[Goal list\]\([^)]*\): GET \/goals\. Lists goals\.\n$/);
+});
+
+test("resourceOf groups by the path's first segment", () => {
+  assert.deepStrictEqual(resourceOf("/experiments/{experimentId}/start"), { slug: "experiments", name: "Experiments" });
+  assert.deepStrictEqual(resourceOf("/experiment_custom_sections/order"), {
+    slug: "experiment_custom_sections",
+    name: "Experiment custom sections",
+  });
+  assert.deepStrictEqual(resourceOf("/stop-reasons"), { slug: "stop-reasons", name: "Stop reasons" });
+  assert.deepStrictEqual(resourceOf("/api_keys/{id}"), { slug: "api_keys", name: "API keys" });
+  assert.deepStrictEqual(resourceOf("/cors"), { slug: "cors", name: "CORS" });
+  assert.throws(() => resourceOf("/{id}"), /resource/);
+  assert.throws(() => resourceOf("/"), /resource/);
 });
 
 test("rewriteLlmsTxt inserts the Start here block before the first section", () => {

@@ -54,7 +54,8 @@ yarn gen:api
   (e.g. `/docs/glossary/` -> `/docs/glossary.md`) and writes `/llms.txt` and `/llms-full.txt`.
 - It is wrapped by `plugins/llms-markdown/llms-txt-wrapper.js`, whose `postBuild` then runs
   `postprocess-llms.js` (options: `postProcess` in `docusaurus.config.js`): adds the "Start here"
-  block, moves Web Console API endpoints to `/docs/APIs-and-SDKs/Web-Console-API/llms.txt`,
+  block, moves Web Console API endpoints to per-resource lists behind
+  `/docs/APIs-and-SDKs/Web-Console-API/llms.txt`,
   describes API entries from the OpenAPI spec, percent-encodes link URLs, and drops Web Console
   endpoint pages and the per-page pointer lines from `/llms-full.txt`. Other entries keep the
   inner plugin's description (front-matter `description`, else the first source line of the first
@@ -92,10 +93,17 @@ yarn gen:api
   `rehype-api-markdown.js` than there are operations (e.g. after a theme markup change), so API
   pages never ship as sparse Markdown. `/search` is excluded via `excludeRoutes` (both `/search`
   and `/search/`, as routes carry trailing slashes).
-- llms.txt structure: a "Start here" block, Web Console endpoints split out to
-  `/docs/APIs-and-SDKs/Web-Console-API/llms.txt`, API descriptions written by `postprocess-llms.js`;
-  `/llms-full.txt` excludes Web Console endpoint pages and pointer lines. Every `.md` and `/llms.txt` must stay under
-  50,000 characters (enforced by `plugins/build-checks.test.js`).
+- llms.txt structure: a "Start here" block, with the Web Console endpoints split out in two levels.
+  `/docs/APIs-and-SDKs/Web-Console-API/llms.txt` is the API index: the auth and `ok: false` notes,
+  the overview and examples pages, and one entry per resource. Each resource (the endpoint path's
+  first segment, e.g. `/goals/...` -> `goals`) has its own list of endpoints at
+  `/docs/APIs-and-SDKs/Web-Console-API/llms/<segment>.txt`, sorted by title, with descriptions
+  written by `postprocess-llms.js`. `netlify.toml` serves those lists as UTF-8 plain text with open
+  CORS. `/llms-full.txt` excludes Web Console endpoint pages and pointer lines. Every `.md` must
+  stay under 50,000 characters. `/llms.txt`, the API index and each resource list must also stay
+  under 50,000 characters when every URL uses the longest deploy-preview origin. The resource lists
+  together must contain every Web Console endpoint page exactly once. All of these limits are
+  enforced by `plugins/build-checks.test.js`.
 - Pointer line and copy menu on rendered pages: `src/theme/DocItem/Content/index.js` is an ejected
   copy of the upstream component, so re-diff it against `@docusaurus/theme-classic` when upgrading
   Docusaurus. It uses `src/components/AgentPointer`, `src/components/PageAiActions` (copy-page

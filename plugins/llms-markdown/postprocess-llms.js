@@ -4,6 +4,9 @@ const { encodeUrlPath, POINTER_LEAD } = require("./pointer");
 
 const WEB_CONSOLE_API_DIR = "/docs/APIs-and-SDKs/Web-Console-API/";
 const API_INDEX_PATH = "docs/APIs-and-SDKs/Web-Console-API/llms.txt";
+const RESOURCE_DIR = "docs/APIs-and-SDKs/Web-Console-API/llms/";
+const ACRONYMS = new Set(["api", "cors"]);
+const RESOURCE_SUMMARY_TITLES = 3;
 const MAX_DESCRIPTION = 200;
 const SECTION_SEPARATOR = "\n\n---\n\n";
 const FULL_CONTENT_HEADING = "# Full Documentation Content\n\n";
@@ -43,11 +46,45 @@ function renderLinks(links) {
     .join("\n");
 }
 
-function rewriteLlmsTxt(llmsTxt, { apiDescription, apiIndexUrl, startHere, apiIndexHeader, siteUrl }) {
+function resourceOf(apiPath) {
+  const slug = apiPath.split("/")[1] || "";
+  if (!/^[a-z0-9][a-z0-9_-]*$/i.test(slug)) throw new Error(`No resource in API path ${apiPath}`);
+  const words = slug.split(/[_-]/).map((w) => (ACRONYMS.has(w.toLowerCase()) ? w.toUpperCase() : w));
+  const name = words.join(" ");
+  return { slug, name: name.charAt(0).toUpperCase() + name.slice(1) };
+}
+
+const byTitle = (a, b) => a.title.localeCompare(b.title);
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+function resourceFile(resource, apiIndexUrl) {
+  const endpoints = [...resource.endpoints].sort(byTitle);
+  return [
+    `# ABsmartly Web Console API: ${resource.name}`,
+    "",
+    `> ${plural(endpoints.length, "endpoint")}. Authentication, the \`ok: false\` note and the other resources: ` +
+      `${apiIndexUrl}. Full schemas: ${resource.specUrl}.`,
+    "",
+    "## Endpoints",
+    "",
+    renderLinks(endpoints),
+    "",
+  ].join("\n");
+}
+
+function resourceEntry(resource, url) {
+  const titles = [...resource.endpoints].sort(byTitle).map((e) => e.title);
+  const shown = titles.slice(0, RESOURCE_SUMMARY_TITLES).join(", ");
+  const more = titles.length > RESOURCE_SUMMARY_TITLES ? ", …" : "";
+  return { title: resource.name, url, description: `${plural(titles.length, "endpoint")} — ${shown}${more}` };
+}
+
+function rewriteLlmsTxt(llmsTxt, { apiOperation, apiIndexUrl, startHere, apiIndexHeader, siteUrl }) {
   const webConsoleApiUrl = `${siteUrl}${WEB_CONSOLE_API_DIR}`;
   const main = [];
   const apiGuides = [];
-  const apiEndpoints = [];
+  const resourcesBySlug = new Map();
+  let endpointCount = 0;
   let apiLinkAt = -1;
   let startHereAt = -1;
 
@@ -59,17 +96,25 @@ function rewriteLlmsTxt(llmsTxt, { apiDescription, apiIndexUrl, startHere, apiIn
       continue;
     }
     const entry = { title: m[1], url: m[2], description: m[3] || "" };
-    const api = apiDescription(entry.url);
-    const isOperation = api !== null;
-    const rendered = renderLinks([{ ...entry, description: api ?? entry.description }]);
-    if (entry.url.startsWith(webConsoleApiUrl)) {
-      (isOperation ? apiEndpoints : apiGuides).push(rendered);
-      if (apiLinkAt < 0) {
-        apiLinkAt = main.length;
-        main.push(null);
+    const operation = apiOperation(entry.url);
+    const described = operation ? { ...entry, description: apiDescriptionFor(operation) } : entry;
+    if (!entry.url.startsWith(webConsoleApiUrl)) {
+      main.push(renderLinks([described]));
+      continue;
+    }
+    if (operation) {
+      const { slug, name } = resourceOf(operation.path);
+      if (!resourcesBySlug.has(slug)) {
+        resourcesBySlug.set(slug, { name, specUrl: operation.publishedUrl, endpoints: [] });
       }
+      resourcesBySlug.get(slug).endpoints.push(described);
+      endpointCount++;
     } else {
-      main.push(rendered);
+      apiGuides.push(renderLinks([described]));
+    }
+    if (apiLinkAt < 0) {
+      apiLinkAt = main.length;
+      main.push(null);
     }
   }
 
@@ -78,13 +123,17 @@ function rewriteLlmsTxt(llmsTxt, { apiDescription, apiIndexUrl, startHere, apiIn
       {
         title: "Web Console API endpoint index",
         url: apiIndexUrl,
-        description: `Index of the ${apiEndpoints.length} Web Console API endpoint pages, plus the API overview and examples.`,
+        description: `Index of the ${endpointCount} Web Console API endpoints, grouped by resource, plus the API overview and examples.`,
       },
     ]);
   }
   if (startHereAt >= 0) {
     main.splice(startHereAt, 0, `## Start here\n\n${renderLinks(startHere)}\n`);
   }
+
+  const sorted = [...resourcesBySlug].sort(([, a], [, b]) => a.name.localeCompare(b.name));
+  const resources = new Map(sorted.map(([slug, r]) => [slug, resourceFile(r, apiIndexUrl)]));
+  const resourceEntries = sorted.map(([slug, r]) => resourceEntry(r, `${siteUrl}/${RESOURCE_DIR}${slug}.txt`));
 
   const apiIndex = [
     apiIndexHeader.trimEnd(),
@@ -93,13 +142,13 @@ function rewriteLlmsTxt(llmsTxt, { apiDescription, apiIndexUrl, startHere, apiIn
     "",
     ...apiGuides,
     "",
-    "## Endpoints",
+    "## Resources",
     "",
-    ...apiEndpoints,
+    renderLinks(resourceEntries),
     "",
   ].join("\n");
 
-  return { main: main.join("\n"), apiIndex };
+  return { main: main.join("\n"), apiIndex, resources };
 }
 
 function addNote(header, note) {
@@ -190,8 +239,8 @@ async function postProcessLlms(outDir, options, index, siteUrl) {
   const readMd = markdownReader(outDir, siteUrl);
   const operations = operationsByMarkdownUrl(index);
   const llmsTxt = fs.readFileSync(llmsTxtPath, "utf8");
-  const { main, apiIndex } = rewriteLlmsTxt(llmsTxt, {
-    apiDescription: (url) => (operations.has(url) ? apiDescriptionFor(operations.get(url)) : null),
+  const { main, apiIndex, resources } = rewriteLlmsTxt(llmsTxt, {
+    apiOperation: (url) => operations.get(url) ?? null,
     apiIndexUrl: `${siteUrl}/${API_INDEX_PATH}`,
     siteUrl,
     startHere,
@@ -200,6 +249,9 @@ async function postProcessLlms(outDir, options, index, siteUrl) {
   fs.writeFileSync(llmsTxtPath, main);
   fs.mkdirSync(path.dirname(path.join(outDir, API_INDEX_PATH)), { recursive: true });
   fs.writeFileSync(path.join(outDir, API_INDEX_PATH), apiIndex);
+  fs.rmSync(path.join(outDir, RESOURCE_DIR), { recursive: true, force: true });
+  fs.mkdirSync(path.join(outDir, RESOURCE_DIR), { recursive: true });
+  for (const [slug, text] of resources) fs.writeFileSync(path.join(outDir, RESOURCE_DIR, `${slug}.txt`), text);
 
   if (fs.existsSync(fullPath)) {
     const full = rewriteLlmsFull(fs.readFileSync(fullPath, "utf8"), {
@@ -215,8 +267,10 @@ async function postProcessLlms(outDir, options, index, siteUrl) {
 module.exports = {
   apiDescriptionFor,
   rewriteLlmsTxt,
+  resourceOf,
   rewriteLlmsFull,
   markdownReader,
   postProcessLlms,
   API_INDEX_PATH,
+  RESOURCE_DIR,
 };

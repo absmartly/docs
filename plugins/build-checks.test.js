@@ -7,7 +7,19 @@ const path = require("path");
 const buildDir = path.resolve(__dirname, "../build");
 const read = (rel) => fs.readFileSync(path.join(buildDir, rel), "utf8");
 const API_INDEX = "docs/APIs-and-SDKs/Web-Console-API/llms.txt";
+const RESOURCE_DIR = "docs/APIs-and-SDKs/Web-Console-API/llms/";
 const WC_URL = "https://docs.absmartly.com/docs/APIs-and-SDKs/Web-Console-API/";
+const PRODUCTION_URL = "https://docs.absmartly.com";
+const LONGEST_PREVIEW_URL = "https://deploy-preview-99999--absmartly-docs.netlify.app";
+
+const resourceFiles = () =>
+  fs.readdirSync(path.join(buildDir, RESOURCE_DIR)).map((f) => `${RESOURCE_DIR}${f}`);
+
+// Agent link lists: build-relative path -> text.
+const agentIndexes = () =>
+  Object.fromEntries(["llms.txt", API_INDEX, ...resourceFiles()].map((rel) => [rel, read(rel)]));
+
+const linkLines = (text) => text.split("\n").filter((l) => l.startsWith("- ["));
 
 function buildTest(name, fn) {
   test(name, (t) => {
@@ -25,15 +37,15 @@ buildTest("main llms.txt is under 50,000 characters and has no Web Console endpo
   assert.deepStrictEqual(wcEntries, []);
 });
 
-buildTest("API endpoint descriptions in the index are not Markdown-formatted", () => {
-  const endpoints = read(API_INDEX).split("\n## Endpoints\n")[1].split("\n").filter((l) => l.startsWith("- ["));
-  for (const line of endpoints) assert.ok(!line.includes("**") && !line.includes(":::"), line);
+buildTest("API endpoint descriptions in the resource files are not Markdown-formatted", () => {
+  for (const rel of resourceFiles()) {
+    for (const line of linkLines(read(rel))) assert.ok(!line.includes("**") && !line.includes(":::"), `${rel}: ${line}`);
+  }
 });
 
 buildTest("link URLs in the agent indexes contain no raw spaces", () => {
   const linkLists = {
-    "llms.txt": read("llms.txt"),
-    [API_INDEX]: read(API_INDEX),
+    ...agentIndexes(),
     "llms-full.txt": read("llms-full.txt").split("\n# Full Documentation Content\n")[0],
   };
   for (const [file, text] of Object.entries(linkLists)) {
@@ -69,22 +81,46 @@ buildTest("every API endpoint .md has the spec-derived reference and no admoniti
   assert.ok(endpoints >= 255, `only ${endpoints} endpoint pages`);
 });
 
-buildTest("the Web Console API index lists every endpoint", () => {
+buildTest("the Web Console API index links each resource file once", () => {
   const index = read(API_INDEX);
   assert.match(index, /^# ABsmartly Web Console API\n/);
   assert.ok(index.includes("Some endpoints return HTTP 200 with `ok: false` on failure; always check `ok`."));
-  const endpoints = index.split("\n## Endpoints\n")[1].split("\n").filter((l) => l.startsWith("- ["));
-  assert.ok(endpoints.length >= 270, `${endpoints.length} endpoints`);
-  for (const line of endpoints) assert.match(line, /\): (GET|PUT|POST|DELETE|PATCH|HEAD|OPTIONS) \//);
+  const linked = linkLines(index.split("\n## Resources\n")[1]).map((l) => l.match(/\]\(([^)]*)\)/)[1]);
+  assert.deepStrictEqual(linked, [...new Set(linked)]);
+  assert.deepStrictEqual(linked.sort(), resourceFiles().map((rel) => `${PRODUCTION_URL}/${rel}`).sort());
+  for (const line of linkLines(index.split("\n## Resources\n")[1])) assert.match(line, /\): \d+ endpoints? — /);
 });
 
-buildTest("the Web Console API index and any sub-index are under 50,000 characters", () => {
-  const dir = path.join(buildDir, path.dirname(API_INDEX));
-  const indexes = fs.readdirSync(dir, { recursive: true }).filter((f) => String(f).endsWith("llms.txt"));
-  assert.ok(indexes.length >= 1);
-  for (const f of indexes) {
-    const size = fs.readFileSync(path.join(dir, String(f)), "utf8").length;
-    assert.ok(size < 50000, `${f} is ${size} chars`);
+buildTest("the resource files list every Web Console endpoint page exactly once", () => {
+  const dir = path.join(buildDir, "docs/APIs-and-SDKs/Web-Console-API");
+  const pages = fs
+    .readdirSync(dir)
+    .filter((f) => f.endsWith(".md") && /^Source: <[^>]*web-console-api\.yaml>/m.test(fs.readFileSync(path.join(dir, f), "utf8")))
+    .map((f) => `${WC_URL}${f}`);
+  const listed = resourceFiles().flatMap((rel) => {
+    const text = read(rel);
+    assert.match(text, /^# ABsmartly Web Console API: .+\n\n> .*\n\n## Endpoints\n\n/, rel);
+    return linkLines(text).map((l) => {
+      assert.match(l, /\): (GET|PUT|POST|DELETE|PATCH|HEAD|OPTIONS) \//, `${rel}: ${l}`);
+      return l.match(/\]\(([^)]*)\)/)[1];
+    });
+  });
+  assert.ok(pages.length >= 270, `${pages.length} endpoint pages`);
+  assert.strictEqual(listed.length, new Set(listed).size, "an endpoint is listed twice");
+  assert.deepStrictEqual(listed.sort(), pages.sort());
+});
+
+buildTest("the resource files cannot collide with a page route", () => {
+  for (const f of ["index.html", "../llms.md", "../llms/index.html"]) {
+    assert.ok(!fs.existsSync(path.join(buildDir, RESOURCE_DIR, f)), `${RESOURCE_DIR}${f} exists`);
+  }
+});
+
+buildTest("every agent index stays under 50,000 characters on the longest preview origin", () => {
+  for (const [rel, text] of Object.entries(agentIndexes())) {
+    const urls = text.split(PRODUCTION_URL).length - 1;
+    const size = text.length + urls * (LONGEST_PREVIEW_URL.length - PRODUCTION_URL.length);
+    assert.ok(size < 50000, `${rel} would be ${size} chars (${text.length} in production)`);
   }
 });
 
@@ -159,9 +195,7 @@ buildTest("an API endpoint .md has exactly one pointer line", () => {
 });
 
 buildTest("llms.txt descriptions never start with the pointer", () => {
-  for (const file of ["llms.txt", API_INDEX]) {
-    assert.ok(!/: For AI agents/.test(read(file)), file);
-  }
+  for (const [rel, text] of Object.entries(agentIndexes())) assert.ok(!/: For AI agents/.test(text), rel);
 });
 
 buildTest("doc and API pages render the Copy page menu; it stays out of the Markdown", () => {

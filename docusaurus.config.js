@@ -191,7 +191,7 @@ const config = {
             "Authenticate with `Authorization: Api-Key <key>` (API key from Settings → API Keys) or a federated OIDC access token. " +
             `Full request/response schemas: ${SITE_URL}/openapi/web-console-api.yaml\n\n` +
             "Some endpoints return HTTP 200 with `ok: false` on failure; always check `ok`.\n\n" +
-            `Each endpoint page below is Markdown. The main documentation index is at ${SITE_URL}/llms.txt.\n`,
+            `Each resource below links to a list of its endpoints; every endpoint page is Markdown. The main documentation index is at ${SITE_URL}/llms.txt.\n`,
           fullNote:
             "This file has the guides and the Collector API pages. Web Console API endpoint pages are not " +
             `included: see the endpoint index at ${SITE_URL}/docs/APIs-and-SDKs/Web-Console-API/llms.txt ` +
