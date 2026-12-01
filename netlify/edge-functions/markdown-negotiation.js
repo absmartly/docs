@@ -144,9 +144,10 @@ async function handleMarkdownUrl(request, context, url) {
 async function fetchMarkdown(mdPath, origin) {
   try {
     const res = await fetch(new URL(mdPath, origin), { headers: { accept: "text/markdown" } });
-    const path = res.redirected ? new URL(res.url).pathname : mdPath;
-    if (res.ok && path.endsWith(".md")) return { response: res, path };
-    console.warn(`markdown-negotiation: ${mdPath} returned ${res.status} from ${path}; serving HTML`);
+    const finalUrl = res.redirected ? new URL(res.url) : new URL(mdPath, origin);
+    const path = finalUrl.pathname;
+    if (res.ok && finalUrl.origin === origin && path.endsWith(".md")) return { response: res, path };
+    console.warn(`markdown-negotiation: ${mdPath} returned ${res.status} from ${finalUrl}; serving HTML`);
   } catch (err) {
     console.warn(`markdown-negotiation: fetching ${mdPath} failed: ${err}; serving HTML`);
   }

@@ -250,6 +250,24 @@ Deno.test("negotiation after a redirect: canonical and Content-Location name the
   }
 });
 
+Deno.test("negotiation serves HTML when the Markdown fetch was redirected to another origin", async () => {
+  globalThis.fetch = async () => {
+    const r = await serve(PAGE.replace(/\/$/, ".md"));
+    Object.defineProperties(r, {
+      redirected: { value: true },
+      url: { value: "https://elsewhere.example/docs/other.md" },
+    });
+    return r;
+  };
+  try {
+    const r = await call(PAGE, "text/markdown");
+    eq(r.status, 200);
+    eq((await r.text()).startsWith("<!doctype html>"), true);
+  } finally {
+    globalThis.fetch = (u) => serve(new URL(u).pathname);
+  }
+});
+
 Deno.test("negotiated Markdown has one canonical Link when the .md fetch already carries one", async () => {
   globalThis.fetch = (u) => handler(new Request(u), { next: () => serve(new URL(u).pathname) });
   try {
