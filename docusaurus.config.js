@@ -175,6 +175,9 @@ const config = {
   themeConfig:
     /** @type {import('@docusaurus/preset-classic').ThemeConfig} */
     ({
+      // Default social preview image (og:image / twitter:image). Docs can
+      // override it per page with `image:` front matter.
+      image: "img/og-default.png",
       algolia: {
         appId: "A47TZVJSFX",
         apiKey: "3b31040c2db84765897ab2b3d77208b2",
