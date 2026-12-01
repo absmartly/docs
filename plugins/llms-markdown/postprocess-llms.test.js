@@ -67,7 +67,7 @@ test("apiDescriptionFor drops admonitions and permission text, keeps unterminate
   );
 });
 
-test("apiDescriptionFor does not end the sentence at an abbreviation", () => {
+test("apiDescriptionFor ends the sentence at \"etc.\" before a capital, not at other abbreviations", () => {
   assert.strictEqual(
     apiDescriptionFor({ method: "GET", path: "/goals", description: "Use e.g. this endpoint to list goals. Paginated." }),
     "GET /goals. Use e.g. this endpoint to list goals.",
@@ -79,6 +79,14 @@ test("apiDescriptionFor does not end the sentence at an abbreviation", () => {
   assert.strictEqual(
     apiDescriptionFor({ method: "GET", path: "/units", description: "Returns approx. three units per page. Cached." }),
     "GET /units. Returns approx. three units per page.",
+  );
+  assert.strictEqual(
+    apiDescriptionFor({ method: "GET", path: "/tags", description: "Lists goals, metrics, etc. and their tags. Sorted." }),
+    "GET /tags. Lists goals, metrics, etc. and their tags.",
+  );
+  assert.strictEqual(
+    apiDescriptionFor({ method: "GET", path: "/labels", description: "Lists goals, metrics, etc. Paginated." }),
+    "GET /labels. Lists goals, metrics, etc.",
   );
 });
 

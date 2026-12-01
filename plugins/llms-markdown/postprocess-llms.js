@@ -24,7 +24,8 @@ function apiDescriptionFor(operation) {
   return sentence.length <= MAX_DESCRIPTION ? `${endpoint} ${sentence}` : endpoint;
 }
 
-const ABBREVIATION = /(?:^|\s)(?:e\.g|i\.e|etc|vs|cf)\.$/i;
+// "etc." is left out: before a capitalised word it ends the sentence.
+const ABBREVIATION = /(?:^|\s)(?:e\.g|i\.e|vs|cf)\.$/i;
 
 function firstSentence(text) {
   for (const m of text.matchAll(/[.!?](?=\s|$)/g)) {
