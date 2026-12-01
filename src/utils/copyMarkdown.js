@@ -10,8 +10,6 @@ export async function copyMarkdown(url, deps = {}) {
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       return res.text();
     });
-  // Awaited below on every path; this only prevents an early unhandled-rejection report.
-  text.catch(() => {});
 
   if (Item && typeof clipboard.write === "function") {
     try {

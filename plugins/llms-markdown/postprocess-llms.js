@@ -92,7 +92,6 @@ function resourceActions(titles) {
   return actions.sort((x, y) => rank(x) - rank(y) || x.localeCompare(y));
 }
 
-// The cap is measured on the production URL, so preview builds list the same actions.
 function resourceEntry(resource, slug, siteUrl) {
   const actions = resourceActions(resource.endpoints.map((e) => e.title));
   const entry = (shown, origin) => {

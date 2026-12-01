@@ -65,3 +65,23 @@ test("rejects on an HTTP error, whichever path is used", async () => {
   await assert.rejects(copyMarkdown("/x.md", { fetch, clipboard: { writeText }, ClipboardItem: undefined }), /HTTP 404/);
   await assert.rejects(copyMarkdown("/x.md", { fetch, clipboard: { write, writeText }, ClipboardItem: Item }), /HTTP 404/);
 });
+
+test("an HTTP error leaves no unhandled rejection when clipboard.write fails without reading the item", async () => {
+  const { copyMarkdown } = await load();
+  const unhandled = [];
+  const onUnhandled = (reason) => unhandled.push(reason);
+  process.on("unhandledRejection", onUnhandled);
+  try {
+    const fetch = async () => ({ ok: false, status: 404, text: async () => "nope" });
+    const write = async () => {
+      throw new Error("NotAllowedError");
+    };
+    const writeText = async () => assert.fail("must not write");
+    class Item {}
+    await assert.rejects(copyMarkdown("/x.md", { fetch, clipboard: { write, writeText }, ClipboardItem: Item }), /HTTP 404/);
+    await new Promise((resolve) => setImmediate(resolve));
+  } finally {
+    process.off("unhandledRejection", onUnhandled);
+  }
+  assert.deepStrictEqual(unhandled, []);
+});

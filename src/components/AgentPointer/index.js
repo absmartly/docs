@@ -8,14 +8,14 @@ import styles from "./styles.module.css";
 export default function AgentPointer() {
   const { metadata } = useDoc();
   const { siteConfig } = useDocusaurusContext();
-  const p = pointerParts(pageUrlFor(metadata.permalink, siteConfig.url), siteConfig.url);
+  const pointer = pointerParts(pageUrlFor(metadata.permalink, siteConfig.url), siteConfig.url);
   return (
     <div className={`agent-pointer ${styles.srOnly}`} aria-hidden="true">
-      {p.before}
-      <a href={p.markdownUrl} tabIndex={-1}>{p.markdownUrl}</a>
-      {p.between}
-      <a href={p.llmsUrl} tabIndex={-1}>{p.llmsUrl}</a>
-      {p.after}
+      {pointer.before}
+      <a href={pointer.markdownUrl} tabIndex={-1}>{pointer.markdownUrl}</a>
+      {pointer.between}
+      <a href={pointer.llmsUrl} tabIndex={-1}>{pointer.llmsUrl}</a>
+      {pointer.after}
     </div>
   );
 }

@@ -73,10 +73,7 @@ const config = {
           },
           target: "es2017",
           transform: {
-            // Must match Docusaurus's own Babel preset (runtime: 'automatic').
-            // Theme packages ship .js files containing JSX without a default
-            // React import, so SWC's classic runtime emits unbound
-            // React.createElement calls that throw during SSG.
+            // Theme packages ship JSX without a React import, so the classic runtime breaks SSG.
             react: {
               runtime: "automatic",
             },
