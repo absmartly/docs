@@ -114,7 +114,8 @@ const config = {
     "docusaurus-plugin-sass",
     [
       // .md per page + /llms.txt; see netlify/edge-functions/markdown-negotiation.js.
-      "@signalwire/docusaurus-plugin-llms-txt",
+      // Wraps @signalwire/docusaurus-plugin-llms-txt to load the OpenAPI index first.
+      require.resolve("./plugins/llms-markdown/llms-txt-wrapper"),
       {
         siteDescription:
           "ABsmartly product documentation: experimentation platform, SDKs and APIs.\n\n" +
@@ -147,6 +148,7 @@ const config = {
           excludeRoutes: ["/search"],
           remarkPlugins: [require("./plugins/llms-markdown/remark-fix-md-links")],
           beforeDefaultRehypePlugins: [
+            require("./plugins/llms-markdown/rehype-api-markdown"),
             require("./plugins/llms-markdown/rehype-docusaurus-cleanup"),
           ],
         },

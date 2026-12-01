@@ -11,11 +11,13 @@ test("listOperations covers both real specs without duplicates", () => {
   const collector = ops.filter((o) => o.specKey === "collector");
   assert.ok(web.length > 0);
   assert.ok(collector.length > 0);
-  assert.strictEqual(web.length, 277);
+  // One page per operation, including the HEAD /files/... operation.
+  assert.strictEqual(web.length, 278);
+  assert.ok(web.some((o) => o.method === "HEAD" && o.path === "/files/{usage}/{id}/{action}/{filename}"));
   assert.strictEqual(collector.length, 6);
   const keys = ops.map((o) => `${o.method} ${o.path}`);
   assert.strictEqual(new Set(keys).size, keys.length);
-  for (const o of ops) assert.match(o.method, /^(GET|PUT|POST|DELETE|PATCH)$/);
+  for (const o of ops) assert.match(o.method, /^(GET|PUT|POST|DELETE|PATCH|HEAD|OPTIONS|TRACE)$/);
 });
 
 test("buildOperationIndex keys archiveGoal and dereferences", async () => {

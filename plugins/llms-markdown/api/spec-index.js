@@ -6,7 +6,8 @@ const path = require("path");
 const yaml = require("js-yaml");
 
 const SITE_URL = "https://docs.absmartly.com";
-const METHODS = ["get", "put", "post", "delete", "patch"];
+// Every OpenAPI path-item method; docusaurus-plugin-openapi-docs generates a page for each.
+const METHODS = ["get", "put", "post", "delete", "patch", "head", "options", "trace"];
 
 const SPECS = [
   {

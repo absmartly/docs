@@ -1,5 +1,6 @@
-// Publishes the OpenAPI specs at /openapi/*.yaml: API pages render schemas
-// client-side, so their Markdown lacks them.
+// Publishes the raw OpenAPI specs at /openapi/*.yaml, the machine-readable
+// source of the API reference pages and their generated Markdown
+// (see rehype-api-markdown.js).
 
 const fs = require("fs/promises");
 const path = require("path");
