@@ -43,9 +43,10 @@ test("archive goal page", async () => {
   assert.ok(md.includes("`PUT /goals/{goalId}/archive`"));
   assert.match(md, /## Path parameters[\s\S]*\| `goalId` \|/);
   assert.ok(md.includes("Api-Key"));
-  // HTML links use the trailing-slash form so they don't hit a redirect.
-  assert.ok(md.includes("(https://docs.absmartly.com/docs/APIs-and-SDKs/overview/#platform-api)"));
-  assert.ok(md.includes("(https://docs.absmartly.com/docs/APIs-and-SDKs/Federated-Authentication/federated-oidc-tokens/)"));
+  // Internal links in agent Markdown use the .md form, like every other page.
+  assert.ok(md.includes("(https://docs.absmartly.com/docs/APIs-and-SDKs/overview.md#platform-api)"));
+  assert.ok(md.includes("(https://docs.absmartly.com/docs/APIs-and-SDKs/Federated-Authentication/federated-oidc-tokens.md)"));
+  assert.ok(!/absmartly\.com\/docs\/[^)\s]*\/[#)]/.test(md), "HTML-form docs link in agent Markdown");
   assert.ok(md.includes("operationId `ArchiveGoal`"));
   assert.ok(md.includes("Base URL: "));
   noEmptySections(md);
@@ -131,4 +132,27 @@ test("enum values escape pipes", () => {
     op: { parameters: [{ name: "q", in: "query", schema: { type: "string", enum: ["a|b"] } }], responses: {} },
   };
   assert.ok(renderOperationMarkdown(entry, { pageUrl: "https://x/y" }).includes("`a\\|b`"));
+});
+
+test("param descriptions and enum lists are separate sentences", () => {
+  const entry = {
+    specKey: "collector",
+    method: "GET",
+    path: "/a",
+    operationId: "x",
+    title: "X",
+    publishedUrl: "u",
+    op: {
+      parameters: [
+        { name: "q", in: "query", description: "Filter by sample ratio mismatch", schema: { type: "integer", enum: [0, 1] } },
+        { name: "r", in: "query", description: "Ends in a stop.", schema: { type: "string", enum: ["a"] } },
+        { name: "s", in: "query", schema: { type: "string", enum: ["b"] } },
+      ],
+      responses: {},
+    },
+  };
+  const md = renderOperationMarkdown(entry, { pageUrl: "https://x/y" });
+  assert.ok(md.includes("| Filter by sample ratio mismatch. One of: `0`, `1`. |"), md);
+  assert.ok(md.includes("| Ends in a stop. One of: `a`. |"));
+  assert.ok(md.includes("| One of: `b`. |"));
 });

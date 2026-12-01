@@ -13,6 +13,13 @@
     Content-Type = "text/plain; charset=utf-8"
     Access-Control-Allow-Origin = "*"
 
+# The Web Console API endpoint index (linked from /llms.txt).
+[[headers]]
+  for = "/docs/APIs-and-SDKs/Web-Console-API/llms.txt"
+  [headers.values]
+    Content-Type = "text/plain; charset=utf-8"
+    Access-Control-Allow-Origin = "*"
+
 # The full dump duplicates every page; keep it out of search results.
 [[headers]]
   for = "/llms-full.txt"

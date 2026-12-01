@@ -30,12 +30,36 @@ buildTest("llms.txt descriptions are not truncated or Markdown-formatted", () =>
   for (const file of ["llms.txt", API_INDEX]) {
     for (const line of read(file).split("\n")) {
       const m = line.match(/^- \[(.*?)\]\((https:[^)]*)\): (.*)$/);
-      if (!m || !m[2].startsWith("https://docs.absmartly.com/docs/")) continue;
+      if (!m) continue;
       assert.ok(!m[3].includes("**") && !m[3].includes(":::"), `${file}: ${line}`);
       // Descriptions that fell back to the page title are allowed.
       if (m[3] !== m[1]) assert.ok(!isTruncated(m[3]), `${file}: truncated: ${line}`);
     }
   }
+});
+
+buildTest("the search page stays out of the agent files", () => {
+  for (const file of ["llms.txt", "llms-full.txt"]) {
+    assert.ok(!read(file).includes("/search.md"), `${file} links the search page`);
+    assert.ok(!read(file).includes("# Search the documentation"), `${file} has the search page`);
+  }
+  assert.ok(!fs.existsSync(path.join(buildDir, "search.md")), "build/search.md published");
+});
+
+buildTest("every API endpoint .md has the spec-derived reference and no admonition markers", () => {
+  const api = path.join(buildDir, "docs/APIs-and-SDKs");
+  let endpoints = 0;
+  for (const dir of ["Web-Console-API", "SDK-API"]) {
+    for (const f of fs.readdirSync(path.join(api, dir), { recursive: true }).map(String)) {
+      if (!f.endsWith(".md")) continue;
+      const md = fs.readFileSync(path.join(api, dir, f), "utf8");
+      assert.ok(!md.includes(":::"), `${dir}/${f}: contains :::`);
+      if (f.endsWith("-api.md") || f.startsWith("examples")) continue;
+      assert.ok(md.includes("\n## Responses\n"), `${dir}/${f}: no ## Responses`);
+      endpoints++;
+    }
+  }
+  assert.ok(endpoints >= 255, `only ${endpoints} endpoint pages`);
 });
 
 buildTest("the Web Console API index lists every endpoint", () => {
@@ -100,11 +124,20 @@ buildTest("page Markdown starts with the agent pointer line (before the H1) and 
   assert.ok(!/<p[^>]*>For AI agents/.test(html), "pointer must not be a <p> (Algolia)");
 });
 
-buildTest("the SSO page pointer URL equals the URL llms.txt lists for it", () => {
-  const rel = "docs/Third-party-integrations/SSO/Okta SAML Setup.md";
+buildTest("the SSO page's Markdown URLs are percent-encoded and match the llms.txt entry", () => {
+  const rel = "docs/Third-party-integrations/SSO/Okta SAML Setup";
+  // The inner plugin's llms.txt entries keep raw spaces; compare decoded.
   const listed = read("llms.txt").match(/\[SAML SSO - Okta\]\((https:[^)]*)\)/);
   assert.ok(listed, "Okta page listed in llms.txt");
-  assert.ok(read(rel).split("\n")[0].includes(listed[1]));
+  const encoded = `${SITE}/${rel.replace(/ /g, "%20")}.md`;
+  assert.strictEqual(decodeURI(encoded), decodeURI(listed[1]));
+  const pointer = read(`${rel}.md`).split("\n")[0];
+  assert.ok(pointer.includes(`<${encoded}>`), pointer);
+  assert.ok(!/\.absmartly\.com\/[^ >)]* /.test(pointer), `raw space in pointer URL: ${pointer}`);
+  const html = read(`${rel}/index.html`);
+  assert.ok(html.includes(`type="text/markdown" href="${encoded}"`), "alternate link not encoded");
+  // (The "Edit this page" link to the .mdx source on GitHub is Docusaurus's own.)
+  assert.ok(!/SAML Setup\.md(?!x)/.test(html), "raw-space .md URL in the HTML");
 });
 
 buildTest("an API endpoint .md has exactly one pointer line", () => {

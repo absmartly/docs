@@ -80,6 +80,13 @@ test("unknown endpoint throws naming method and path", async () => {
   assert.throws(() => rehypeApiMarkdown()(tree), /No OpenAPI operation for GET \/nope\/\{id\}/);
 });
 
+test("records each replaced endpoint for the completeness check", async () => {
+  await loadStubIndex();
+  assert.throws(() => si.assertAllEndpointsReplaced(), /0 of 1/);
+  rehypeApiMarkdown()(await contentRoot(endpointHtml("PUT", "/goals/:goalId/archive")));
+  si.assertAllEndpointsReplaced();
+});
+
 test("pages without an endpoint pass through untouched", async () => {
   si.setLoadedIndex(new Map());
   const tree = await contentRoot(

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import clsx from "clsx";
 import { useDoc } from "@docusaurus/plugin-content-docs/client";
 import { markdownUrlFor } from "../../utils/markdownUrl";
+import { copyMarkdown } from "../../utils/copyMarkdown";
 import styles from "./styles.module.css";
 
 // "Copy page" dropdown: copies the page's Markdown or opens it in an assistant.
@@ -46,9 +47,7 @@ export default function PageAiActions() {
   const copy = useCallback(async () => {
     let next = "copied";
     try {
-      const res = await fetch(`${metadata.permalink.replace(/\/+$/, "")}.md`); // same-origin copy
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      await navigator.clipboard.writeText(await res.text());
+      await copyMarkdown(`${metadata.permalink.replace(/\/+$/, "")}.md`); // same-origin copy
     } catch (e) {
       next = "failed";
     }
@@ -60,7 +59,7 @@ export default function PageAiActions() {
         setOpen(false);
       }, 2000);
     }
-  }, [mdUrl, metadata.permalink]);
+  }, [metadata.permalink]);
 
   const onMenuKeyDown = (e) => {
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;

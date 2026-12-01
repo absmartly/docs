@@ -9,8 +9,8 @@ const BASE_URL_LINE =
 const AUTH_LINES = {
   webConsole:
     "**Authentication:** send `Authorization: Api-Key <key>`, with an API key from **Settings → API Keys**, " +
-    "or a federated OIDC access token. See [Platform API authentication](https://docs.absmartly.com/docs/APIs-and-SDKs/overview/#platform-api) " +
-    "and [Federated Authentication](https://docs.absmartly.com/docs/APIs-and-SDKs/Federated-Authentication/federated-oidc-tokens/).",
+    "or a federated OIDC access token. See [Platform API authentication](https://docs.absmartly.com/docs/APIs-and-SDKs/overview.md#platform-api) " +
+    "and [Federated Authentication](https://docs.absmartly.com/docs/APIs-and-SDKs/Federated-Authentication/federated-oidc-tokens.md).",
   collector: "**Authentication:** send `X-API-Key: <SDK API key>`.",
 };
 const NO_AUTH_LINE = "**Authentication:** none required.";
@@ -56,6 +56,7 @@ function paramTable(params, where, title) {
   for (const p of rows) {
     let desc = oneLine(p.description || (p.schema && p.schema.description));
     const en = p.schema && Array.isArray(p.schema.enum) ? p.schema.enum : null;
+    if (desc && en && !/[.!?:]$/.test(desc)) desc += ".";
     if (en) desc += `${desc ? " " : ""}One of: ${en.map((v) => `\`${String(v).replace(/\|/g, "\\|")}\``).join(", ")}.`;
     lines.push(`| \`${p.name}\` | ${paramType(p.schema)} | ${p.required || where === "path" ? "yes" : "no"} | ${desc} |`);
   }

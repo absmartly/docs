@@ -23,6 +23,7 @@ test("postBuild sets the API index, then awaits the inner postBuild, then post-p
       await tick();
       calls.push(`index:${siteDir}`);
     },
+    verifyApiPages: () => calls.push("verify"),
     postProcess: async (outDir, options) => {
       calls.push(`post:${outDir}:${options.marker}`);
     },
@@ -32,7 +33,30 @@ test("postBuild sets the API index, then awaits the inner postBuild, then post-p
   assert.strictEqual(plugin.name, "inner");
   assert.strictEqual(plugin.loadContent(), "inner-content");
   await plugin.postBuild({ outDir: "/out" });
-  assert.deepStrictEqual(calls, ["index:/site", "inner:start", "inner:end", "post:/out:m"]);
+  assert.deepStrictEqual(calls, ["index:/site", "inner:start", "inner:end", "verify", "post:/out:m"]);
+});
+
+test("postBuild fails when API pages were not all replaced", async () => {
+  let postProcessed = false;
+  const wrapper = createLlmsTxtWrapper({
+    loadInner: async () => () => ({ async postBuild() {} }),
+    buildIndex: async () => {},
+    verifyApiPages: () => {
+      throw new Error("Only 0 of 2 API endpoint pages");
+    },
+    postProcess: async () => {
+      postProcessed = true;
+    },
+  });
+  const plugin = await wrapper({ siteDir: "/site" }, {});
+  await assert.rejects(plugin.postBuild({ outDir: "/out" }), /Only 0 of 2/);
+  assert.strictEqual(postProcessed, false);
+});
+
+test("the default wrapper verifies with the spec index's completeness check", () => {
+  const { defaultDeps } = require("./llms-txt-wrapper")._internal;
+  const si = require("./api/spec-index");
+  assert.strictEqual(defaultDeps.verifyApiPages, si.assertAllEndpointsReplaced);
 });
 
 test("validateOptions validates without postProcess and keeps it on the result", () => {

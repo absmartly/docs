@@ -240,13 +240,13 @@ const config = {
             title: "Web Console API OpenAPI spec",
             url: "https://docs.absmartly.com/openapi/web-console-api.yaml",
             description:
-              "Full request/response schemas for the Web Console API reference pages",
+              "Full request/response schemas for the Web Console API reference pages.",
           },
           {
             title: "Collector API OpenAPI spec",
             url: "https://docs.absmartly.com/openapi/collector-api.yaml",
             description:
-              "Full request/response schemas for the SDK Collector API reference pages",
+              "Full request/response schemas for the SDK Collector API reference pages.",
           },
         ],
         content: {
@@ -255,7 +255,8 @@ const config = {
           relativePaths: false,
           includeBlog: false,
           includePages: false,
-          excludeRoutes: ["/search"],
+          // Routes carry a trailing slash (trailingSlash: true); match both forms.
+          excludeRoutes: ["/search", "/search/", "/search/**"],
           remarkPlugins: [
             require("./plugins/llms-markdown/remark-fix-md-links"),
             require("./plugins/llms-markdown/remark-tight-lists"),

@@ -77,8 +77,15 @@ yarn gen:api
 - Readable API titles (`api/api-titles.js`) are applied at parse time by `markdown.parseFrontMatter`
   plus a `createApiPageMD` wrapper in `docusaurus.config.js`. Sidebar labels keep the spec
   summaries, and the generated `.api.mdx` files still contain the original `title:`.
-- `pointer.js` adds the "For the complete documentation index, see llms.txt" line to every `.md`;
-  `remark-tight-lists.js` keeps list items tight in the converted Markdown.
+- `pointer.js` holds the pointer line at the top of every `.md` (and of every rendered page): "For AI
+  agents: this page is available as Markdown at `<route>.md`. The full documentation index is at
+  https://docs.absmartly.com/llms.txt." Its `encodeUrlPath` percent-encodes page URLs (some SSO
+  permalinks contain spaces). `remark-tight-lists.js` keeps list items tight in the converted
+  Markdown.
+- `llms-txt-wrapper.js` fails the build when fewer endpoint pages were replaced by
+  `rehype-api-markdown.js` than there are operations (e.g. after a theme markup change), so API
+  pages never ship as sparse Markdown. `/search` is excluded via `excludeRoutes` (both `/search`
+  and `/search/`, as routes carry trailing slashes).
 - llms.txt structure: a "Start here" block, Web Console endpoints split out to
   `/docs/APIs-and-SDKs/Web-Console-API/llms.txt`, descriptions rewritten by `postprocess-llms.js`;
   `/llms-full.txt` excludes Web Console endpoint pages. Every `.md` and `/llms.txt` must stay under
@@ -86,7 +93,7 @@ yarn gen:api
 - Pointer line and copy menu on rendered pages: `src/theme/DocItem/Content/index.js` is an ejected
   copy of the upstream component, so re-diff it against `@docusaurus/theme-classic` when upgrading
   Docusaurus. It uses `src/components/AgentPointer`, `src/components/PageAiActions` (copy-page
-  menu) and `src/utils/markdownUrl.js`.
+  menu, copying via `src/utils/copyMarkdown.js`) and `src/utils/markdownUrl.js`.
 - The edge function also sets a canonical `Link` header on `.md` responses, and `netlify.toml` sets
   `X-Robots-Tag: noindex` on `/llms-full.txt`.
 - Known limits: the inner plugin's `docusaurus llms-txt` CLI command is unsupported (the API index
@@ -98,7 +105,8 @@ yarn gen:api
 
 - `trailingSlash: true`. Write internal links as absolute `/docs/.../` paths; page-relative links
   (`./foo`) break or silently change target under trailing slashes.
-- `static/robots.txt` allows all crawlers (AI training crawlers included) and points to the sitemap.
+- `static/robots.txt` allows all crawlers (AI training crawlers included) everywhere except
+  `/search`, and points to the sitemap and `/llms.txt`.
   The sitemap ignores `/search` and `/blog`.
 - Last-updated dates come from git history, so they need a full clone: a shallow checkout disables
   them with a warning (CI uses `fetch-depth: 0`). The custom `experimental_vcs` in
@@ -106,9 +114,11 @@ yarn gen:api
 
 ## Tests
 
-- `yarn test` runs `node --test` over `plugins/**/*.test.js`, including `plugins/build-checks.test.js`,
-  which inspects `build/` and is skipped when it is absent, so run `yarn build` first.
+- `yarn test` runs `node --test` over `plugins/**/*.test.js`. Run `yarn gen:api` first (tests
+  that need the generated `.api.mdx` pages skip without them) and `yarn build` for
+  `plugins/build-checks.test.js`, which inspects `build/` and is skipped when it is absent.
 - Edge function: `yarn build && deno test --no-check --allow-read netlify/edge-functions-tests/`.
+- CI (`.github/workflows/build.yml`) runs both suites after `yarn clean:api && yarn gen:api && yarn build`.
 
 ## Social previews
 

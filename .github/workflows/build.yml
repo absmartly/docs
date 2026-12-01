@@ -31,3 +31,15 @@ jobs:
           
       - name: Build production bundle
         run: yarn build
+
+      # Unit tests plus checks on the built site (plugins/build-checks.test.js).
+      - name: Plugin and build-output tests
+        run: yarn test
+
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Edge function tests
+        run: deno test --no-check --allow-read netlify/edge-functions-tests/

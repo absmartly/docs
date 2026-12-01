@@ -86,14 +86,34 @@ function buildOperationIndex(derefSpecs) {
 }
 
 let loadedIndex = null;
+// Operation keys whose page content rehype-api-markdown replaced since the index was set.
+let replacedEndpoints = new Set();
 
 function setLoadedIndex(index) {
   loadedIndex = index;
+  replacedEndpoints = new Set();
 }
 
 function getLoadedIndex() {
   if (!loadedIndex) throw new Error("API spec index not loaded");
   return loadedIndex;
+}
+
+function recordReplacedEndpoint(key) {
+  replacedEndpoints.add(key);
+}
+
+// Every operation has a page, so every one must have been replaced. Fewer means
+// the theme's endpoint markup changed and pages shipped as sparse Markdown.
+function assertAllEndpointsReplaced() {
+  const index = getLoadedIndex();
+  if (replacedEndpoints.size >= index.size) return;
+  const missing = [...index.keys()].filter((k) => !replacedEndpoints.has(k));
+  throw new Error(
+    `Only ${replacedEndpoints.size} of ${index.size} API endpoint pages got the spec-derived Markdown ` +
+      `(is the openapi__method-endpoint markup unchanged?). Missing: ${missing.slice(0, 5).join(", ")}` +
+      (missing.length > 5 ? ", …" : ""),
+  );
 }
 
 function normaliseEndpointPath(displayPath) {
@@ -129,6 +149,8 @@ module.exports = {
   buildOperationIndex,
   setLoadedIndex,
   getLoadedIndex,
+  recordReplacedEndpoint,
+  assertAllEndpointsReplaced,
   normaliseEndpointPath,
   attachPageUrls,
 };

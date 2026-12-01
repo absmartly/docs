@@ -14,6 +14,7 @@ const {
   buildOperationIndex,
   attachPageUrls,
   setLoadedIndex,
+  assertAllEndpointsReplaced,
 } = require("./api/spec-index");
 const { buildTitleMap } = require("./api/api-titles");
 const { postProcessLlms } = require("./postprocess-llms");
@@ -46,7 +47,9 @@ async function buildApiIndex(siteDir) {
   return index;
 }
 
-function createLlmsTxtWrapper({ loadInner, buildIndex, postProcess }) {
+// verifyApiPages runs after the inner postBuild and throws unless every API
+// endpoint page was replaced by rehype-api-markdown.
+function createLlmsTxtWrapper({ loadInner, buildIndex, verifyApiPages, postProcess }) {
   return async function llmsTxtWrapper(context, options) {
     const { postProcess: postProcessOptions, ...innerOptions } = options;
     const innerFactory = await loadInner();
@@ -56,6 +59,7 @@ function createLlmsTxtWrapper({ loadInner, buildIndex, postProcess }) {
       async postBuild(props) {
         await buildIndex(props.siteDir || context.siteDir);
         await inner.postBuild(props);
+        verifyApiPages();
         await postProcess(props.outDir, postProcessOptions);
       },
     };
@@ -71,15 +75,17 @@ function createValidateOptions(getInnerValidate) {
   };
 }
 
-const llmsTxtWrapper = createLlmsTxtWrapper({
+const defaultDeps = {
   loadInner: async () => {
     const inner = loadInnerModule();
     return inner.default ?? inner;
   },
   buildIndex: async (siteDir) => setLoadedIndex(await buildApiIndex(siteDir)),
+  verifyApiPages: assertAllEndpointsReplaced,
   postProcess: postProcessLlms,
-});
+};
+const llmsTxtWrapper = createLlmsTxtWrapper(defaultDeps);
 
 module.exports = llmsTxtWrapper;
 module.exports.validateOptions = createValidateOptions(() => loadInnerModule().validateOptions);
-module.exports._internal = { buildApiIndex, createLlmsTxtWrapper, createValidateOptions };
+module.exports._internal = { buildApiIndex, createLlmsTxtWrapper, createValidateOptions, defaultDeps };
