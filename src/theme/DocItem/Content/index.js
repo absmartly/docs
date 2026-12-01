@@ -10,8 +10,9 @@ import {ThemeClassNames} from '@docusaurus/theme-common';
 import {useDoc} from '@docusaurus/plugin-content-docs/client';
 import Heading from '@theme/Heading';
 import MDXContent from '@theme/MDXContent';
-// Ejected from @docusaurus/theme-classic: the only change is <AgentPointer />.
+// Ejected from @docusaurus/theme-classic: the only changes are <AgentPointer /> and <PageAiActions />.
 import AgentPointer from '@site/src/components/AgentPointer';
+import PageAiActions from '@site/src/components/PageAiActions';
 /**
  Title can be declared inside md content or declared through
  front matter and added manually. To make both cases consistent,
@@ -36,6 +37,7 @@ export default function DocItemContent({children}) {
   return (
     <div className={clsx(ThemeClassNames.docs.docMarkdown, 'markdown')}>
       <AgentPointer />
+      <PageAiActions />
       {syntheticTitle && (
         <header>
           <Heading as="h1">{syntheticTitle}</Heading>

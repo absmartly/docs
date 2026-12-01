@@ -1,0 +1,50 @@
+/* Top-right of the content, beside the title on desktop; own line on mobile. */
+.root {
+  float: right;
+  margin: 0 0 0.5rem 1rem;
+}
+
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.caret {
+  flex: none;
+}
+
+.menu {
+  right: 0;
+  left: auto;
+  min-width: 14rem;
+}
+
+.item {
+  display: block;
+  width: 100%;
+  margin: 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.note {
+  padding: 0.25rem 0.75rem;
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 996px) {
+  .root {
+    float: none;
+    margin: 0 0 1rem;
+  }
+
+  .menu {
+    left: 0;
+    right: auto;
+  }
+}

@@ -117,3 +117,17 @@ buildTest("llms.txt descriptions never start with the pointer", () => {
     assert.ok(!/: For AI agents/.test(read(file)), file);
   }
 });
+
+buildTest("doc and API pages render the Copy page menu; it stays out of the Markdown", () => {
+  for (const rel of ["docs/glossary/index.html", "docs/APIs-and-SDKs/SDK-API/collector-health-check/index.html"]) {
+    const html = read(rel);
+    assert.ok(html.includes("page-ai-actions"), `${rel}: menu wrapper`);
+    assert.ok(/<button[^>]*aria-haspopup="menu"[^>]*aria-expanded="false"/.test(html), `${rel}: trigger`);
+    assert.ok(html.includes("Copy page"), `${rel}: label`);
+    assert.ok(!/<li[^>]*>[^<]*Copy page/.test(html), `${rel}: must not be an li (Algolia)`);
+  }
+  for (const rel of ["docs/glossary.md", "docs/APIs-and-SDKs/SDK-API/collector-health-check.md"]) {
+    const md = read(rel);
+    assert.ok(!md.includes("Copy page") && !md.includes("Open in Claude"), `${rel}: menu leaked into Markdown`);
+  }
+});

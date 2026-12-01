@@ -114,6 +114,9 @@ function transform(node) {
     // Drop heading permalink anchors ("Direct link to ...") and icons.
     if (hasClass(child, "hash-link") || child.tagName === "svg") continue;
 
+    // "Copy page" menu is UI only.
+    if (hasClass(child, "page-ai-actions")) continue;
+
     let replacement = null;
     // Visually hidden agent pointer (a div, so Algolia skips it) -> blockquote line.
     if (hasClass(child, "agent-pointer")) {

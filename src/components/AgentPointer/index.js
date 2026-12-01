@@ -14,9 +14,9 @@ export default function AgentPointer() {
   return (
     <div className={`agent-pointer ${styles.srOnly}`}>
       {p.before}
-      <a href={p.markdownUrl}>{p.markdownUrl}</a>
+      <a href={p.markdownUrl} tabIndex={-1}>{p.markdownUrl}</a>
       {p.between}
-      <a href={p.llmsUrl}>{p.llmsUrl}</a>
+      <a href={p.llmsUrl} tabIndex={-1}>{p.llmsUrl}</a>
       {p.after}
     </div>
   );
