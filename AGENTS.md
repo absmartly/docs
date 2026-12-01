@@ -103,8 +103,8 @@ yarn gen:api
 - The edge function also sets a canonical `Link` header on `.md` responses (for negotiated
   Markdown, from the final URL when the `.md` fetch was redirected), and `netlify.toml` sets
   `X-Robots-Tag: noindex` on `/llms-full.txt`.
-- Known limits: the inner plugin's `docusaurus llms-txt` CLI command is unsupported (the API index
-  is not loaded there; use `yarn build`). `yarn clean:api` also deletes the tracked
+- Known limits: the inner plugin's `docusaurus llms-txt` CLI command is not registered (the wrapper
+  drops its `extendCli`, as the API index is not loaded there; use `yarn build`). `yarn clean:api` also deletes the tracked
   `_category_.json` files in both API dirs; restore them with `git checkout` and never commit the
   deletion.
 

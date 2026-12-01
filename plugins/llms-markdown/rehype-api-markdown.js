@@ -1,6 +1,5 @@
 const { normaliseEndpointPath } = require("./api/spec-index");
 const { renderOperationMarkdown } = require("./api/render-operation");
-const { siteUrl: defaultSiteUrl } = require("../site-url");
 
 const isEl = (node) => node && node.type === "element";
 const hasClass = (node, name) => {
@@ -47,7 +46,7 @@ function endpointOf(tree) {
   };
 }
 
-module.exports = function rehypeApiMarkdown({ index, onReplaced, siteUrl = defaultSiteUrl() }) {
+module.exports = function rehypeApiMarkdown({ index, onReplaced, siteUrl }) {
   return (tree) => {
     const endpoint = endpointOf(tree);
     if (!endpoint) return;

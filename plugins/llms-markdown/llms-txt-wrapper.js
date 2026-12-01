@@ -42,7 +42,8 @@ function createLlmsTxtWrapper({ loadInner, loadApiIndex, postProcess }) {
   return async function llmsTxtWrapper(context, options) {
     const { postProcess: postProcessOptions, ...innerOptions } = options;
     const innerFactory = await loadInner();
-    const inner = await innerFactory(context, innerOptions);
+    // The inner `docusaurus llms-txt` CLI command can't load the API index, so it would write sparse API pages.
+    const { extendCli, ...inner } = await innerFactory(context, innerOptions);
     const siteUrl = context.siteConfig?.url;
     return {
       ...inner,

@@ -12,6 +12,7 @@ function fakeInner(calls, created, replaceKeys = []) {
     return {
       name: "inner",
       loadContent: () => "inner-content",
+      extendCli: () => {},
       async postBuild() {
         calls.push("inner:start");
         const [plugin, apiOptions] = options.content.beforeDefaultRehypePlugins[0];
@@ -50,6 +51,7 @@ test("postBuild loads the API index, converts pages with it, then post-processes
   assert.deepStrictEqual(created[0], { depth: 2, content: { beforeDefaultRehypePlugins: [cleanup] } });
   assert.strictEqual(plugin.name, "inner");
   assert.strictEqual(plugin.loadContent(), "inner-content");
+  assert.strictEqual(plugin.extendCli, undefined);
   await plugin.postBuild({ outDir: "/out" });
   assert.deepStrictEqual(calls, ["index:/site:https://site", "inner:start", "inner:end", "post:/out:m:https://site"]);
   const [[plugin0, apiOptions], next] = created[1].content.beforeDefaultRehypePlugins;
