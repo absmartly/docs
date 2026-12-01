@@ -9,8 +9,8 @@ const BASE_URL_LINE =
 const AUTH_LINES = {
   webConsole:
     "**Authentication:** send `Authorization: Api-Key <key>`, with an API key from **Settings → API Keys**, " +
-    "or a federated OIDC access token. See [Platform API authentication](https://docs.absmartly.com/docs/APIs-and-SDKs/overview#platform-api) " +
-    "and [Federated Authentication](https://docs.absmartly.com/docs/APIs-and-SDKs/Federated-Authentication/federated-oidc-tokens).",
+    "or a federated OIDC access token. See [Platform API authentication](https://docs.absmartly.com/docs/APIs-and-SDKs/overview/#platform-api) " +
+    "and [Federated Authentication](https://docs.absmartly.com/docs/APIs-and-SDKs/Federated-Authentication/federated-oidc-tokens/).",
   collector: "**Authentication:** send `X-API-Key: <SDK API key>`.",
 };
 const NO_AUTH_LINE = "**Authentication:** none required.";

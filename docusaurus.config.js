@@ -30,6 +30,9 @@ const config = {
     "Booking.com experimentation culture without the big investment.",
   url: "https://docs.absmartly.com",
   baseUrl: "/",
+  // Matches Netlify, which redirects /docs/foo to /docs/foo/, so canonical
+  // tags and sitemap URLs point at the served page rather than a redirect.
+  trailingSlash: true,
   onBrokenLinks: "throw",
   onBrokenMarkdownLinks: "warn",
   favicon: "img/favicon.ico",

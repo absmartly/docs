@@ -3,6 +3,7 @@
 import handler, {
   appendVary,
   canonicalMarkdownPath,
+  htmlPathForMarkdown,
   markdownPathFor,
   prefersMarkdown,
 } from "../edge-functions/markdown-negotiation.js";
@@ -65,6 +66,8 @@ Deno.test("path mapping", () => {
   eq(canonicalMarkdownPath("/docs/foo/.md"), "/docs/foo.md");
   eq(canonicalMarkdownPath("/docs/foo.md/"), "/docs/foo.md");
   eq(canonicalMarkdownPath("/docs/foo"), null);
+  eq(htmlPathForMarkdown("/docs/foo.md"), "/docs/foo/");
+  eq(htmlPathForMarkdown("/docs/a/b.md"), "/docs/a/b/");
 });
 
 Deno.test("appendVary matches whole tokens", () => {
@@ -81,12 +84,17 @@ Deno.test("appendVary matches whole tokens", () => {
 });
 
 const PAGE = "/docs/APIs-and-SDKs/SDK-Documentation/getting-started/";
+const SITE = "https://docs.absmartly.com";
+const canonicalLink = (path) => `<${SITE}${path}>; rel="canonical"`;
+// Markdown starts with the agent pointer line, then the page heading.
+const MD_START = /^> For AI agents.*\n\n# Getting Started/;
 
 Deno.test("negotiation: agent gets Markdown, browser gets HTML", async () => {
   let r = await call(PAGE, "text/markdown");
   eq(r.headers.get("content-type").startsWith("text/markdown"), true);
-  eq((await r.text()).includes("\n# Getting Started"), true);
+  eq(MD_START.test(await r.text()), true);
   eq(r.headers.get("vary"), "Accept");
+  eq(r.headers.get("link"), canonicalLink(PAGE));
 
   r = await call(PAGE, "text/html,*/*;q=0.8");
   eq((await r.text()).startsWith("<!doctype html>"), true);
@@ -129,7 +137,7 @@ Deno.test("negotiated Markdown drops upstream encoding/length headers", async ()
     const r = await call(PAGE, "text/markdown");
     eq(r.headers.get("content-encoding"), null);
     eq(r.headers.get("content-length"), null);
-    eq((await r.text()).includes("\n# Getting Started"), true);
+    eq(MD_START.test(await r.text()), true);
   } finally {
     globalThis.fetch = (u) => serve(new URL(u).pathname);
   }
@@ -149,6 +157,10 @@ Deno.test("negotiation falls back to HTML when the Markdown fetch throws", async
 Deno.test(".md URLs", async () => {
   let r = await call("/docs/glossary.md");
   eq(r.status, 200);
+  eq(r.headers.get("link"), canonicalLink("/docs/glossary/"));
+  r = await call(PAGE.replace(/\/$/, ".md"));
+  eq(r.status, 200);
+  eq(r.headers.get("link"), canonicalLink(PAGE));
   r = await call(PAGE + "index.md");
   eq(r.status, 301);
   eq(loc(r), PAGE.replace(/\/$/, ".md"));
@@ -156,6 +168,7 @@ Deno.test(".md URLs", async () => {
   eq(loc(r), "/docs/glossary.md");
   r = await call("/docs/does-not-exist.md");
   eq(r.status, 404);
+  eq(r.headers.get("link"), null);
   r = await call("/index.md");
   eq(loc(r), "/llms.txt");
 });

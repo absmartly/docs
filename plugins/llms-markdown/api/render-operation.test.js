@@ -43,6 +43,9 @@ test("archive goal page", async () => {
   assert.ok(md.includes("`PUT /goals/{goalId}/archive`"));
   assert.match(md, /## Path parameters[\s\S]*\| `goalId` \|/);
   assert.ok(md.includes("Api-Key"));
+  // HTML links use the trailing-slash form so they don't hit a redirect.
+  assert.ok(md.includes("(https://docs.absmartly.com/docs/APIs-and-SDKs/overview/#platform-api)"));
+  assert.ok(md.includes("(https://docs.absmartly.com/docs/APIs-and-SDKs/Federated-Authentication/federated-oidc-tokens/)"));
   assert.ok(md.includes("operationId `ArchiveGoal`"));
   assert.ok(md.includes("Base URL: "));
   noEmptySections(md);

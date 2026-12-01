@@ -1,5 +1,9 @@
 // Serves the build-time `<route>.md` at the page URL when the Accept header
 // prefers text/markdown (browsers never send it), and handles `.md` URLs.
+// Every Markdown response carries a canonical Link header to its HTML page.
+
+// Canonical host, also on deploy previews: the Markdown copy is never canonical.
+const SITE_URL = "https://docs.absmartly.com";
 
 export function parseAccept(header) {
   return (header || "")
@@ -57,6 +61,26 @@ export function canonicalMarkdownPath(pathname) {
   return base ? `${base}.md` : null;
 }
 
+// "/docs/foo.md" -> "/docs/foo/" (the site uses trailing-slash page URLs).
+export function htmlPathForMarkdown(mdPath) {
+  return mdPath.replace(/\.md$/, "/");
+}
+
+// Points search engines at the HTML page instead of its Markdown copy.
+function setCanonicalLink(headers, mdPath) {
+  headers.set("Link", `<${SITE_URL}${htmlPathForMarkdown(mdPath)}>; rel="canonical"`);
+}
+
+function withHeaders(response, edit) {
+  const headers = new Headers(response.headers);
+  edit(headers);
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
 // Handles explicit `.md` URLs. The static file is served directly when it
 // exists; otherwise normalise odd spellings and follow page redirects (e.g.
 // renamed sections in _redirects) to the Markdown of the target page.
@@ -71,7 +95,7 @@ async function handleMarkdownUrl(request, context, url) {
   }
 
   const response = await context.next();
-  if (response.ok) return response;
+  if (response.ok) return withHeaders(response, (h) => setCanonicalLink(h, canonical));
 
   // A splat in _redirects can match the .md URL before a page-specific rule,
   // so follow the redirect of the HTML page URL instead.
@@ -125,6 +149,7 @@ export default async function handler(request, context) {
       headers.delete("Content-Length");
       headers.set("Content-Type", "text/markdown; charset=utf-8");
       headers.set("Content-Location", mdPath);
+      setCanonicalLink(headers, mdPath);
       appendVary(headers);
       return new Response(mdResponse.body, { status: 200, headers });
     }
@@ -134,15 +159,11 @@ export default async function handler(request, context) {
   const response = await context.next();
   const contentType = response.headers.get("content-type") || "";
   if (mdPath && contentType.includes("text/html")) {
-    const headers = new Headers(response.headers);
-    appendVary(headers);
-    if (response.ok) {
-      headers.append("Link", `<${mdPath}>; rel="alternate"; type="text/markdown"`);
-    }
-    return new Response(response.body, {
-      status: response.status,
-      statusText: response.statusText,
-      headers,
+    return withHeaders(response, (headers) => {
+      appendVary(headers);
+      if (response.ok) {
+        headers.append("Link", `<${mdPath}>; rel="alternate"; type="text/markdown"`);
+      }
     });
   }
   return response;

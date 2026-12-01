@@ -131,3 +131,21 @@ buildTest("doc and API pages render the Copy page menu; it stays out of the Mark
     assert.ok(!md.includes("Copy page") && !md.includes("Open in Claude"), `${rel}: menu leaked into Markdown`);
   }
 });
+
+buildTest("canonical URLs and sitemap entries use the trailing-slash form", () => {
+  const html = read("docs/glossary/index.html");
+  assert.match(html, /<link[^>]*rel="canonical"[^>]*href="https:\/\/docs\.absmartly\.com\/docs\/glossary\/"/);
+  const locs = [...read("sitemap.xml").matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => m[1]);
+  const docs = locs.filter((u) => u.startsWith("https://docs.absmartly.com/docs/"));
+  assert.ok(docs.length > 100, `only ${docs.length} docs URLs in sitemap`);
+  assert.deepStrictEqual(docs.filter((u) => !u.endsWith("/")), []);
+});
+
+buildTest("Markdown copies stay at <route>.md and link to <route>.md", () => {
+  assert.ok(fs.existsSync(path.join(buildDir, "docs/glossary.md")));
+  assert.ok(!fs.existsSync(path.join(buildDir, "docs/glossary/.md")));
+  assert.ok(!fs.existsSync(path.join(buildDir, "docs/glossary/index.md")));
+  const md = read("docs/APIs-and-SDKs/SDK-Documentation/getting-started.md");
+  assert.ok(!/\/\.md(?=[)?#\s])/.test(md), "found a /.md link");
+  assert.match(md, /\(https:\/\/docs\.absmartly\.com\/docs\/[^)\s]*\.md(?:#[^)\s]*)?\)/);
+});
