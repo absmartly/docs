@@ -12,20 +12,14 @@ const copyLabels = {
   failed: "Couldn't copy",
 };
 
-// "Copy page" dropdown: copies the page's Markdown or opens it in an assistant.
-// Built from divs/buttons/anchors (no ul/li) so Algolia's `li` selector skips it;
-// the `page-ai-actions` class is the hook rehype-docusaurus-cleanup uses to drop
-// it from the Markdown conversion. window/navigator are only used in handlers.
 export default function PageAiActions() {
   const { metadata, frontMatter } = useDoc();
   const { siteConfig } = useDocusaurusContext();
-  // API endpoint pages span the content column and the API explorer, so a right
-  // float would land beyond the explorer: keep the menu above the title instead.
   const isInline = Boolean(frontMatter.api);
   const mdUrl = markdownUrlFor(metadata.permalink, siteConfig.url);
   const prompt = encodeURIComponent(`Read ${mdUrl} and help me with questions about it.`);
   const [isOpen, setIsOpen] = useState(false);
-  const [status, setStatus] = useState("idle"); // idle | copied | failed
+  const [status, setStatus] = useState("idle");
   const rootRef = useRef(null);
   const triggerRef = useRef(null);
   const closeTimer = useRef(null);

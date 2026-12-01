@@ -1,8 +1,4 @@
-// Copies the Markdown at `url` to the clipboard. Safari drops the click's user
-// activation once a fetch has been awaited, so where ClipboardItem exists the
-// clipboard write starts synchronously with a promise for the text; otherwise
-// (or if that write is refused) the text is fetched, then written. Rejects when
-// the fetch or the copy fails. `deps` are for tests.
+// Safari drops the click's user activation after an awaited fetch, so the ClipboardItem write starts first.
 export async function copyMarkdown(url, deps = {}) {
   const fetchImpl = deps.fetch ?? ((...args) => window.fetch(...args));
   const clipboard = deps.clipboard ?? navigator.clipboard;
@@ -14,7 +10,7 @@ export async function copyMarkdown(url, deps = {}) {
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       return res.text();
     });
-  // Handled below on every path; avoid an unhandled-rejection report meanwhile.
+  // Awaited below on every path; this only prevents an early unhandled-rejection report.
   text.catch(() => {});
 
   if (Item && typeof clipboard.write === "function") {
@@ -23,9 +19,7 @@ export async function copyMarkdown(url, deps = {}) {
       blob.catch(() => {});
       await clipboard.write([new Item({ "text/plain": blob })]);
       return;
-    } catch (e) {
-      // Fall through to writeText (rethrows if the fetch itself failed).
-    }
+    } catch {}
   }
   await clipboard.writeText(await text);
 }

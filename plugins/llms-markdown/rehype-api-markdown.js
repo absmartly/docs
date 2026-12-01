@@ -1,8 +1,3 @@
-// API reference pages render their schemas client-side, so the built HTML has
-// only the endpoint. This replaces such a page's content with the reference
-// generated from the OpenAPI spec (as hast, so the llms-txt pipeline turns it
-// back into Markdown). Pages without an endpoint pass through untouched.
-
 const { normaliseEndpointPath } = require("./api/spec-index");
 const { renderOperationMarkdown } = require("./api/render-operation");
 const { siteUrl: defaultSiteUrl } = require("../site-url");

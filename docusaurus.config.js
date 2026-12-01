@@ -12,8 +12,6 @@ const { loadRawSpecsSync, listOperations, SPECS } = require("./plugins/llms-mark
 const { buildTitleMap, readableApiTitle, titleForMdx } = require("./plugins/llms-markdown/api/api-titles");
 const { siteUrl } = require("./plugins/site-url");
 
-// Production URL, or the deploy's own origin on Netlify deploy previews and
-// branch deploys, so agent-facing links on a preview stay on the preview.
 const SITE_URL = siteUrl();
 
 const apiTitleMap = buildTitleMap(listOperations(loadRawSpecsSync(__dirname)));
@@ -28,9 +26,6 @@ function readableCreateApiPageMD(page) {
   });
 }
 
-// "Last updated" dates and sitemap lastmod come from git history. A shallow
-// checkout (CI default, possibly Netlify) would stamp every page with the
-// checkout date, so they are only enabled when full history is available.
 function hasFullGitHistory() {
   try {
     const out = execFileSync("git", ["rev-parse", "--is-shallow-repository"], {
@@ -39,7 +34,7 @@ function hasFullGitHistory() {
     });
     return out.toString().trim() === "false";
   } catch {
-    return false; // no git, or unknown: be safe
+    return false;
   }
 }
 const gitDates = hasFullGitHistory();
@@ -50,10 +45,6 @@ if (!gitDates) {
   );
 }
 
-// Generated API pages (*.api.mdx, *.info.mdx) are gitignored. Some were tracked
-// before and still have history, so git would report a misleading date for
-// them; others are untracked and make Docusaurus warn. Report "no date" for
-// all of them: no "Last updated" line, no sitemap lastmod, no warning.
 const defaultVcs = getVcsPreset("default-v1");
 const isGeneratedApiPage = (filePath) =>
   /\.(api|info)\.mdx$/.test(filePath) && apiOutputDirs.some((d) => filePath.startsWith(d + path.sep));
@@ -71,8 +62,6 @@ const config = {
     "Booking.com experimentation culture without the big investment.",
   url: SITE_URL,
   baseUrl: "/",
-  // Matches Netlify, which redirects /docs/foo to /docs/foo/, so canonical
-  // tags and sitemap URLs point at the served page rather than a redirect.
   trailingSlash: true,
   future: { experimental_vcs: vcs },
   onBrokenLinks: "throw",
@@ -151,7 +140,6 @@ const config = {
           changefreq: "weekly",
           priority: 0.5,
           filename: "sitemap.xml",
-          // /search is the Algolia search page; /blog redirects off-site.
           ignorePatterns: ["/search/**", "/search", "/blog/**", "/blog"],
           lastmod: gitDates ? "date" : null,
         },
@@ -162,8 +150,6 @@ const config = {
   plugins: [
     "docusaurus-plugin-sass",
     [
-      // .md per page + /llms.txt; see netlify/edge-functions/markdown-negotiation.js.
-      // Wraps @signalwire/docusaurus-plugin-llms-txt to load the OpenAPI index first.
       require.resolve("./plugins/llms-markdown/llms-txt-wrapper"),
       {
         siteDescription:
@@ -175,8 +161,6 @@ const config = {
           "/docs/APIs-and-SDKs/Web-Console-API/llms.txt.",
         depth: 2,
         apiTitles: apiTitleMap,
-        // Rewrites llms.txt and llms-full.txt after the inner plugin has written
-        // them; see plugins/llms-markdown/postprocess-llms.js.
         postProcess: {
           startHere: [
             {
@@ -238,7 +222,6 @@ const config = {
             `and the OpenAPI specs at ${SITE_URL}/openapi/web-console-api.yaml and ` +
             `${SITE_URL}/openapi/collector-api.yaml.`,
         },
-        // A page that fails to convert would still advertise a .md that 404s.
         onRouteError: "throw",
         optionalLinks: [
           {
@@ -260,7 +243,6 @@ const config = {
           relativePaths: false,
           includeBlog: false,
           includePages: false,
-          // Routes carry a trailing slash (trailingSlash: true); match both forms.
           excludeRoutes: ["/search", "/search/", "/search/**"],
           remarkPlugins: [
             require("./plugins/llms-markdown/remark-fix-md-links"),

@@ -14,7 +14,7 @@ const pointer = (url) =>
 
 // --- apiDescriptionFor ----------------------------------------------------------
 
-test("apiDescriptionFor is the endpoint and a prose sentence, without permissions (ruling R6)", () => {
+test("apiDescriptionFor is the endpoint and a prose sentence, without permissions", () => {
   assert.strictEqual(
     apiDescriptionFor({
       method: "PUT",

@@ -1,13 +1,9 @@
-// Shared OpenAPI loader: indexes every operation of both API specs so the
-// agent Markdown generators can look operations up by "METHOD /path".
-
 const fs = require("fs");
 const path = require("path");
 const yaml = require("js-yaml");
 
 const { siteUrl: defaultSiteUrl } = require("../../site-url");
 
-// Every OpenAPI path-item method; docusaurus-plugin-openapi-docs generates a page for each.
 const METHODS = ["get", "put", "post", "delete", "patch", "head", "options", "trace"];
 
 const SPECS = [

@@ -118,7 +118,7 @@ function transform(node) {
     if (hasClass(child, "page-ai-actions")) continue;
 
     let replacement = null;
-    // Visually hidden agent pointer (a div, so Algolia skips it) -> blockquote line.
+    // Agent pointer -> blockquote line.
     if (hasClass(child, "agent-pointer")) {
       next.push(el("blockquote", {}, [el("p", {}, child.children)]));
       continue;

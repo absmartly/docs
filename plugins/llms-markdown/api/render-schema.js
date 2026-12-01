@@ -14,10 +14,7 @@ function isNullSchema(s) {
   return isObj(s) && (s.type === "null" || (Array.isArray(s.enum) && s.enum.length === 1 && s.enum[0] === null));
 }
 
-// Flatten allOf (recursively) into one view of the schema. Cycle-safe.
-// A schema's own keys take precedence over those of its allOf members.
-// `null` alternatives in oneOf/anyOf fold into `nullable`; a single remaining
-// alternative is merged in directly.
+// Flattens allOf (own keys win) and folds `null` oneOf/anyOf alternatives into `nullable`.
 function merge(schema, seen = new Set()) {
   const m = {
     types: [],
@@ -73,8 +70,7 @@ function merge(schema, seen = new Set()) {
   return m;
 }
 
-// Identity key used for dedupe/recursion: unwrap inline wrappers around a
-// single referenced schema (allOf of one, or one non-null alternative).
+// Unwraps an allOf of one, or a single non-null alternative, around a referenced schema.
 function canon(schema) {
   let s = schema;
   for (let i = 0; i < 10 && isObj(s); i++) {
@@ -186,8 +182,6 @@ function descriptionSentences(m) {
   return sentences;
 }
 
-// Lines for the fields of `schema` at nesting `depth` (1 = top level).
-// `path` is the chain of schemas currently being rendered (innermost last).
 function renderFields(schema, ctx, depth, indent, path) {
   const m = merge(schema);
   const here = path[path.length - 1];
@@ -270,8 +264,6 @@ function rootBody(schema, m, ctx) {
   return m.types.length ? `Type: ${typeLabel(m)}.` : "";
 }
 
-// Renders each distinct object schema (by identity) in full only once per call;
-// later occurrences become a one-line back-reference.
 function renderSchemaFields(schema, { maxDepth = 6 } = {}) {
   if (!isObj(schema)) return "";
   const m = merge(schema);

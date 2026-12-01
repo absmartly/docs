@@ -1,16 +1,10 @@
 // Serves the build-time `<route>.md` at the page URL when the Accept header
 // prefers text/markdown (browsers never send it), and handles `.md` URLs.
-// Every Markdown response carries a canonical Link header to its HTML page.
 
 const PRODUCTION_URL = "https://docs.absmartly.com";
 const PREVIEW_CONTEXTS = ["deploy-preview", "branch-deploy"];
 
-// Origin for canonical links: the deploy's own origin on deploy previews and
-// branch deploys (matching the build's siteConfig.url, see plugins/site-url.js),
-// production otherwise. The build-time CONTEXT/DEPLOY_PRIME_URL variables are
-// not always visible to edge functions at runtime, so the edge context's deploy
-// context (with the request's origin) is the fallback. The Netlify global is
-// absent outside Netlify (tests).
+// Netlify does not always expose CONTEXT/DEPLOY_PRIME_URL to edge functions, hence the deploy-context fallback.
 export function siteOrigin(context, requestOrigin) {
   if (typeof Netlify !== "undefined") {
     const prime = Netlify.env.get("DEPLOY_PRIME_URL");
@@ -36,8 +30,6 @@ export function parseAccept(header) {
     .filter((entry) => entry.type);
 }
 
-// True when text/markdown is explicitly accepted and preferred at least as much
-// as text/html. Wildcards alone never select Markdown.
 export function prefersMarkdown(acceptHeader) {
   const entries = parseAccept(acceptHeader);
   const qFor = (type) => {
@@ -68,9 +60,6 @@ export function appendVary(headers) {
   }
 }
 
-// Canonical Markdown path for a URL that already asks for Markdown by
-// extension: "/docs/foo/index.md", "/docs/foo/.md", "/docs/foo.md/" all map
-// to "/docs/foo.md". Returns null when the path is not a .md request.
 export function canonicalMarkdownPath(pathname) {
   const m = pathname.match(/^(.*?)(?:\/index)?\/?\.md\/?$/);
   if (!m) return null;
@@ -78,12 +67,10 @@ export function canonicalMarkdownPath(pathname) {
   return base ? `${base}.md` : null;
 }
 
-// "/docs/foo.md" -> "/docs/foo/" (the site uses trailing-slash page URLs).
 export function htmlPathForMarkdown(mdPath) {
   return mdPath.replace(/\.md$/, "/");
 }
 
-// Points search engines at the HTML page instead of its Markdown copy.
 function setCanonicalLink(headers, mdPath, origin) {
   headers.append("Link", `<${origin}${htmlPathForMarkdown(mdPath)}>; rel="canonical"`);
 }
@@ -98,9 +85,6 @@ function withHeaders(response, edit) {
   });
 }
 
-// Handles explicit `.md` URLs. The static file is served directly when it
-// exists; otherwise normalise odd spellings and follow page redirects (e.g.
-// renamed sections in _redirects) to the Markdown of the target page.
 async function handleMarkdownUrl(request, context, url) {
   const canonical = canonicalMarkdownPath(url.pathname);
   if (!canonical) {
@@ -116,8 +100,6 @@ async function handleMarkdownUrl(request, context, url) {
     return withHeaders(response, (h) => setCanonicalLink(h, canonical, siteOrigin(context, url.origin)));
   }
 
-  // A splat in _redirects can match the .md URL before a page-specific rule,
-  // so follow the redirect of the HTML page URL instead.
   const pagePath = canonical.replace(/\.md$/, "");
   for (const candidate of [pagePath, `${pagePath}/`]) {
     let probe;
@@ -139,8 +121,6 @@ async function handleMarkdownUrl(request, context, url) {
   return response;
 }
 
-// Returns { response, path } with the path of the Markdown actually served
-// (after redirects), or null on any failure so the caller falls back to HTML.
 async function fetchMarkdown(mdPath, origin) {
   try {
     const res = await fetch(new URL(mdPath, origin), { headers: { accept: "text/markdown" } });
@@ -165,13 +145,10 @@ export default async function handler(request, context) {
     const markdown = await fetchMarkdown(mdPath, url.origin);
     if (markdown) {
       const headers = new Headers(markdown.response.headers);
-      // fetch() hands back a decoded body; the upstream encoding/length no
-      // longer describe it.
       headers.delete("Content-Encoding");
       headers.delete("Content-Length");
       headers.set("Content-Type", "text/markdown; charset=utf-8");
       headers.set("Content-Location", markdown.path);
-      // The .md response passed through this function and already has its canonical.
       headers.delete("Link");
       setCanonicalLink(headers, markdown.path, siteOrigin(context, url.origin));
       appendVary(headers);

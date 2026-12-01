@@ -1,11 +1,3 @@
-// Post-processes the llms-txt plugin's output (spec Part B2/B3):
-// - llms.txt: "Start here" block, Web Console API entries moved to their own
-//   index (docs/APIs-and-SDKs/Web-Console-API/llms.txt), API entries described
-//   from the OpenAPI spec, link URLs percent-encoded.
-// - llms-full.txt: Web Console API endpoint pages and the per-page agent
-//   pointer lines dropped, a note added, and the index at the top replaced by
-//   the new llms.txt.
-
 const fs = require("fs");
 const path = require("path");
 const { encodeUrlPath, POINTER_LEAD } = require("./pointer");
@@ -17,12 +9,8 @@ const MAX_DESCRIPTION = 200;
 const SECTION_SEPARATOR = "\n\n---\n\n";
 const FULL_CONTENT_HEADING = "# Full Documentation Content\n\n";
 
-// --- API descriptions -------------------------------------------------------
-
 const PERMISSIONS = /\*\*Required Permissions\*\*:([^\n]*)/;
 
-// "METHOD /path. <first prose sentence>." Permissions are left to the endpoint
-// page (ruling R6: they pushed the API index over 50,000 characters).
 function apiDescriptionFor(operation) {
   const endpoint = `${operation.method} ${operation.path}.`;
   const prose = (operation.description || "")
@@ -46,8 +34,6 @@ function firstSentence(text) {
   }
   return null;
 }
-
-// --- llms.txt -----------------------------------------------------------------
 
 const ENTRY = /^- \[(.*?)\]\((https?:\/\/[^)]*)\)(?:: (.*))?$/;
 
@@ -116,9 +102,6 @@ function rewriteLlmsTxt(llmsTxt, { apiDescription, apiIndexUrl, startHere, apiIn
   return { main: main.join("\n"), apiIndex };
 }
 
-// --- llms-full.txt ----------------------------------------------------------------
-
-// Inserts `note` as its own paragraph after the header's H1 description blockquote.
 function addNote(header, note) {
   const lines = header.trimEnd().split("\n");
   let at = lines.findIndex((l) => l.startsWith("> "));
@@ -134,21 +117,13 @@ function withoutPointer(section) {
   return isPointer ? section.slice(lineEnd + 2) : section;
 }
 
-// The inner plugin writes llms-full.txt as: the llms.txt content, then
-// "\n\n---\n\n# Full Documentation Content\n\n", then each page's .md file
-// verbatim followed by "\n\n---\n\n". Pages are recognised by matching their
-// known .md content at each position (`pages`: Map<.md URL, Markdown>), not by
-// guessing from their first line; pages may contain "---" rules of their own.
-// Pages for which isApiPage(url) is true are dropped; every other page is kept
-// without its agent pointer line.
-// Content that matches no known page throws rather than being guessed at.
+// The inner plugin writes each page's .md verbatim plus SECTION_SEPARATOR, and pages may contain "---" themselves.
 function rewriteLlmsFull(full, { pages, isApiPage, note, header }) {
   const marker = `${SECTION_SEPARATOR}${FULL_CONTENT_HEADING}`;
   const at = full.indexOf(marker);
   if (at < 0) throw new Error("llms-full.txt: no Full Documentation Content section");
   const body = full.slice(at + marker.length);
 
-  // Candidates by their first characters, longest content first.
   const PREFIX = 32;
   const byPrefix = new Map();
   for (const [url, markdown] of pages) {
@@ -176,8 +151,6 @@ function rewriteLlmsFull(full, { pages, isApiPage, note, header }) {
   return `${addNote(header ?? full.slice(0, at), note)}${marker}${kept.join("")}`;
 }
 
-// --- build -------------------------------------------------------------------
-
 function markdownReader(outDir, siteUrl = defaultSiteUrl()) {
   return (url) => {
     if (!url.startsWith(`${siteUrl}/`) || !url.endsWith(".md")) return null;
@@ -197,7 +170,6 @@ function operationsByMarkdownUrl(index) {
   return new Map([...index.values()].map((entry) => [`${entry.pageUrl}.md`, entry]));
 }
 
-// .md URL -> Markdown for every page entry of the (original) llms.txt.
 function pagesOf(llmsTxt, readMd) {
   const pages = new Map();
   for (const line of llmsTxt.split("\n")) {
