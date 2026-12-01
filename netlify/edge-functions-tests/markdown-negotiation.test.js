@@ -66,6 +66,23 @@ Deno.test("siteOrigin: production without the Netlify global or outside previews
   }
 });
 
+Deno.test("siteOrigin: falls back to the edge context's deploy context and the request origin", () => {
+  const origin = "https://deploy-preview-9--x.netlify.app";
+  eq(siteOrigin({ deploy: { context: "deploy-preview" } }, origin), origin);
+  eq(siteOrigin({ deploy: { context: "branch-deploy" } }, origin), origin);
+  eq(siteOrigin({ deploy: { context: "production" } }, origin), "https://docs.absmartly.com");
+  eq(siteOrigin({}, origin), "https://docs.absmartly.com");
+  eq(siteOrigin(undefined, origin), "https://docs.absmartly.com");
+});
+
+Deno.test("canonical Link uses the preview origin on a deploy preview", async () => {
+  const r = await handler(new Request("https://preview.example/docs/glossary.md"), {
+    next: () => serve("/docs/glossary.md"),
+    deploy: { context: "deploy-preview" },
+  });
+  eq(r.headers.get("link"), `<https://preview.example/docs/glossary/>; rel="canonical"`);
+});
+
 Deno.test("Accept parsing", () => {
   eq(prefersMarkdown("text/html,application/xhtml+xml,*/*;q=0.8"), false);
   eq(prefersMarkdown("*/*"), false);

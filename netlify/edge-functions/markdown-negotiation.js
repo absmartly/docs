@@ -7,13 +7,18 @@ const PREVIEW_CONTEXTS = ["deploy-preview", "branch-deploy"];
 
 // Origin for canonical links: the deploy's own origin on deploy previews and
 // branch deploys (matching the build's siteConfig.url, see plugins/site-url.js),
-// production otherwise. The Netlify global is absent outside Netlify (tests).
-export function siteOrigin() {
-  if (typeof Netlify === "undefined") return PRODUCTION_URL;
-  const prime = Netlify.env.get("DEPLOY_PRIME_URL");
-  if (PREVIEW_CONTEXTS.includes(Netlify.env.get("CONTEXT")) && prime) {
-    return prime.replace(/\/+$/, "");
+// production otherwise. The build-time CONTEXT/DEPLOY_PRIME_URL variables are
+// not always visible to edge functions at runtime, so the edge context's deploy
+// context (with the request's origin) is the fallback. The Netlify global is
+// absent outside Netlify (tests).
+export function siteOrigin(context, requestOrigin) {
+  if (typeof Netlify !== "undefined") {
+    const prime = Netlify.env.get("DEPLOY_PRIME_URL");
+    if (PREVIEW_CONTEXTS.includes(Netlify.env.get("CONTEXT")) && prime) {
+      return prime.replace(/\/+$/, "");
+    }
   }
+  if (requestOrigin && PREVIEW_CONTEXTS.includes(context?.deploy?.context)) return requestOrigin;
   return PRODUCTION_URL;
 }
 
@@ -79,8 +84,8 @@ export function htmlPathForMarkdown(mdPath) {
 }
 
 // Points search engines at the HTML page instead of its Markdown copy.
-function setCanonicalLink(headers, mdPath) {
-  headers.set("Link", `<${siteOrigin()}${htmlPathForMarkdown(mdPath)}>; rel="canonical"`);
+function setCanonicalLink(headers, mdPath, origin) {
+  headers.set("Link", `<${origin}${htmlPathForMarkdown(mdPath)}>; rel="canonical"`);
 }
 
 function withHeaders(response, edit) {
@@ -107,7 +112,9 @@ async function handleMarkdownUrl(request, context, url) {
   }
 
   const response = await context.next();
-  if (response.ok) return withHeaders(response, (h) => setCanonicalLink(h, canonical));
+  if (response.ok) {
+    return withHeaders(response, (h) => setCanonicalLink(h, canonical, siteOrigin(context, url.origin)));
+  }
 
   // A splat in _redirects can match the .md URL before a page-specific rule,
   // so follow the redirect of the HTML page URL instead.
@@ -161,7 +168,7 @@ export default async function handler(request, context) {
       headers.delete("Content-Length");
       headers.set("Content-Type", "text/markdown; charset=utf-8");
       headers.set("Content-Location", mdPath);
-      setCanonicalLink(headers, mdPath);
+      setCanonicalLink(headers, mdPath, siteOrigin(context, url.origin));
       appendVary(headers);
       return new Response(mdResponse.body, { status: 200, headers });
     }
