@@ -1,6 +1,7 @@
 const fs = require("fs");
 const path = require("path");
 const { encodeUrlPath, POINTER_LEAD } = require("./pointer");
+const { PRODUCTION_URL } = require("../site-url");
 
 const WEB_CONSOLE_API_DIR = "/docs/APIs-and-SDKs/Web-Console-API/";
 const API_INDEX_PATH = "docs/APIs-and-SDKs/Web-Console-API/llms.txt";
@@ -91,16 +92,18 @@ function resourceActions(titles) {
   return actions.sort((x, y) => rank(x) - rank(y) || x.localeCompare(y));
 }
 
-function resourceEntry(resource, url) {
+// The cap is measured on the production URL, so preview builds list the same actions.
+function resourceEntry(resource, slug, siteUrl) {
   const actions = resourceActions(resource.endpoints.map((e) => e.title));
-  const entry = (shown) => {
+  const entry = (shown, origin) => {
     const more = shown < actions.length ? ", …" : "";
     const list = `${actions.slice(0, shown).join(", ")}${more}`;
+    const url = `${origin}/${RESOURCE_DIR}${slug}.txt`;
     return { title: resource.name, url, description: `${plural(resource.endpoints.length, "endpoint")}: ${list}` };
   };
   let shown = actions.length;
-  while (shown > 1 && renderLinks([entry(shown)]).length > MAX_RESOURCE_LINE) shown--;
-  return entry(shown);
+  while (shown > 1 && renderLinks([entry(shown, PRODUCTION_URL)]).length > MAX_RESOURCE_LINE) shown--;
+  return entry(shown, siteUrl);
 }
 
 function rewriteLlmsTxt(llmsTxt, { apiOperation, apiIndexUrl, startHere, apiIndexHeader, siteUrl }) {
@@ -157,7 +160,7 @@ function rewriteLlmsTxt(llmsTxt, { apiOperation, apiIndexUrl, startHere, apiInde
 
   const sorted = [...resourcesBySlug].sort(([, a], [, b]) => a.name.localeCompare(b.name));
   const resources = new Map(sorted.map(([slug, r]) => [slug, resourceFile(r, apiIndexUrl)]));
-  const resourceEntries = sorted.map(([slug, r]) => resourceEntry(r, `${siteUrl}/${RESOURCE_DIR}${slug}.txt`));
+  const resourceEntries = sorted.map(([slug, r]) => resourceEntry(r, slug, siteUrl));
 
   const apiIndex = [
     apiIndexHeader.trimEnd(),

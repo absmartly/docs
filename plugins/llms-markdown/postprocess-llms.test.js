@@ -286,6 +286,27 @@ test("a resource entry ends in … only when the full action list would pass 300
   assert.ok(!short.includes("…"));
 });
 
+test("a resource entry lists the same actions whatever the site URL's length", () => {
+  const actions = Array.from({ length: 40 }, (_, i) => `step${String(i).padStart(2, "0")} run`);
+  const widgetsLine = (site) => {
+    const wc = `${site}/docs/APIs-and-SDKs/Web-Console-API`;
+    const ops = Object.fromEntries(
+      actions.map((a, i) => [`${wc}/w-${i}.md`, { method: "GET", path: `/widgets/${i}`, publishedUrl: `${site}/openapi/x.yaml` }]),
+    );
+    const lines = actions.map((a, i) => `- [Widget ${a}](${wc}/w-${i}.md): x`).join("\n");
+    const { apiIndex } = rewriteLlmsTxt(`# T\n\n## docs\n\n${lines}\n`, {
+      apiOperation: (url) => ops[url] ?? null,
+      apiIndexUrl: `${wc}/llms.txt`,
+      startHere: [],
+      apiIndexHeader: "# H\n",
+      siteUrl: site,
+    });
+    return entryLine(apiIndex, "Widgets").split("): ")[1];
+  };
+  assert.strictEqual(widgetsLine("https://deploy-preview-99999--absmartly-docs.netlify.app"), widgetsLine(SITE));
+  assert.strictEqual(widgetsLine("http://a.b"), widgetsLine(SITE));
+});
+
 test("resourceOf groups by the path's first segment", () => {
   assert.deepStrictEqual(resourceOf("/experiments/{experimentId}/start"), { slug: "experiments", name: "Experiments" });
   assert.deepStrictEqual(resourceOf("/experiment_custom_sections/order"), {
