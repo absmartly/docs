@@ -67,8 +67,48 @@ yarn gen:api
 - Discovery: every docs page has `<link rel="alternate" type="text/markdown" href="<route>.md">` in
   its `<head>` (`src/theme/DocItem/Metadata/index.js`, a swizzle wrapper), and the `/llms.txt`
   header explains the `.md` suffix and `Accept: text/markdown` options.
-- API reference pages render schemas client-side, so their Markdown has only the endpoint and
-  description; the raw specs are published at `/openapi/*.yaml` and linked from `/llms.txt`.
+- API reference Markdown is generated from the OpenAPI specs, not from the client-rendered pages.
+  `llms-txt-wrapper.js` builds the operation index (`api/spec-index.js`: dereferenced specs, page
+  URLs) in its own `postBuild` before awaiting the inner plugin's `postBuild` (Docusaurus runs
+  postBuilds concurrently). `rehype-api-markdown.js` then replaces an endpoint page's content with
+  Markdown from `api/render-operation.js` and `api/render-schema.js`. Auth lines are hand-written
+  there (from `APIs-and-SDKs/overview.mdx`), never derived from `securitySchemes`. The raw specs
+  are also published at `/openapi/*.yaml` (`publish-openapi-specs.js`) and linked from `/llms.txt`.
+- Readable API titles (`api/api-titles.js`) are applied at parse time by `markdown.parseFrontMatter`
+  plus a `createApiPageMD` wrapper in `docusaurus.config.js`. Sidebar labels keep the spec
+  summaries, and the generated `.api.mdx` files still contain the original `title:`.
+- `pointer.js` adds the "For the complete documentation index, see llms.txt" line to every `.md`;
+  `remark-tight-lists.js` keeps list items tight in the converted Markdown.
+- llms.txt structure: a "Start here" block, Web Console endpoints split out to
+  `/docs/APIs-and-SDKs/Web-Console-API/llms.txt`, descriptions rewritten by `postprocess-llms.js`;
+  `/llms-full.txt` excludes Web Console endpoint pages. Every `.md` and `/llms.txt` must stay under
+  50,000 characters (enforced by `plugins/build-checks.test.js`).
+- Pointer line and copy menu on rendered pages: `src/theme/DocItem/Content/index.js` is an ejected
+  copy of the upstream component, so re-diff it against `@docusaurus/theme-classic` when upgrading
+  Docusaurus. It uses `src/components/AgentPointer`, `src/components/PageAiActions` (copy-page
+  menu) and `src/utils/markdownUrl.js`.
+- The edge function also sets a canonical `Link` header on `.md` responses, and `netlify.toml` sets
+  `X-Robots-Tag: noindex` on `/llms-full.txt`.
+- Known limits: the inner plugin's `docusaurus llms-txt` CLI command is unsupported (the API index
+  is not loaded there; use `yarn build`). `yarn clean:api` also deletes the tracked
+  `_category_.json` files in both API dirs; restore them with `git checkout` and never commit the
+  deletion.
+
+## SEO
+
+- `trailingSlash: true`. Write internal links as absolute `/docs/.../` paths; page-relative links
+  (`./foo`) break or silently change target under trailing slashes.
+- `static/robots.txt` allows all crawlers (AI training crawlers included) and points to the sitemap.
+  The sitemap ignores `/search` and `/blog`.
+- Last-updated dates come from git history, so they need a full clone: a shallow checkout disables
+  them with a warning (CI uses `fetch-depth: 0`). The custom `experimental_vcs` in
+  `docusaurus.config.js` gives generated API pages no date.
+
+## Tests
+
+- `yarn test` runs `node --test` over `plugins/**/*.test.js`, including `plugins/build-checks.test.js`,
+  which inspects `build/` and is skipped when it is absent, so run `yarn build` first.
+- Edge function: `yarn build && deno test --no-check --allow-read netlify/edge-functions-tests/`.
 
 ## Social previews
 
