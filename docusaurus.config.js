@@ -9,6 +9,7 @@ const { execFileSync } = require("child_process");
 const { getVcsPreset } = require("@docusaurus/utils");
 const { SPECS } = require("./plugins/llms-markdown/api/spec-index");
 const { siteUrl } = require("./plugins/site-url");
+const { OK_FALSE_NOTE } = require("./plugins/llms-markdown/postprocess-llms");
 
 const SITE_URL = siteUrl();
 
@@ -190,7 +191,7 @@ const config = {
             "> REST API for managing experiments, feature flags, metrics, goals, teams and settings in ABsmartly. " +
             "Authenticate with `Authorization: Api-Key <key>` (API key from Settings → API Keys) or a federated OIDC access token. " +
             `Full request/response schemas: ${SITE_URL}/openapi/web-console-api.yaml\n\n` +
-            "Some endpoints return HTTP 200 with `ok: false` on failure; always check `ok`.\n\n" +
+            `${OK_FALSE_NOTE}\n\n` +
             `Each resource below links to a list of its endpoints; every endpoint page is Markdown. ` +
             "Sub-resources such as experiment custom sections and action dialog fields have their own lists. " +
             `The main documentation index is at ${SITE_URL}/llms.txt.\n`,

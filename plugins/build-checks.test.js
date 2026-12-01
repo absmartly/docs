@@ -3,6 +3,7 @@ const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("fs");
 const path = require("path");
+const { OK_FALSE_NOTE } = require("./llms-markdown/postprocess-llms");
 
 const buildDir = path.resolve(__dirname, "../build");
 const read = (rel) => fs.readFileSync(path.join(buildDir, rel), "utf8");
@@ -84,7 +85,7 @@ buildTest("every API endpoint .md has the spec-derived reference and no admoniti
 buildTest("the Web Console API index links each resource file once", () => {
   const index = read(API_INDEX);
   assert.match(index, /^# ABsmartly Web Console API\n/);
-  assert.ok(index.includes("Some endpoints return HTTP 200 with `ok: false` on failure; always check `ok`."));
+  assert.ok(index.includes(OK_FALSE_NOTE));
   const linked = linkLines(index.split("\n## Resources\n")[1]).map((l) => l.match(/\]\(([^)]*)\)/)[1]);
   assert.deepStrictEqual(linked, [...new Set(linked)]);
   assert.deepStrictEqual(linked.sort(), resourceFiles().map((rel) => `${PRODUCTION_URL}/${rel}`).sort());

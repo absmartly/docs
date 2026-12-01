@@ -217,7 +217,7 @@ const NOT_OK = "This endpoint can return HTTP 200 with `ok: false` on failure; a
 
 test("endpoints whose 200 can carry ok: false say so", () => {
   const md = renderOperationMarkdown(fixture("webConsole", okResponses(undefined)), { pageUrl: "https://x/y", siteUrl: SITE });
-  assert.ok(md.includes("This endpoint can return HTTP 200 with `ok: false` on failure; always check `ok`."), md);
+  assert.ok(md.includes(NOT_OK), md);
   const plain = renderOperationMarkdown(
     fixture("webConsole", {
       responses: {

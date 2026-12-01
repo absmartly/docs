@@ -8,6 +8,7 @@ const RESOURCE_DIR = "docs/APIs-and-SDKs/Web-Console-API/llms/";
 const ACRONYMS = new Set(["api", "cors"]);
 const ACTION_ORDER = ["list", "get", "create", "update", "delete", "archive"];
 const MAX_RESOURCE_LINE = 300;
+const OK_FALSE_NOTE = "Some endpoints return HTTP 200 with `ok: false` on failure; always check `ok`.";
 const MAX_DESCRIPTION = 200;
 const SECTION_SEPARATOR = "\n\n---\n\n";
 const FULL_CONTENT_HEADING = "# Full Documentation Content\n\n";
@@ -288,6 +289,7 @@ async function postProcessLlms(outDir, options, index, siteUrl) {
 }
 
 module.exports = {
+  OK_FALSE_NOTE,
   apiDescriptionFor,
   rewriteLlmsTxt,
   resourceOf,
