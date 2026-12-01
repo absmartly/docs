@@ -9,7 +9,10 @@ import styles from "./styles.module.css";
 // the `page-ai-actions` class is the hook rehype-docusaurus-cleanup uses to drop
 // it from the Markdown conversion. window/navigator are only used in handlers.
 export default function PageAiActions() {
-  const { metadata } = useDoc();
+  const { metadata, frontMatter } = useDoc();
+  // API endpoint pages span the content column and the API explorer, so a right
+  // float would land beyond the explorer: keep the menu above the title instead.
+  const inline = Boolean(frontMatter.api);
   const mdUrl = markdownUrlFor(metadata.permalink);
   const prompt = encodeURIComponent(`Read ${mdUrl} and help me with questions about it.`);
   const [open, setOpen] = useState(false);
@@ -43,7 +46,7 @@ export default function PageAiActions() {
   const copy = useCallback(async () => {
     let next = "copied";
     try {
-      const res = await fetch(mdUrl);
+      const res = await fetch(`${metadata.permalink.replace(/\/+$/, "")}.md`); // same-origin copy
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       await navigator.clipboard.writeText(await res.text());
     } catch (e) {
@@ -57,7 +60,7 @@ export default function PageAiActions() {
         setOpen(false);
       }, 2000);
     }
-  }, [mdUrl]);
+  }, [mdUrl, metadata.permalink]);
 
   const onMenuKeyDown = (e) => {
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
@@ -74,14 +77,17 @@ export default function PageAiActions() {
   return (
     <div
       ref={rootRef}
-      className={clsx("page-ai-actions", "dropdown", styles.root, open && "dropdown--show")}
+      className={clsx("page-ai-actions", "dropdown", styles.root, inline && styles.inline, open ? "dropdown--show" : styles.closed)}
     >
       <button
         type="button"
-        className={clsx("button button--secondary button--sm", styles.trigger)}
+        className={clsx(styles.trigger)}
         aria-haspopup="menu"
         aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => {
+          setStatus("idle");
+          setOpen((o) => !o);
+        }}
       >
         Copy page
         <svg className={styles.caret} width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">

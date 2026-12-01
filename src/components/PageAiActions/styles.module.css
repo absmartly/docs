@@ -8,6 +8,37 @@
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
+  padding: 0.25rem 0.7rem;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: var(--ifm-font-weight-semibold);
+  color: var(--ifm-font-color-base);
+  background: transparent;
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: var(--ifm-button-border-radius);
+  cursor: pointer;
+}
+
+.trigger:hover,
+.trigger[aria-expanded="true"] {
+  background: var(--ifm-color-emphasis-200);
+}
+
+/* Click-only: Infima also opens .dropdown on hover. */
+.root.closed:hover > .menu {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.inline {
+  float: none;
+  margin: 0 0 1rem;
+}
+
+.inline .menu {
+  left: 0;
+  right: auto;
 }
 
 .caret {
