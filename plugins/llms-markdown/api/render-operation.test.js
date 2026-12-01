@@ -28,9 +28,11 @@ const noEmptySections = (md) => {
   while ((m = re.exec(md))) assert.ok(m[2].length > m[1].length, `empty section: ${m[0]}`);
 };
 
+const SITE = "https://docs.absmartly.com";
+
 test("pointerLine wording", () => {
   assert.strictEqual(
-    pointerLine("https://docs.absmartly.com/docs/x"),
+    pointerLine(`${SITE}/docs/x`, SITE),
     "> For AI agents: this page is available as Markdown at https://docs.absmartly.com/docs/x.md. The full documentation index is at https://docs.absmartly.com/llms.txt.",
   );
 });
@@ -38,7 +40,7 @@ test("pointerLine wording", () => {
 test("archive goal page", async () => {
   const e = (await load()).get("PUT /goals/{goalId}/archive");
   const md = render(e);
-  assert.ok(md.startsWith(pointerLine(e.pageUrl)));
+  assert.ok(md.startsWith(pointerLine(e.pageUrl, SITE)));
   assert.ok(md.includes("# Archive goal"));
   assert.ok(md.includes("`PUT /goals/{goalId}/archive`"));
   assert.match(md, /## Path parameters[\s\S]*\| `goalId` \|/);
@@ -50,6 +52,20 @@ test("archive goal page", async () => {
   assert.ok(md.includes("operationId `ArchiveGoal`"));
   assert.ok(md.includes("Base URL: "));
   noEmptySections(md);
+});
+
+test("links use the given site URL", async () => {
+  const site = "https://preview.example";
+  const e = {
+    ...(await load()).get("PUT /goals/{goalId}/archive"),
+    pageUrl: `${site}/docs/x`,
+    publishedUrl: `${site}/openapi/web-console-api.yaml`,
+  };
+  const md = renderOperationMarkdown(e, { pageUrl: e.pageUrl, siteUrl: site });
+  assert.ok(md.startsWith(pointerLine(e.pageUrl, site)));
+  assert.ok(md.includes(`(${site}/docs/APIs-and-SDKs/overview.md#platform-api)`));
+  assert.ok(md.includes(`(${site}/docs/APIs-and-SDKs/Federated-Authentication/federated-oidc-tokens.md)`));
+  assert.ok(!md.includes("docs.absmartly.com"), md.slice(0, 600));
 });
 
 test("create experiment page", async () => {

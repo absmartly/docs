@@ -4,12 +4,14 @@
 import React from "react";
 import Head from "@docusaurus/Head";
 import Metadata from "@theme-original/DocItem/Metadata";
+import useDocusaurusContext from "@docusaurus/useDocusaurusContext";
 import { useDoc } from "@docusaurus/plugin-content-docs/client";
 import { markdownUrlFor } from "../../../utils/markdownUrl";
 
 export default function MetadataWrapper(props) {
   const { metadata } = useDoc();
-  const mdHref = markdownUrlFor(metadata.permalink);
+  const { siteConfig } = useDocusaurusContext();
+  const mdHref = markdownUrlFor(metadata.permalink, siteConfig.url);
   return (
     <>
       <Metadata {...props} />

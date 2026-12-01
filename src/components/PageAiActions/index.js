@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import clsx from "clsx";
+import useDocusaurusContext from "@docusaurus/useDocusaurusContext";
 import { useDoc } from "@docusaurus/plugin-content-docs/client";
 import { markdownUrlFor } from "../../utils/markdownUrl";
 import { copyMarkdown } from "../../utils/copyMarkdown";
@@ -11,10 +12,11 @@ import styles from "./styles.module.css";
 // it from the Markdown conversion. window/navigator are only used in handlers.
 export default function PageAiActions() {
   const { metadata, frontMatter } = useDoc();
+  const { siteConfig } = useDocusaurusContext();
   // API endpoint pages span the content column and the API explorer, so a right
   // float would land beyond the explorer: keep the menu above the title instead.
   const inline = Boolean(frontMatter.api);
-  const mdUrl = markdownUrlFor(metadata.permalink);
+  const mdUrl = markdownUrlFor(metadata.permalink, siteConfig.url);
   const prompt = encodeURIComponent(`Read ${mdUrl} and help me with questions about it.`);
   const [open, setOpen] = useState(false);
   const [status, setStatus] = useState("idle"); // idle | copied | failed

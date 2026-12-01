@@ -91,3 +91,13 @@ test("attachPageUrls sets page URLs from generated pages", async (t) => {
   );
   for (const e of index.values()) assert.ok(e.pageUrl, e.operationId);
 });
+
+test("buildOperationIndex and attachPageUrls use the given site URL", async (t) => {
+  if (!generatedPagesPresent()) return t.skip("generated API pages absent: run yarn gen:api");
+  const site = "https://preview.example";
+  const index = si.buildOperationIndex(await si.loadDereferencedSpecs(siteDir), site);
+  si.attachPageUrls(index, siteDir, site);
+  const entry = index.get("PUT /goals/{goalId}/archive");
+  assert.strictEqual(entry.publishedUrl, `${site}/openapi/web-console-api.yaml`);
+  assert.strictEqual(entry.pageUrl, `${site}/docs/APIs-and-SDKs/Web-Console-API/archive-goal`);
+});

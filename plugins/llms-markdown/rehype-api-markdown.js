@@ -5,6 +5,7 @@
 
 const { getLoadedIndex, normaliseEndpointPath, recordReplacedEndpoint } = require("./api/spec-index");
 const { renderOperationMarkdown } = require("./api/render-operation");
+const { siteUrl: defaultSiteUrl } = require("../site-url");
 
 const isEl = (node) => node && node.type === "element";
 const hasClass = (node, name) => {
@@ -51,14 +52,16 @@ function endpointOf(tree) {
   };
 }
 
-module.exports = function rehypeApiMarkdown() {
+// Options: `siteUrl` (the config's `url`; defaults to plugins/site-url.js).
+module.exports = function rehypeApiMarkdown(options = {}) {
+  const siteUrl = options.siteUrl || defaultSiteUrl();
   return (tree) => {
     const endpoint = endpointOf(tree);
     if (!endpoint) return;
     const key = `${endpoint.method} ${endpoint.path}`;
     const entry = getLoadedIndex().get(key);
     if (!entry) throw new Error(`No OpenAPI operation for ${endpoint.method} ${endpoint.path}`);
-    const hast = markdownToHast(renderOperationMarkdown(entry, { pageUrl: entry.pageUrl }));
+    const hast = markdownToHast(renderOperationMarkdown(entry, { pageUrl: entry.pageUrl, siteUrl }));
     tree.children = hast.type === "root" ? hast.children : [hast];
     recordReplacedEndpoint(key);
   };

@@ -1,18 +1,19 @@
 const { renderSchemaFields } = require("./render-schema");
 const { pointerLine } = require("../pointer");
+const { siteUrl: defaultSiteUrl } = require("../../site-url");
 const { sampleRequestFromSchema } = require("docusaurus-plugin-openapi-docs/lib/openapi/createRequestExample");
 const { sampleResponseFromSchema } = require("docusaurus-plugin-openapi-docs/lib/openapi/createResponseExample");
 
 const MAX_CHARS = 50000;
 const BASE_URL_LINE =
   "Base URL: your ABsmartly instance's API endpoint, e.g. `https://<your-subdomain>.absmartly.io/v1`";
-const AUTH_LINES = {
+const authLines = (siteUrl) => ({
   webConsole:
     "**Authentication:** send `Authorization: Api-Key <key>`, with an API key from **Settings → API Keys**, " +
-    "or a federated OIDC access token. See [Platform API authentication](https://docs.absmartly.com/docs/APIs-and-SDKs/overview.md#platform-api) " +
-    "and [Federated Authentication](https://docs.absmartly.com/docs/APIs-and-SDKs/Federated-Authentication/federated-oidc-tokens.md).",
+    `or a federated OIDC access token. See [Platform API authentication](${siteUrl}/docs/APIs-and-SDKs/overview.md#platform-api) ` +
+    `and [Federated Authentication](${siteUrl}/docs/APIs-and-SDKs/Federated-Authentication/federated-oidc-tokens.md).`,
   collector: "**Authentication:** send `X-API-Key: <SDK API key>`.",
-};
+});
 const NO_AUTH_LINE = "**Authentication:** none required.";
 
 function isObj(v) {
@@ -110,17 +111,17 @@ function fieldList(schema, maxDepth) {
   return stripAdmonitions(renderSchemaFields(schema, { maxDepth }));
 }
 
-function build(entry, pageUrl, { maxDepth, responseExample }) {
+function build(entry, pageUrl, { maxDepth, responseExample, siteUrl }) {
   const op = entry.op || {};
   const params = mergeParams(entry.pathParameters, op.parameters);
   const sections = [];
   const push = (s) => s && sections.push(s);
 
-  push(pointerLine(pageUrl));
+  push(pointerLine(pageUrl, siteUrl));
   push(`# ${entry.title || entry.summary || entry.operationId}`);
   push(`\`${entry.method} ${entry.path}\``);
   push(BASE_URL_LINE);
-  push(Array.isArray(op.security) && op.security.length === 0 ? NO_AUTH_LINE : AUTH_LINES[entry.specKey]);
+  push(Array.isArray(op.security) && op.security.length === 0 ? NO_AUTH_LINE : authLines(siteUrl)[entry.specKey]);
   push(stripAdmonitions(op.description || entry.description));
   push(paramTable(params, "path", "Path parameters"));
   push(paramTable(params, "query", "Query parameters"));
@@ -171,7 +172,7 @@ function build(entry, pageUrl, { maxDepth, responseExample }) {
 }
 
 // Size guard: drop the response example first, then reduce schema depth.
-function renderOperationMarkdown(entry, { pageUrl }) {
+function renderOperationMarkdown(entry, { pageUrl, siteUrl = defaultSiteUrl() }) {
   const attempts = [
     { maxDepth: 6, responseExample: true },
     { maxDepth: 6, responseExample: false },
@@ -179,7 +180,7 @@ function renderOperationMarkdown(entry, { pageUrl }) {
   for (let d = 5; d >= 1; d--) attempts.push({ maxDepth: d, responseExample: false });
   let out;
   for (const a of attempts) {
-    out = build(entry, pageUrl, a);
+    out = build(entry, pageUrl, { ...a, siteUrl });
     if (out.length <= MAX_CHARS) return out;
   }
   console.warn(`${entry.method} ${entry.path}: ${out.length} chars, still over ${MAX_CHARS} after the size guard`);

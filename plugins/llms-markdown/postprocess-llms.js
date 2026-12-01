@@ -10,8 +10,8 @@ const fs = require("fs");
 const path = require("path");
 const { getLoadedIndex } = require("./api/spec-index");
 
-const SITE_URL = "https://docs.absmartly.com";
-const WEB_CONSOLE_API_URL = `${SITE_URL}/docs/APIs-and-SDKs/Web-Console-API/`;
+const { siteUrl: defaultSiteUrl } = require("../site-url");
+const WEB_CONSOLE_API_DIR = "/docs/APIs-and-SDKs/Web-Console-API/";
 const API_INDEX_PATH = "docs/APIs-and-SDKs/Web-Console-API/llms.txt";
 const MAX_DESCRIPTION = 200;
 const SECTION_SEPARATOR = "\n\n---\n\n";
@@ -220,7 +220,11 @@ function describeEntry({ title, url, description }, { readMd, apiDescription }) 
   return { description: extractDescription(markdown) ?? title, isOperation: false };
 }
 
-function rewriteLlmsTxt(llmsTxt, { readMd, apiDescription, apiIndexUrl, startHere, apiIndexHeader }) {
+function rewriteLlmsTxt(
+  llmsTxt,
+  { readMd, apiDescription, apiIndexUrl, startHere, apiIndexHeader, siteUrl = defaultSiteUrl() },
+) {
+  const webConsoleApiUrl = `${siteUrl}${WEB_CONSOLE_API_DIR}`;
   const main = [];
   const apiGuides = [];
   const apiEndpoints = [];
@@ -237,7 +241,7 @@ function rewriteLlmsTxt(llmsTxt, { readMd, apiDescription, apiIndexUrl, startHer
     const entry = { title: m[1], url: m[2], description: m[3] || "" };
     const { description, isOperation } = describeEntry(entry, { readMd, apiDescription });
     const rendered = renderLinks([{ ...entry, description }]);
-    if (entry.url.startsWith(WEB_CONSOLE_API_URL)) {
+    if (entry.url.startsWith(webConsoleApiUrl)) {
       (isOperation ? apiEndpoints : apiGuides).push(rendered);
       if (apiLinkAt < 0) {
         apiLinkAt = main.length;
@@ -332,12 +336,12 @@ function rewriteLlmsFull(full, { pages, isApiPage, note, header }) {
 
 // --- build -------------------------------------------------------------------
 
-function markdownReader(outDir) {
+function markdownReader(outDir, siteUrl = defaultSiteUrl()) {
   return (url) => {
-    if (!url.startsWith(`${SITE_URL}/`) || !url.endsWith(".md")) return null;
+    if (!url.startsWith(`${siteUrl}/`) || !url.endsWith(".md")) return null;
     let relative;
     try {
-      relative = decodeURI(url.slice(SITE_URL.length + 1));
+      relative = decodeURI(url.slice(siteUrl.length + 1));
     } catch (err) {
       if (err instanceof URIError) return null;
       throw err;
@@ -364,19 +368,20 @@ function pagesOf(llmsTxt, readMd) {
   return pages;
 }
 
-async function postProcessLlms(outDir, options) {
+async function postProcessLlms(outDir, options, siteUrl = defaultSiteUrl()) {
   if (!options) throw new Error("llms-txt wrapper: missing postProcess options");
   const { startHere, apiIndexHeader, fullNote } = options;
   const llmsTxtPath = path.join(outDir, "llms.txt");
   const fullPath = path.join(outDir, "llms-full.txt");
 
-  const readMd = markdownReader(outDir);
+  const readMd = markdownReader(outDir, siteUrl);
   const operations = operationsByMarkdownUrl();
   const llmsTxt = fs.readFileSync(llmsTxtPath, "utf8");
   const { main, apiIndex } = rewriteLlmsTxt(llmsTxt, {
     readMd,
     apiDescription: (url) => (operations.has(url) ? apiDescriptionFor(operations.get(url)) : null),
-    apiIndexUrl: `${SITE_URL}/${API_INDEX_PATH}`,
+    apiIndexUrl: `${siteUrl}/${API_INDEX_PATH}`,
+    siteUrl,
     startHere,
     apiIndexHeader,
   });

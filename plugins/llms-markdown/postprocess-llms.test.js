@@ -413,3 +413,14 @@ test("markdownReader returns null for a malformed percent-encoded URL", () => {
   assert.strictEqual(read(`${SITE}/docs/bad%E0%A4%A.md`), null);
   assert.strictEqual(read(`${SITE}/openapi/web-console-api.yaml`), null);
 });
+
+test("markdownReader reads URLs under the given site URL", () => {
+  const fs = require("fs");
+  const path = require("path");
+  const tmp = fs.mkdtempSync(path.join(require("os").tmpdir(), "mdreader-"));
+  fs.writeFileSync(path.join(tmp, "page.md"), "# Page");
+  const read = markdownReader(tmp, "https://preview.example");
+  assert.strictEqual(read("https://preview.example/page.md"), "# Page");
+  assert.strictEqual(read(`${SITE}/page.md`), null);
+  fs.rmSync(tmp, { recursive: true });
+});

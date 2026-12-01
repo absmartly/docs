@@ -128,5 +128,6 @@ yarn gen:api
 
 ## Notes
 
+- The site URL comes from `plugins/site-url.js` (client code: `siteConfig.url`): Netlify deploy previews and branch deploys use their own `DEPLOY_PRIME_URL`, so their llms.txt, `.md` pages, pointer lines, copy menu and canonical headers link to the preview; every other build uses `https://docs.absmartly.com`. Don't hard-code the production URL elsewhere (a test checks `plugins/` and `src/`); `static/robots.txt` is the exception.
 - The Web Console API spec uses placeholder metadata (`sandbox.example.com/v1`, `api@example.com`) from the api-mocks package; this is intentional.
 - `yarn build` may emit a pre-existing broken-anchor warning on `SDK-Documentation/getting-started` (`#using-a-custom-event-logger`) — unrelated to the API docs work.

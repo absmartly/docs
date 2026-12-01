@@ -2,8 +2,20 @@
 // prefers text/markdown (browsers never send it), and handles `.md` URLs.
 // Every Markdown response carries a canonical Link header to its HTML page.
 
-// Canonical host, also on deploy previews: the Markdown copy is never canonical.
-const SITE_URL = "https://docs.absmartly.com";
+const PRODUCTION_URL = "https://docs.absmartly.com";
+const PREVIEW_CONTEXTS = ["deploy-preview", "branch-deploy"];
+
+// Origin for canonical links: the deploy's own origin on deploy previews and
+// branch deploys (matching the build's siteConfig.url, see plugins/site-url.js),
+// production otherwise. The Netlify global is absent outside Netlify (tests).
+export function siteOrigin() {
+  if (typeof Netlify === "undefined") return PRODUCTION_URL;
+  const prime = Netlify.env.get("DEPLOY_PRIME_URL");
+  if (PREVIEW_CONTEXTS.includes(Netlify.env.get("CONTEXT")) && prime) {
+    return prime.replace(/\/+$/, "");
+  }
+  return PRODUCTION_URL;
+}
 
 export function parseAccept(header) {
   return (header || "")
@@ -68,7 +80,7 @@ export function htmlPathForMarkdown(mdPath) {
 
 // Points search engines at the HTML page instead of its Markdown copy.
 function setCanonicalLink(headers, mdPath) {
-  headers.set("Link", `<${SITE_URL}${htmlPathForMarkdown(mdPath)}>; rel="canonical"`);
+  headers.set("Link", `<${siteOrigin()}${htmlPathForMarkdown(mdPath)}>; rel="canonical"`);
 }
 
 function withHeaders(response, edit) {

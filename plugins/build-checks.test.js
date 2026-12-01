@@ -115,7 +115,7 @@ buildTest("page Markdown starts with the agent pointer line (before the H1) and 
   const lines = md.split("\n");
   assert.match(lines[2], /^# /);
   // Markdown conversion renders bare URLs as autolinks.
-  const autolinked = pointerLine(`${SITE}/docs/glossary`).replace(/https:[^ ]*?(\.md|\.txt)/g, "<$&>");
+  const autolinked = pointerLine(`${SITE}/docs/glossary`, SITE).replace(/https:[^ ]*?(\.md|\.txt)/g, "<$&>");
   assert.strictEqual(lines[0], autolinked);
   assert.strictEqual(md.split("For AI agents:").length - 1, 1);
   const html = read("docs/glossary/index.html");

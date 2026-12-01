@@ -5,7 +5,8 @@ const fs = require("fs");
 const path = require("path");
 const yaml = require("js-yaml");
 
-const SITE_URL = "https://docs.absmartly.com";
+const { siteUrl: defaultSiteUrl } = require("../../site-url");
+
 // Every OpenAPI path-item method; docusaurus-plugin-openapi-docs generates a page for each.
 const METHODS = ["get", "put", "post", "delete", "patch", "head", "options", "trace"];
 
@@ -13,13 +14,13 @@ const SPECS = [
   {
     key: "collector",
     source: "api-spec.yaml",
-    publishedUrl: `${SITE_URL}/openapi/collector-api.yaml`,
+    publishedPath: "/openapi/collector-api.yaml",
     docsDir: "/docs/APIs-and-SDKs/SDK-API",
   },
   {
     key: "webConsole",
     source: "node_modules/@absmartly/api-mocks/openapi/openapi.bundle.yaml",
-    publishedUrl: `${SITE_URL}/openapi/web-console-api.yaml`,
+    publishedPath: "/openapi/web-console-api.yaml",
     docsDir: "/docs/APIs-and-SDKs/Web-Console-API",
   },
 ];
@@ -69,7 +70,7 @@ async function loadDereferencedSpecs(siteDir) {
   return specs;
 }
 
-function buildOperationIndex(derefSpecs) {
+function buildOperationIndex(derefSpecs, siteUrl = defaultSiteUrl()) {
   const index = new Map();
   for (const o of listOperations(derefSpecs)) {
     const key = `${o.method} ${o.path}`;
@@ -77,7 +78,7 @@ function buildOperationIndex(derefSpecs) {
     const spec = SPECS.find((s) => s.key === o.specKey);
     index.set(key, {
       ...o,
-      publishedUrl: spec.publishedUrl,
+      publishedUrl: `${siteUrl}${spec.publishedPath}`,
       pageUrl: undefined,
       title: undefined,
     });
@@ -120,7 +121,7 @@ function normaliseEndpointPath(displayPath) {
   return displayPath.replace(/:([A-Za-z_][A-Za-z0-9_]*)/g, "{$1}");
 }
 
-function attachPageUrls(index, siteDir) {
+function attachPageUrls(index, siteDir, siteUrl = defaultSiteUrl()) {
   for (const spec of SPECS) {
     const dir = path.join(siteDir, spec.docsDir);
     for (const file of fs.readdirSync(dir)) {
@@ -132,7 +133,7 @@ function attachPageUrls(index, siteDir) {
       if (!id || !method || !p) continue;
       const entry = index.get(`${method.toUpperCase()} ${p}`);
       if (entry && entry.specKey === spec.key) {
-        entry.pageUrl = `${SITE_URL}${spec.docsDir}/${id}`;
+        entry.pageUrl = `${siteUrl}${spec.docsDir}/${id}`;
       }
     }
   }

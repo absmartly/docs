@@ -35,9 +35,9 @@ function loadInnerModule() {
   return innerModule;
 }
 
-async function buildApiIndex(siteDir) {
-  const index = buildOperationIndex(await loadDereferencedSpecs(siteDir));
-  attachPageUrls(index, siteDir);
+async function buildApiIndex(siteDir, siteUrl) {
+  const index = buildOperationIndex(await loadDereferencedSpecs(siteDir), siteUrl);
+  attachPageUrls(index, siteDir, siteUrl);
   const titles = buildTitleMap(listOperations(loadRawSpecsSync(siteDir)));
   for (const [key, entry] of index) {
     const title = titles.get(key);
@@ -54,13 +54,15 @@ function createLlmsTxtWrapper({ loadInner, buildIndex, verifyApiPages, postProce
     const { postProcess: postProcessOptions, ...innerOptions } = options;
     const innerFactory = await loadInner();
     const inner = await innerFactory(context, innerOptions);
+    // Undefined (no siteConfig) falls back to plugins/site-url.js downstream.
+    const siteUrl = context.siteConfig?.url;
     return {
       ...inner,
       async postBuild(props) {
-        await buildIndex(props.siteDir || context.siteDir);
+        await buildIndex(props.siteDir || context.siteDir, siteUrl);
         await inner.postBuild(props);
         verifyApiPages();
-        await postProcess(props.outDir, postProcessOptions);
+        await postProcess(props.outDir, postProcessOptions, siteUrl);
       },
     };
   };
@@ -80,7 +82,7 @@ const defaultDeps = {
     const inner = loadInnerModule();
     return inner.default ?? inner;
   },
-  buildIndex: async (siteDir) => setLoadedIndex(await buildApiIndex(siteDir)),
+  buildIndex: async (siteDir, siteUrl) => setLoadedIndex(await buildApiIndex(siteDir, siteUrl)),
   verifyApiPages: assertAllEndpointsReplaced,
   postProcess: postProcessLlms,
 };

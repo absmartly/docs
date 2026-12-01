@@ -18,7 +18,18 @@ test("encodeUrlPath does not double-encode and keeps URL syntax", () => {
 });
 
 test("the pointer uses the encoded Markdown URL", () => {
-  const p = pointerParts("https://docs.absmartly.com/docs/SSO/Okta SAML Setup");
+  const site = "https://docs.absmartly.com";
+  const p = pointerParts(`${site}/docs/SSO/Okta SAML Setup`, site);
   assert.strictEqual(p.markdownUrl, "https://docs.absmartly.com/docs/SSO/Okta%20SAML%20Setup.md");
-  assert.ok(!pointerLine("https://docs.absmartly.com/docs/SSO/Okta SAML Setup").includes("Okta SAML"));
+  assert.ok(!pointerLine(`${site}/docs/SSO/Okta SAML Setup`, site).includes("Okta SAML"));
+});
+
+test("the pointer's index URL uses the given site URL", () => {
+  const site = "https://preview.example";
+  assert.strictEqual(pointerParts(`${site}/docs/x`, site).llmsUrl, "https://preview.example/llms.txt");
+  assert.strictEqual(
+    pointerLine(`${site}/docs/x`, site),
+    "> For AI agents: this page is available as Markdown at https://preview.example/docs/x.md. " +
+      "The full documentation index is at https://preview.example/llms.txt.",
+  );
 });

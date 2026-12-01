@@ -6,6 +6,7 @@ import handler, {
   htmlPathForMarkdown,
   markdownPathFor,
   prefersMarkdown,
+  siteOrigin,
 } from "../edge-functions/markdown-negotiation.js";
 
 const BUILD = new URL("../../build", import.meta.url).pathname;
@@ -45,6 +46,25 @@ const loc = (r) => new URL(r.headers.get("location"), "https://x").pathname;
 const eq = (a, b) => {
   if (a !== b) throw new Error(`expected ${JSON.stringify(b)}, got ${JSON.stringify(a)}`);
 };
+
+Deno.test("siteOrigin: production without the Netlify global or outside previews", () => {
+  eq(typeof globalThis.Netlify, "undefined");
+  eq(siteOrigin(), "https://docs.absmartly.com");
+  const env = (vars) => ({ env: { get: (k) => vars[k] } });
+  const prime = "https://deploy-preview-9--x.netlify.app/";
+  try {
+    globalThis.Netlify = env({ CONTEXT: "deploy-preview", DEPLOY_PRIME_URL: prime });
+    eq(siteOrigin(), "https://deploy-preview-9--x.netlify.app");
+    globalThis.Netlify = env({ CONTEXT: "branch-deploy", DEPLOY_PRIME_URL: prime });
+    eq(siteOrigin(), "https://deploy-preview-9--x.netlify.app");
+    globalThis.Netlify = env({ CONTEXT: "production", DEPLOY_PRIME_URL: prime });
+    eq(siteOrigin(), "https://docs.absmartly.com");
+    globalThis.Netlify = env({ CONTEXT: "deploy-preview" });
+    eq(siteOrigin(), "https://docs.absmartly.com");
+  } finally {
+    delete globalThis.Netlify;
+  }
+});
 
 Deno.test("Accept parsing", () => {
   eq(prefersMarkdown("text/html,application/xhtml+xml,*/*;q=0.8"), false);

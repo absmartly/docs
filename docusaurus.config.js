@@ -10,6 +10,11 @@ const { getVcsPreset } = require("@docusaurus/utils");
 const { createApiPageMD } = require("docusaurus-plugin-openapi-docs/lib/markdown");
 const { loadRawSpecsSync, listOperations, SPECS } = require("./plugins/llms-markdown/api/spec-index");
 const { buildTitleMap, readableApiTitle, titleForMdx } = require("./plugins/llms-markdown/api/api-titles");
+const { siteUrl } = require("./plugins/site-url");
+
+// Production URL, or the deploy's own origin on Netlify deploy previews and
+// branch deploys, so agent-facing links on a preview stay on the preview.
+const SITE_URL = siteUrl();
 
 // Readable API page titles (spec summaries like "Goal [UPDATE]" stay in the sidebar).
 const apiOperations = listOperations(loadRawSpecsSync(__dirname));
@@ -66,7 +71,7 @@ const config = {
   title: "The ABsmartly Docs",
   tagline:
     "Booking.com experimentation culture without the big investment.",
-  url: "https://docs.absmartly.com",
+  url: SITE_URL,
   baseUrl: "/",
   // Matches Netlify, which redirects /docs/foo to /docs/foo/, so canonical
   // tags and sitemap URLs point at the served page rather than a redirect.
@@ -166,7 +171,7 @@ const config = {
         siteDescription:
           "ABsmartly product documentation: experimentation platform, SDKs and APIs.\n\n" +
           "Every page is available as Markdown: append `.md` to the page URL " +
-          "(e.g. https://docs.absmartly.com/docs/glossary.md), or request the normal URL " +
+          `(e.g. ${SITE_URL}/docs/glossary.md), or request the normal URL ` +
           "with `Accept: text/markdown`. /llms-full.txt has the guides and the Collector API " +
           "pages in one file; the Web Console API endpoints have their own index at " +
           "/docs/APIs-and-SDKs/Web-Console-API/llms.txt.",
@@ -177,47 +182,47 @@ const config = {
           startHere: [
             {
               title: "SDK getting started",
-              url: "https://docs.absmartly.com/docs/APIs-and-SDKs/SDK-Documentation/getting-started.md",
+              url: `${SITE_URL}/docs/APIs-and-SDKs/SDK-Documentation/getting-started.md`,
               description: "Install an ABsmartly SDK, create a context and run your first experiment.",
             },
             {
               title: "SDK guide",
-              url: "https://docs.absmartly.com/docs/APIs-and-SDKs/SDK-Documentation.md",
+              url: `${SITE_URL}/docs/APIs-and-SDKs/SDK-Documentation.md`,
               description: "How the SDKs assign variants, track exposures and goals, and handle feature flags.",
             },
             {
               title: "Web Console API endpoint index",
-              url: "https://docs.absmartly.com/docs/APIs-and-SDKs/Web-Console-API/llms.txt",
+              url: `${SITE_URL}/docs/APIs-and-SDKs/Web-Console-API/llms.txt`,
               description: "Every REST endpoint for managing experiments, metrics, goals, teams and settings.",
             },
             {
               title: "Web Console API OpenAPI spec",
-              url: "https://docs.absmartly.com/openapi/web-console-api.yaml",
+              url: `${SITE_URL}/openapi/web-console-api.yaml`,
               description: "Full request/response schemas for the Web Console API.",
             },
             {
               title: "Collector API",
-              url: "https://docs.absmartly.com/docs/APIs-and-SDKs/SDK-API/absmartly-collector-api.md",
+              url: `${SITE_URL}/docs/APIs-and-SDKs/SDK-API/absmartly-collector-api.md`,
               description: "The API the SDKs use to fetch assignments and publish events, for languages without an SDK.",
             },
             {
               title: "Collector API OpenAPI spec",
-              url: "https://docs.absmartly.com/openapi/collector-api.yaml",
+              url: `${SITE_URL}/openapi/collector-api.yaml`,
               description: "Full request/response schemas for the Collector API.",
             },
             {
               title: "MCP server",
-              url: "https://docs.absmartly.com/docs/APIs-and-SDKs/MCP-Server/overview.md",
+              url: `${SITE_URL}/docs/APIs-and-SDKs/MCP-Server/overview.md`,
               description: "Connect AI assistants to ABsmartly through the Model Context Protocol.",
             },
             {
               title: "CLI",
-              url: "https://docs.absmartly.com/docs/APIs-and-SDKs/CLI-Documentation.md",
+              url: `${SITE_URL}/docs/APIs-and-SDKs/CLI-Documentation.md`,
               description: "Manage experiments and feature flags from a terminal or script.",
             },
             {
               title: "Glossary",
-              url: "https://docs.absmartly.com/docs/glossary.md",
+              url: `${SITE_URL}/docs/glossary.md`,
               description: "Key experimentation and ABsmartly concepts.",
             },
           ],
@@ -225,26 +230,26 @@ const config = {
             "# ABsmartly Web Console API\n\n" +
             "> REST API for managing experiments, feature flags, metrics, goals, teams and settings in ABsmartly. " +
             "Authenticate with `Authorization: Api-Key <key>` (API key from Settings → API Keys) or a federated OIDC access token. " +
-            "Full request/response schemas: https://docs.absmartly.com/openapi/web-console-api.yaml\n\n" +
-            "Each endpoint page below is Markdown. The main documentation index is at https://docs.absmartly.com/llms.txt.\n",
+            `Full request/response schemas: ${SITE_URL}/openapi/web-console-api.yaml\n\n` +
+            `Each endpoint page below is Markdown. The main documentation index is at ${SITE_URL}/llms.txt.\n`,
           fullNote:
             "This file has the guides and the Collector API pages. Web Console API endpoint pages are not " +
-            "included: see the endpoint index at https://docs.absmartly.com/docs/APIs-and-SDKs/Web-Console-API/llms.txt " +
-            "and the OpenAPI specs at https://docs.absmartly.com/openapi/web-console-api.yaml and " +
-            "https://docs.absmartly.com/openapi/collector-api.yaml.",
+            `included: see the endpoint index at ${SITE_URL}/docs/APIs-and-SDKs/Web-Console-API/llms.txt ` +
+            `and the OpenAPI specs at ${SITE_URL}/openapi/web-console-api.yaml and ` +
+            `${SITE_URL}/openapi/collector-api.yaml.`,
         },
         // A page that fails to convert would still advertise a .md that 404s.
         onRouteError: "throw",
         optionalLinks: [
           {
             title: "Web Console API OpenAPI spec",
-            url: "https://docs.absmartly.com/openapi/web-console-api.yaml",
+            url: `${SITE_URL}/openapi/web-console-api.yaml`,
             description:
               "Full request/response schemas for the Web Console API reference pages.",
           },
           {
             title: "Collector API OpenAPI spec",
-            url: "https://docs.absmartly.com/openapi/collector-api.yaml",
+            url: `${SITE_URL}/openapi/collector-api.yaml`,
             description:
               "Full request/response schemas for the SDK Collector API reference pages.",
           },
@@ -262,7 +267,7 @@ const config = {
             require("./plugins/llms-markdown/remark-tight-lists"),
           ],
           beforeDefaultRehypePlugins: [
-            require("./plugins/llms-markdown/rehype-api-markdown"),
+            [require("./plugins/llms-markdown/rehype-api-markdown"), { siteUrl: SITE_URL }],
             require("./plugins/llms-markdown/rehype-docusaurus-cleanup"),
           ],
         },
