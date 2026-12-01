@@ -31,10 +31,21 @@ function apiDescriptionFor(operation) {
     .replace(PERMISSIONS, "")
     .split(/\n\s*\n/)
     .map((p) => p.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/\*\*/g, "").replace(/\s+/g, " ").trim())
-    .find((p) => p && !/^(#|[-*+] |\d+[.)] |\||>|```|:::)/.test(p));
+    .find((p) => p && !/^(#|[-*+] |\d+[.)] |\||>|```|:::|!|<)/.test(p));
   if (!prose) return endpoint;
-  const sentence = prose.match(/^.*?[.!?](?=\s|$)/)?.[0] ?? `${prose.replace(/[:;,]$/, "")}.`;
+  const sentence = firstSentence(prose) ?? `${prose.replace(/[:;,]$/, "")}.`;
   return sentence.length <= MAX_DESCRIPTION ? `${endpoint} ${sentence}` : endpoint;
+}
+
+const ABBREVIATION = /(?:^|\s)(?:e\.g|i\.e|etc|vs|cf)\.$/i;
+
+function firstSentence(text) {
+  for (const m of text.matchAll(/[.!?](?=\s|$)/g)) {
+    const sentence = text.slice(0, m.index + 1);
+    const next = text.slice(m.index + 1).trimStart();
+    if (!ABBREVIATION.test(sentence) && !/^[a-z]/.test(next)) return sentence;
+  }
+  return null;
 }
 
 // --- llms.txt -----------------------------------------------------------------
@@ -118,10 +129,10 @@ function addNote(header, note) {
   return `${lines.join("\n")}\n`;
 }
 
-const POINTER = new RegExp(`^> ${POINTER_LEAD}.*\n\n`);
-
 function withoutPointer(section) {
-  return section.replace(POINTER, "");
+  const lineEnd = section.indexOf("\n");
+  const isPointer = section.startsWith(`> ${POINTER_LEAD}`) && section.startsWith("\n\n", lineEnd);
+  return isPointer ? section.slice(lineEnd + 2) : section;
 }
 
 // The inner plugin writes llms-full.txt as: the llms.txt content, then

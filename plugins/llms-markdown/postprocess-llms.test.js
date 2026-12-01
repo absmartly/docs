@@ -71,6 +71,32 @@ test("apiDescriptionFor drops admonitions and permission text, keeps unterminate
   );
 });
 
+test("apiDescriptionFor does not end the sentence at an abbreviation", () => {
+  assert.strictEqual(
+    apiDescriptionFor({ method: "GET", path: "/goals", description: "Use e.g. this endpoint to list goals. Paginated." }),
+    "GET /goals. Use e.g. this endpoint to list goals.",
+  );
+  assert.strictEqual(
+    apiDescriptionFor({ method: "GET", path: "/teams", description: "Lists teams, i.e. groups of users. Sorted by name." }),
+    "GET /teams. Lists teams, i.e. groups of users.",
+  );
+  assert.strictEqual(
+    apiDescriptionFor({ method: "GET", path: "/units", description: "Returns approx. three units per page. Cached." }),
+    "GET /units. Returns approx. three units per page.",
+  );
+});
+
+test("apiDescriptionFor skips lead images and HTML", () => {
+  assert.strictEqual(
+    apiDescriptionFor({ method: "GET", path: "/a", description: "![Diagram](/img/a.png)\n\nLists things. More." }),
+    "GET /a. Lists things.",
+  );
+  assert.strictEqual(
+    apiDescriptionFor({ method: "GET", path: "/b", description: "<img src=\"b.png\" />\n\nGets a thing." }),
+    "GET /b. Gets a thing.",
+  );
+});
+
 // --- rewriteLlmsTxt ---------------------------------------------------------------
 
 const LLMS_TXT = `# The ABsmartly Docs
