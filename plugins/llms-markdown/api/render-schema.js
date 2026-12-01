@@ -4,7 +4,14 @@ function isObj(v) {
   return v && typeof v === "object" && !Array.isArray(v);
 }
 
+function isNullSchema(s) {
+  return isObj(s) && (s.type === "null" || (Array.isArray(s.enum) && s.enum.length === 1 && s.enum[0] === null));
+}
+
 // Flatten allOf (recursively) into one view of the schema. Cycle-safe.
+// A schema's own keys take precedence over those of its allOf members.
+// `null` alternatives in oneOf/anyOf fold into `nullable`; a single remaining
+// alternative is merged in directly.
 function merge(schema, seen = new Set()) {
   const m = {
     types: [],
@@ -17,27 +24,33 @@ function merge(schema, seen = new Set()) {
   const visit = (s) => {
     if (!isObj(s) || seen.has(s)) return;
     seen.add(s);
-    if (Array.isArray(s.allOf)) s.allOf.forEach(visit);
+    for (const key of ["description", "format", "default", "enum", "title", "items"]) {
+      if (m[key] === undefined && s[key] !== undefined) m[key] = s[key];
+    }
     const t = Array.isArray(s.type) ? s.type : s.type ? [s.type] : [];
     for (const x of t) {
       if (x === "null") m.nullable = true;
       else if (!m.types.includes(x)) m.types.push(x);
     }
     if (s.nullable === true) m.nullable = true;
+    if (Array.isArray(s.allOf)) s.allOf.forEach(visit);
     if (isObj(s.properties)) {
       for (const [k, v] of Object.entries(s.properties)) {
         const prev = m.properties.get(k);
-        m.properties.set(k, prev && prev !== v ? { allOf: [prev, v] } : v);
+        m.properties.set(k, prev && prev !== v ? { allOf: [v, prev] } : v);
       }
     }
     if (Array.isArray(s.required)) s.required.forEach((r) => m.required.add(r));
-    for (const key of ["description", "format", "default", "enum"]) {
-      if (m[key] === undefined && s[key] !== undefined) m[key] = s[key];
+    for (const kw of ["oneOf", "anyOf"]) {
+      if (!Array.isArray(s[kw]) || m[kw]) continue;
+      const nonNull = s[kw].filter((o) => {
+        if (!isNullSchema(o)) return true;
+        m.nullable = true;
+        return false;
+      });
+      if (nonNull.length === 1) visit(nonNull[0]);
+      else if (nonNull.length > 1) m[kw] = nonNull;
     }
-    if (m.title === undefined && s.title) m.title = s.title;
-    if (isObj(s.items)) m.items = m.items && m.items !== s.items ? { allOf: [m.items, s.items] } : s.items;
-    if (Array.isArray(s.oneOf) && !m.oneOf) m.oneOf = s.oneOf;
-    if (Array.isArray(s.anyOf) && !m.anyOf) m.anyOf = s.anyOf;
   };
   visit(schema);
   if (!m.types.length) {
@@ -45,6 +58,21 @@ function merge(schema, seen = new Set()) {
     else if (m.items) m.types.push("array");
   }
   return m;
+}
+
+// Identity key used for dedupe/recursion: unwrap inline wrappers around a
+// single referenced schema (allOf of one, or one non-null alternative).
+function canon(schema) {
+  let s = schema;
+  for (let i = 0; i < 10 && isObj(s); i++) {
+    if (s.properties || s.items) break;
+    const present = ["allOf", "oneOf", "anyOf"]
+      .map((k) => (Array.isArray(s[k]) ? s[k].filter((o) => !isNullSchema(o)) : null))
+      .filter(Boolean);
+    if (present.length === 1 && present[0].length === 1) s = present[0][0];
+    else break;
+  }
+  return s;
 }
 
 function cleanDescription(text) {
@@ -75,41 +103,42 @@ function typeLabel(m) {
 
 function optionLabel(opt) {
   const om = merge(opt);
-  return opt && opt.title ? opt.title : om.title || typeLabel(om) || "any";
+  return (opt && opt.title) || om.title || typeLabel(om) || "any";
 }
 
-// Lines for the fields of schema `schema` at nesting `depth` (1 = top level).
+// Lines for the fields of `schema` at nesting `depth` (1 = top level).
+// `path` is the chain of schemas currently being rendered (innermost last).
 function renderFields(schema, ctx, depth, indent, path) {
   const m = merge(schema);
+  const here = path[path.length - 1];
   const lines = [];
   const pad = "  ".repeat(indent);
   for (const [name, prop] of m.properties) {
     renderField(name, prop, m.required.has(name), ctx, depth, indent, path, lines);
   }
-  for (const [kw, label] of [["oneOf", "One of:"], ["anyOf", "One of:"]]) {
+  for (const kw of ["oneOf", "anyOf"]) {
     if (!m[kw]) continue;
-    lines.push(`${pad}${label}`);
+    lines.push(`${pad}One of:`);
     m[kw].forEach((opt, i) => {
       lines.push(`${pad}- Option ${i + 1} (${optionLabel(opt)})`);
-      lines.push(...renderChildren(opt, ctx, depth, indent + 1, path, null));
+      lines.push(...renderNested(opt, here.name, `${here.label} (option ${i + 1})`, ctx, depth, indent + 1, path));
     });
   }
   return lines;
 }
 
-// Children (properties / array items / alternatives) of a schema, or [] if none.
-function renderChildren(schema, ctx, depth, indent, path, fieldName) {
-  const m = merge(schema);
-  const target = m.types.includes("array") && m.items ? m.items : schema;
-  const tm = target === schema ? m : merge(target);
+// Nested lines for `target` (already unwrapped from arrays), or [] if it has no structure.
+function renderNested(target, name, label, ctx, depth, indent, path) {
+  const tm = merge(target);
   if (!tm.properties.size && !tm.oneOf && !tm.anyOf) return [];
+  const key = canon(target);
   const pad = "  ".repeat(indent);
-  if (path.some((p) => p.schema === target)) {
-    const first = path.find((p) => p.schema === target);
-    return [`${pad}- (recursive: same shape as ${code(first.name || fieldName || "parent")})`];
-  }
+  const onPath = path.find((p) => p.key === key);
+  if (onPath) return [`${pad}- (recursive: same shape as ${code(onPath.name || name || "parent")})`];
+  if (ctx.seen.has(key)) return [`${pad}- (same shape as ${code(ctx.seen.get(key))} above)`];
   if (depth >= ctx.maxDepth) return [`${pad}- ${OMITTED}`];
-  return renderFields(target, ctx, depth + 1, indent, [...path, { schema: target, name: fieldName }]);
+  ctx.seen.set(key, label);
+  return renderFields(target, ctx, depth + 1, indent, [...path, { key, name, label }]);
 }
 
 function renderField(name, prop, required, ctx, depth, indent, path, lines) {
@@ -123,10 +152,8 @@ function renderField(name, prop, required, ctx, depth, indent, path, lines) {
   if (meta.length) head += ` (${meta.join(", ")})`;
 
   const sentences = [];
-  if (m.description) {
-    const d = cleanDescription(m.description);
-    if (d) sentences.push(endSentence(d));
-  }
+  const desc = m.description ? cleanDescription(m.description) : "";
+  if (desc) sentences.push(endSentence(desc));
   const enumVals = Array.isArray(m.enum) ? m.enum : m.items ? merge(m.items).enum : null;
   if (Array.isArray(enumVals) && enumVals.length) {
     sentences.push(`One of: ${enumVals.map(code).join(", ")}.`);
@@ -134,31 +161,21 @@ function renderField(name, prop, required, ctx, depth, indent, path, lines) {
   if (m.default !== undefined) sentences.push(`Default: ${code(m.default)}.`);
   if (m.format) sentences.push(`Format: ${code(m.format)}.`);
 
-  const hasDesc = m.description && cleanDescription(m.description);
-  if (sentences.length) head += hasDesc ? `: ${sentences.join(" ")}` : `. ${sentences.join(" ")}`;
+  if (sentences.length) head += desc ? `: ${sentences.join(" ")}` : `. ${sentences.join(" ")}`;
   lines.push(head);
 
-  // Nested structure: the property's own shape, or its array items' shape.
-  const itemTarget = m.types.includes("array") && m.items ? m.items : prop;
-  const im = merge(itemTarget);
-  if (!im.properties.size && !im.oneOf && !im.anyOf) return;
-  const childIndent = indent + 1;
-  if (path.some((p) => p.schema === itemTarget) || path.some((p) => p.schema === prop)) {
-    const hit = path.find((p) => p.schema === itemTarget || p.schema === prop);
-    lines.push(`${"  ".repeat(childIndent)}- (recursive: same shape as ${code(hit.name || name)})`);
-    return;
-  }
-  if (depth >= ctx.maxDepth) {
-    lines.push(`${"  ".repeat(childIndent)}- ${OMITTED}`);
-    return;
-  }
-  lines.push(...renderFields(itemTarget, ctx, depth + 1, childIndent, [...path, { schema: itemTarget, name }]));
+  const target = m.types.includes("array") && m.items ? m.items : prop;
+  const parent = path[path.length - 1].label;
+  const label = parent ? `${parent}.${name}` : name;
+  lines.push(...renderNested(target, name, label, ctx, depth, indent + 1, path));
 }
 
+// Renders each distinct object schema (by identity) in full only once per call;
+// later occurrences become a one-line back-reference.
 function renderSchemaFields(schema, { maxDepth = 6 } = {}) {
   if (!isObj(schema)) return "";
-  const ctx = { maxDepth };
-  return renderFields(schema, ctx, 1, 0, [{ schema, name: null }]).join("\n");
+  const ctx = { maxDepth, seen: new Map() };
+  return renderFields(schema, ctx, 1, 0, [{ key: canon(schema), name: null, label: "" }]).join("\n");
 }
 
 module.exports = { renderSchemaFields };
