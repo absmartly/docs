@@ -89,7 +89,7 @@ function admonitionLabel(type) {
 }
 
 function cleanDescription(text) {
-  return String(text)
+  return String(text || "")
     .replace(/^\s*:::(\w+)/gm, (_, type) => admonitionLabel(type))
     .replace(/^\s*:::\s*$/gm, "")
     .replace(/\s*\n\s*/g, " ")
@@ -284,4 +284,4 @@ function canReturnNotOk(schema) {
   });
 }
 
-module.exports = { renderSchemaFields, canReturnNotOk, admonitionLabel };
+module.exports = { renderSchemaFields, canReturnNotOk, admonitionLabel, cleanDescription };

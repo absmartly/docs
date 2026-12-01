@@ -1,4 +1,4 @@
-const { renderSchemaFields, canReturnNotOk, admonitionLabel } = require("./render-schema");
+const { renderSchemaFields, canReturnNotOk, admonitionLabel, cleanDescription } = require("./render-schema");
 const { pointerLine } = require("../pointer");
 const { sampleRequestFromSchema } = require("docusaurus-plugin-openapi-docs/lib/openapi/createRequestExample");
 const { sampleResponseFromSchema } = require("docusaurus-plugin-openapi-docs/lib/openapi/createResponseExample");
@@ -28,14 +28,6 @@ function isObj(v) {
   return v && typeof v === "object" && !Array.isArray(v);
 }
 
-function stripAdmonitions(text) {
-  return String(text || "")
-    .split("\n")
-    .filter((l) => !/^\s*:::/.test(l))
-    .join("\n")
-    .trim();
-}
-
 function admonitionQuote(type, lines) {
   const body = lines.map((l) => l.trim());
   while (body.length && !body[0]) body.shift();
@@ -61,12 +53,8 @@ function quoteAdmonitions(text) {
     .trim();
 }
 
-function flatten(text) {
-  return stripAdmonitions(text).replace(/\s*\n\s*/g, " ");
-}
-
 function oneLine(text) {
-  return flatten(text).replace(/\|/g, "\\|");
+  return cleanDescription(text).replace(/\|/g, "\\|");
 }
 
 function paramType(schema) {
@@ -113,7 +101,7 @@ function ownExamples(media) {
   if (!isObj(media.examples)) return [];
   const named = Object.entries(media.examples);
   return named.map(([key, ex]) => ({
-    label: isObj(ex) && ex.summary ? flatten(ex.summary) : named.length > 1 ? `\`${key}\`` : null,
+    label: isObj(ex) && ex.summary ? cleanDescription(ex.summary) : named.length > 1 ? `\`${key}\`` : null,
     value: isObj(ex) && "value" in ex ? ex.value : ex,
   }));
 }
@@ -154,7 +142,7 @@ function exampleCaption(ex) {
 
 function fieldList(schema, maxDepth) {
   if (!isObj(schema)) return "";
-  return stripAdmonitions(renderSchemaFields(schema, { maxDepth }));
+  return renderSchemaFields(schema, { maxDepth });
 }
 
 function build(entry, pageUrl, { requestDepth, responseDepth, examples, siteUrl }) {

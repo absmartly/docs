@@ -336,6 +336,16 @@ test("admonitions in the description become labelled blockquotes", () => {
   assert.ok(!md.includes(":::"));
 });
 
+test("an admonition in a parameter description keeps its label", () => {
+  const md = renderOperationMarkdown(
+    fixture("webConsole", {
+      parameters: [{ name: "force", in: "query", schema: { type: "boolean" }, description: ":::caution\nDeletes rows.\n:::" }],
+    }),
+    { pageUrl: "https://x/y", siteUrl: SITE },
+  );
+  assert.ok(md.includes("| `force` | boolean | no | **Caution:** Deletes rows. |"), md);
+});
+
 test("the size guard shrinks the response before the request", () => {
   const deep = (n) =>
     n ? { type: "object", properties: { [`level${n}`]: deep(n - 1) } } : { type: "string", description: "deepleaf" };
