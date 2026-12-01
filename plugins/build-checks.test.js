@@ -31,8 +31,13 @@ buildTest("API endpoint descriptions in the index are not Markdown-formatted", (
 });
 
 buildTest("link URLs in the agent indexes contain no raw spaces", () => {
-  for (const file of ["llms.txt", API_INDEX, "llms-full.txt"]) {
-    const raw = read(file).split("\n").filter((l) => /\]\(https?:[^)]* [^)]*\.md\)/.test(l));
+  const linkLists = {
+    "llms.txt": read("llms.txt"),
+    [API_INDEX]: read(API_INDEX),
+    "llms-full.txt": read("llms-full.txt").split("\n# Full Documentation Content\n")[0],
+  };
+  for (const [file, text] of Object.entries(linkLists)) {
+    const raw = text.split("\n").filter((l) => /\]\(<https?:[^>]* [^>]*>\)|\]\(https?:[^)]* [^)]*\.md\)/.test(l));
     assert.deepStrictEqual(raw, [], `${file}: raw spaces in link URLs`);
   }
 });
