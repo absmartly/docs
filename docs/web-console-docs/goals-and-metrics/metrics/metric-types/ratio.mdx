@@ -34,11 +34,11 @@ The totals are 4 clicks and 10 page views, so the ratio is 4 / 10 = **0.4** clic
 
 This is a ratio of totals, not an average of each user's own ratio. Averaging Ana (0.5), Ben (1) and Cara (0) would give 0.5, and Dan would have no ratio at all. With a ratio of totals, users with more page views carry more weight, and every participant can be included.
 
-Compare that with a [`Goal Count`](/docs/web-console-docs/goals-and-metrics/metrics/metric-types/goal-count) of `click` on the same data: a **Value** of 4 clicks and a **Mean** of 4 / 4 = 1 click per participant. The `Goal Count` tells you how much users clicked. The ratio tells you how often a page view led to a click.
+Compare that with a [`Goal Count`](./goal-count.mdx) of `click` on the same data: a **Value** of 4 clicks and a **Mean** of 4 / 4 = 1 click per participant. The `Goal Count` tells you how much users clicked. The ratio tells you how often a page view led to a click.
 
 ## Creating the metric
 
-When [creating a metric](/docs/web-console-docs/goals-and-metrics/metrics/create), choose `Ratio` as the metric type, then:
+When [creating a metric](../create.mdx), choose `Ratio` as the metric type, then:
 
 1. In **Numerator Configuration**, pick a **Numerator type** and set it up as you would that metric type: the **Goal**, plus the **Property**, **Activity interval** or **Retention period** if the type needs one, **Metric property filters** and, where the type allows it, **Outliers limit method**.
 2. In **Denominator Configuration**, do the same with a **Denominator type**. The denominator goal must share a datasource with the numerator goal.
@@ -59,7 +59,7 @@ With `Require denominator` set, a participant's numerator only counts if their d
 
 ## Reading the results
 
-In the [metric results table](/docs/web-console-docs/experiments/interpreting-metrics-in-experiment-results), **Value** and **Mean** both show the ratio for the variant, and the **Metric total** row shows the total numerator divided by the total denominator across all variants. Unless the **GST** switch is on, you can hover over a variant's Value to see its numerator and denominator totals, and over its Mean to see their averages per participant.
+In the [metric results table](../../../experiments/interpreting-metrics-in-experiment-results.mdx), **Value** and **Mean** both show the ratio for the variant, and the **Metric total** row shows the total numerator divided by the total denominator across all variants. Unless the **GST** switch is on, you can hover over a variant's Value to see its numerator and denominator totals, and over its Mean to see their averages per participant.
 
 The **Relative impact** compares the ratio between variants, as a continuous metric. The **Impact per day** column shows `--` for ratio metrics.
 
@@ -72,11 +72,11 @@ A ratio can move because either side moved. If the ratio changes, check the Valu
 - `Click-through rate`: `Goal Count` of `click` divided by `Goal Count` of `page_view`.
 - `Average order value`: `Goal Property` of `purchase` (`revenue`) divided by `Goal Count` of `purchase`.
 - `Items per order`: `Goal Property` of `purchase` (`items`) divided by `Goal Count` of `purchase`.
-- `Purchases per active day`: `Goal Count` of `purchase` divided by [`Goal Activity Period Count`](/docs/web-console-docs/goals-and-metrics/metrics/metric-types/activity-per-period) of `app_open` (1 day).
+- `Purchases per active day`: `Goal Count` of `purchase` divided by [`Goal Activity Period Count`](./activity-per-period.mdx) of `app_open` (1 day).
 - `Payments per checkout`: `Goal Unique Count` of `payment` divided by `Goal Unique Count` of `checkout`, with `Require denominator`.
 
 ## Good to know
 
 - **Metric property filters**, **Outliers limit method**, **Time filter** and **Goal relations** are set separately for the numerator and the denominator, and each side uses its own settings.
-- If you use [CUPED](/docs/web-console-docs/goals-and-metrics/metrics/variance-reduction-cuped), the numerator and denominator are each adjusted using their own pre-exposure value over the same lookback period. The Numerator and Denominator shown in the tooltips are the adjusted values.
+- If you use [CUPED](../variance-reduction-cuped.mdx), the numerator and denominator are each adjusted using their own pre-exposure value over the same lookback period. The Numerator and Denominator shown in the tooltips are the adjusted values.
 - If the denominator total for a variant is 0, the ratio shows 0.

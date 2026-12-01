@@ -32,11 +32,11 @@ With **First exposure**, this group would show a **Value** of 2 (Ana and Cara) a
 
 With **First achievement**, the **Value** is 1 (Ana only) and the **Mean** is 1 / 3, about **33%**. Here the question becomes "did they buy again at least 7 days after their first purchase?".
 
-Compare that with a [`Goal Unique Count`](/docs/web-console-docs/goals-and-metrics/metrics/metric-types/goal-unique-count) on the same goal, which counts anyone who purchased at all: a **Value** of 3 and a **Mean** of **100%**. Retention leaves out Ben, who bought twice but only in the first week.
+Compare that with a [`Goal Unique Count`](./goal-unique-count.mdx) on the same goal, which counts anyone who purchased at all: a **Value** of 3 and a **Mean** of **100%**. Retention leaves out Ben, who bought twice but only in the first week.
 
 ## Creating the metric
 
-When [creating a metric](/docs/web-console-docs/goals-and-metrics/metrics/create), choose `Goal Retention` as the metric type, then:
+When [creating a metric](../create.mdx), choose `Goal Retention` as the metric type, then:
 
 1. Select the goal you want to measure, for example `purchase`.
 2. Set the **Retention period**: a number from 1 to 30 and a unit (`Seconds`, `Minutes`, `Hours`, `Days`, `Weeks` or `Months`). A month is 30 days. The default is 1 day.
@@ -54,7 +54,7 @@ If you add property filters, only matching events count, both for the first achi
 
 ## Reading the results
 
-In the [metric results table](/docs/web-console-docs/experiments/interpreting-metrics-in-experiment-results), **Value** is the number of retained participants in the variant, and **Mean** is that number divided by the number of participants, shown as a percentage. It's analysed as a binomial metric, like `Goal Unique Count`. If the metric uses CUPED, Value and Mean are CUPED-adjusted, so Value is no longer a whole number of users.
+In the [metric results table](../../../experiments/interpreting-metrics-in-experiment-results.mdx), **Value** is the number of retained participants in the variant, and **Mean** is that number divided by the number of participants, shown as a percentage. It's analysed as a binomial metric, like `Goal Unique Count`. If the metric uses CUPED, Value and Mean are CUPED-adjusted, so Value is no longer a whole number of users.
 
 Users exposed less than one retention period ago haven't had the chance to be retained yet, but they still count as participants with a value of 0. So the Mean starts low and tends to rise as the experiment runs, and it reads lower than the true retention rate while recent users are still in their retention period. Random assignment gives both variants a similar mix of exposure times, so the comparison stays fair, but read the raw percentage with that in mind. The longer the retention period, the stronger the effect.
 
@@ -63,9 +63,9 @@ Users exposed less than one retention period ago haven't had the chance to be re
 - `Purchase retention (7 days)`: goal `purchase`, `7 Days` after `First exposure`. The share of users who bought something a week or more after seeing the experiment.
 - `Repeat purchase (30 days)`: goal `purchase`, `30 Days` after `First achievement`. The share of users who bought again at least 30 days after their first purchase.
 - `App return (1 day)`: goal `app_open`, `1` `Days` after `First exposure`. The share of users who opened the app at any point from 24 hours after exposure, whether that's day 2 or day 30.
-- `Returned in week 2`: goal `app_open`, `7 Days` after `First exposure`, with a [time filter](/docs/web-console-docs/goals-and-metrics/metrics/create#time-filters) of `At most` 14 days. Adding the time filter caps the window, so only returns between day 7 and day 14 count.
+- `Returned in week 2`: goal `app_open`, `7 Days` after `First exposure`, with a [time filter](../create.mdx#time-filters) of `At most` 14 days. Adding the time filter caps the window, so only returns between day 7 and day 14 count.
 
 ## Good to know
 
-- With `First exposure`, you can count only returns within a window by adding an `At most` [time filter](/docs/web-console-docs/goals-and-metrics/metrics/create#time-filters), as in `Returned in week 2` above.
-- If you use [CUPED](/docs/web-console-docs/goals-and-metrics/metrics/variance-reduction-cuped), the lookback window must be longer than the retention period, not equal to it. A 7-day retention period needs a lookback of at least 2 weeks, and since the longest lookback is 4 weeks, retention periods of 4 weeks or more can't use CUPED.
+- With `First exposure`, you can count only returns within a window by adding an `At most` [time filter](../create.mdx#time-filters), as in `Returned in week 2` above.
+- If you use [CUPED](../variance-reduction-cuped.mdx), the lookback window must be longer than the retention period, not equal to it. A 7-day retention period needs a lookback of at least 2 weeks, and since the longest lookback is 4 weeks, retention periods of 4 weeks or more can't use CUPED.

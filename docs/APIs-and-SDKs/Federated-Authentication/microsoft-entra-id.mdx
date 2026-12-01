@@ -6,7 +6,7 @@ description: Set up Microsoft Entra ID so your backend can call the ABsmartly RE
 
 # Microsoft Entra ID
 
-This guide sets up [federated OIDC access tokens](/docs/APIs-and-SDKs/Federated-Authentication/federated-oidc-tokens)
+This guide sets up [federated OIDC access tokens](./federated-oidc-tokens.mdx)
 with Microsoft Entra ID. Your backend uses the Entra
 [On-Behalf-Of (OBO) flow](https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-on-behalf-of-flow)
 to exchange a signed-in user's token for an access token issued for ABsmartly,
@@ -14,7 +14,7 @@ and calls the ABsmartly REST API (`/v1`) or your instance's `/mcp` endpoint
 with it. Each call acts as the matching ABsmartly user, with exactly that
 user's permissions.
 
-Read [Federated OIDC access tokens](/docs/APIs-and-SDKs/Federated-Authentication/federated-oidc-tokens) first for how the
+Read [Federated OIDC access tokens](./federated-oidc-tokens.mdx) first for how the
 feature works, how to call `/v1` and `/mcp`, the errors and the security model.
 This page covers only the Entra ID setup.
 
@@ -75,7 +75,7 @@ is separate from the enterprise application you created for SAML SSO.
     Click **Add scope**.
 
 `mcp.access` grants access to `/mcp` and `api.access` grants access to `/v1`.
-See [REST API and MCP access](/docs/APIs-and-SDKs/Federated-Authentication/federated-oidc-tokens#rest-api-and-mcp-access).
+See [REST API and MCP access](./federated-oidc-tokens.mdx#rest-api-and-mcp-access).
 These are the scope names we use by convention. ABsmartly configures the
 scopes for your instance, so if you need different names, agree them with
 ABsmartly support and use them everywhere this page says `mcp.access` or
@@ -141,9 +141,9 @@ even if they already have an account or browser session. There is no bulk
 import. The first sign-in decides the link, so check that every user's email
 in Entra ID maps to the right ABsmartly user before you enable it. Links are
 never reassigned automatically; see
-[Link users through SAML SSO](/docs/APIs-and-SDKs/Federated-Authentication/federated-oidc-tokens#link-users-through-saml-sso)
+[Link users through SAML SSO](./federated-oidc-tokens.mdx#link-users-through-saml-sso)
 for details and for how to
-[fix a wrong link](/docs/APIs-and-SDKs/Federated-Authentication/federated-oidc-tokens#fix-a-wrong-or-stuck-link).
+[fix a wrong link](./federated-oidc-tokens.mdx#fix-a-wrong-or-stuck-link).
 
 ## Step 2: Give your backend app permission to call ABsmartly
 
@@ -270,15 +270,15 @@ Send the `access_token` from the OBO response as
 `Authorization: Bearer <token>` on every request to
 `https://your-instance.absmartly.com/v1/...` or
 `https://your-instance.absmartly.com/mcp`. See
-[Call the REST API with the token](/docs/APIs-and-SDKs/Federated-Authentication/federated-oidc-tokens#call-the-rest-api-with-the-token)
+[Call the REST API with the token](./federated-oidc-tokens.mdx#call-the-rest-api-with-the-token)
 and
-[Call the MCP server with the token](/docs/APIs-and-SDKs/Federated-Authentication/federated-oidc-tokens#call-the-mcp-server-with-the-token)
+[Call the MCP server with the token](./federated-oidc-tokens.mdx#call-the-mcp-server-with-the-token)
 for full examples.
 
 ## What ABsmartly checks in Entra ID tokens
 
 ABsmartly applies all the
-[token requirements](/docs/APIs-and-SDKs/Federated-Authentication/federated-oidc-tokens#token-requirements). For Entra ID
+[token requirements](./federated-oidc-tokens.mdx#token-requirements). For Entra ID
 they mean:
 
 | Check | Token claim | Must be |
@@ -303,7 +303,7 @@ archived.
 ## Troubleshooting
 
 Rejected tokens come back with an `error_description` that says why. See
-[Error reasons](/docs/APIs-and-SDKs/Federated-Authentication/federated-oidc-tokens#error-reasons) for the full list. These
+[Error reasons](./federated-oidc-tokens.mdx#error-reasons) for the full list. These
 problems are specific to Entra ID:
 
 | Symptom | Likely cause | Fix |
@@ -316,14 +316,14 @@ problems are specific to Entra ID:
 | `required scope missing` (`403`) | `scp` doesn't contain the scope named in the `WWW-Authenticate` header (`mcp.access` on `/mcp`, `api.access` on `/v1`): the scope wasn't requested, or consent wasn't granted | Request `api://<absmartly-app>/<scope>` and [grant admin consent](#step-2-give-your-backend-app-permission-to-call-absmartly) |
 | `federated tokens are not accepted on this endpoint` on `/v1` | REST API access isn't enabled for your instance | Ask ABsmartly support to enable it with your API scope, or call `/mcp` |
 | `token subject claim missing` | The token has no `oid` | Send a delegated access token issued for the ABsmartly app |
-| `no active ABsmartly user for this identity` | The user hasn't signed in with SAML since federated tokens were enabled, the SAML assertion lacks the [object ID attribute](#link-users-through-saml-sso), the linked user is archived, or the token is from a different tenant than the one recorded at SAML sign-in (or has no `tid`) | Have the user sign in with SAML SSO once, and request the token from the same tenant the user signs in to ABsmartly with. If the link is wrong, [fix it](/docs/APIs-and-SDKs/Federated-Authentication/federated-oidc-tokens#fix-a-wrong-or-stuck-link). |
+| `no active ABsmartly user for this identity` | The user hasn't signed in with SAML since federated tokens were enabled, the SAML assertion lacks the [object ID attribute](#link-users-through-saml-sso), the linked user is archived, or the token is from a different tenant than the one recorded at SAML sign-in (or has no `tid`) | Have the user sign in with SAML SSO once, and request the token from the same tenant the user signs in to ABsmartly with. If the link is wrong, [fix it](./federated-oidc-tokens.mdx#fix-a-wrong-or-stuck-link). |
 | `app-only tokens are not accepted` | The token comes from the client credentials flow, not OBO | Use the [OBO flow](#request-a-token-with-the-on-behalf-of-flow) with a signed-in user's token |
 | The OBO request fails with `AADSTS65001` | Admin consent wasn't granted to your backend app | Grant admin consent in **API permissions** |
 | The OBO request fails with `AADSTS50013` or `AADSTS50027` | The `assertion` isn't a valid access token for your backend app | Pass the user's access token for your backend app, not an ID token |
 
 ## Related
 
-- [Federated OIDC access tokens](/docs/APIs-and-SDKs/Federated-Authentication/federated-oidc-tokens) — how the feature
+- [Federated OIDC access tokens](./federated-oidc-tokens.mdx) — how the feature
   works, calling `/v1` and `/mcp`, errors and security
 - [SAML SSO - Azure](/docs/Third-party-integrations/SSO/Azure%20SAML%20Setup)
   — set up Entra ID sign-in to the Web Console

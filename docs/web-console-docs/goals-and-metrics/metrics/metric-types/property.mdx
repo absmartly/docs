@@ -10,7 +10,7 @@ A `Goal Property` metric answers the question: **how much of this did each user 
 
 You pick a goal and one of its numeric properties, such as `price`, `quantity` or `duration`. For each user, ABsmartly adds up that property across all of their goal events. Two orders of 40 and 25 give that user a value of 65.
 
-This is the metric type behind revenue, items sold, time watched and any other amount carried in the event. It's also the only type that supports [refunds and replacements](#refunds-and-replacements), including when it's used as the numerator or denominator of a [Ratio](/docs/web-console-docs/goals-and-metrics/metrics/metric-types/ratio). That lets you measure net revenue rather than gross.
+This is the metric type behind revenue, items sold, time watched and any other amount carried in the event. It's also the only type that supports [refunds and replacements](#refunds-and-replacements), including when it's used as the numerator or denominator of a [Ratio](./ratio.mdx). That lets you measure net revenue rather than gross.
 
 ## How it's calculated
 
@@ -33,13 +33,13 @@ Three users are exposed to the experiment:
 
 In the experiment results, this group would show a **Value** of 180 (65 + 115 + 0) and a **Mean** of 180 / 3 = **60** per participant.
 
-Compare that with a [`Goal Count`](/docs/web-console-docs/goals-and-metrics/metrics/metric-types/goal-count) on the same goal, which counts orders instead of adding up their price: Ana 2, Ben 1 and Cara 0, so a **Value** of 3 and a **Mean** of 1. Ana places more orders, but Ben spends more. A change that gets people to buy more often and a change that gets them to spend more per order can look very different on these two metrics.
+Compare that with a [`Goal Count`](./goal-count.mdx) on the same goal, which counts orders instead of adding up their price: Ana 2, Ben 1 and Cara 0, so a **Value** of 3 and a **Mean** of 1. Ana places more orders, but Ben spends more. A change that gets people to buy more often and a change that gets them to spend more per order can look very different on these two metrics.
 
 If the property is missing on an event, or isn't a number, that event adds 0. Numbers sent as strings, such as `"12.50"`, are converted and counted.
 
 ## Creating the metric
 
-When [creating a metric](/docs/web-console-docs/goals-and-metrics/metrics/create), choose `Goal Property` as the metric type, then:
+When [creating a metric](../create.mdx), choose `Goal Property` as the metric type, then:
 
 1. Select the goal you want to measure, for example `purchase`.
 2. In **Property**, enter the name of the numeric property, for example `price`. The field suggests properties as you type. For a nested property, separate the levels with `/`, for example `cart/total`.
@@ -48,7 +48,7 @@ When [creating a metric](/docs/web-console-docs/goals-and-metrics/metrics/create
 
 The property is required and can be up to 256 characters long.
 
-To show amounts as money, set the **Format** fields in the [Format, Scale & Precision](/docs/web-console-docs/goals-and-metrics/metrics/create#format-scale-and-precisions) section, for example `€{}` or `${}`. The Value and the Mean each have their own Format.
+To show amounts as money, set the **Format** fields in the [Format, Scale & Precision](../create.mdx#format-scale-and-precisions) section, for example `€{}` or `${}`. The Value and the Mean each have their own Format.
 
 ## Refunds and replacements
 
@@ -101,9 +101,9 @@ You can combine a refund or replacement with a cancellation. If an order is canc
 
 ## Reading the results
 
-In the [metric results table](/docs/web-console-docs/experiments/interpreting-metrics-in-experiment-results), **Value** is the total of the property across all participants in the variant, after any refunds, replacements and cancellations. **Mean** is that total divided by the number of participants. The impact is calculated on the Mean. If CUPED is applied to the metric, the Value and Mean shown are CUPED-adjusted.
+In the [metric results table](../../../experiments/interpreting-metrics-in-experiment-results.mdx), **Value** is the total of the property across all participants in the variant, after any refunds, replacements and cancellations. **Mean** is that total divided by the number of participants. The impact is calculated on the Mean. If CUPED is applied to the metric, the Value and Mean shown are CUPED-adjusted.
 
-Because every participant counts in the Mean, including those who never bought anything, a revenue metric's Mean is revenue per participant, not revenue per order. To measure average order value, use a [Ratio](/docs/web-console-docs/goals-and-metrics/metrics/metric-types/ratio) metric instead.
+Because every participant counts in the Mean, including those who never bought anything, a revenue metric's Mean is revenue per participant, not revenue per order. To measure average order value, use a [Ratio](./ratio.mdx) metric instead.
 
 ## More examples
 
@@ -112,7 +112,7 @@ Because every participant counts in the Mean, including those who never bought a
 - `Items sold`: goal `purchase`, property `quantity`.
 - `Shipping revenue`: goal `purchase`, property `cart/shipping`.
 - `Time watched`: goal `video_progress`, property `seconds_watched`.
-- `Average order value`: a [Ratio](/docs/web-console-docs/goals-and-metrics/metrics/metric-types/ratio) metric with a `Goal Property` of `price` as the numerator and a `Goal Count` of `purchase` as the denominator.
+- `Average order value`: a [Ratio](./ratio.mdx) metric with a `Goal Property` of `price` as the numerator and a `Goal Count` of `purchase` as the denominator.
 
 ## Good to know
 
