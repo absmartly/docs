@@ -70,7 +70,7 @@ test("postBuild fails when API pages were not all replaced", async () => {
       postProcessed = true;
     },
   });
-  const plugin = await wrapper({ siteDir: "/site" }, {});
+  const plugin = await wrapper({ siteDir: "/site", siteConfig: { url: "https://site" } }, {});
   await assert.rejects(plugin.postBuild({ outDir: "/out" }), /Only 0 of 1[\s\S]*GET \/a/);
   assert.strictEqual(postProcessed, false);
 });

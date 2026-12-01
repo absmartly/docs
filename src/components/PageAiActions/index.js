@@ -122,7 +122,7 @@ export default function PageAiActions() {
               let result = "copied";
               try {
                 await copyMarkdown(`${metadata.permalink.replace(/\/+$/, "")}.md`); // same-origin copy
-              } catch (error) {
+              } catch {
                 result = "failed";
               }
               setStatus(result);

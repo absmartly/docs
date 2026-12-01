@@ -1,6 +1,5 @@
 const { renderSchemaFields, canReturnNotOk, admonitionLabel } = require("./render-schema");
 const { pointerLine } = require("../pointer");
-const { siteUrl: defaultSiteUrl } = require("../../site-url");
 const { sampleRequestFromSchema } = require("docusaurus-plugin-openapi-docs/lib/openapi/createRequestExample");
 const { sampleResponseFromSchema } = require("docusaurus-plugin-openapi-docs/lib/openapi/createResponseExample");
 
@@ -223,7 +222,8 @@ function build(entry, pageUrl, { requestDepth, responseDepth, examples, siteUrl 
 }
 
 // Size guard: drop extra examples, then response examples, then reduce response depth, then request depth.
-function renderOperationMarkdown(entry, { pageUrl, siteUrl = defaultSiteUrl() }) {
+function renderOperationMarkdown(entry, { pageUrl, siteUrl }) {
+  if (!siteUrl) throw new Error("renderOperationMarkdown: siteUrl is required");
   const attempts = [
     { requestDepth: MAX_DEPTH, responseDepth: MAX_DEPTH, examples: ALL_EXAMPLES },
     { requestDepth: MAX_DEPTH, responseDepth: MAX_DEPTH, examples: ONE_EXAMPLE_EACH },

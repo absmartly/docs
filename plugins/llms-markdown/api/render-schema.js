@@ -152,6 +152,7 @@ function optionLabels(options) {
     if (consts.length) return consts.map(code).join(", ");
     if (opt.title || om.title) return opt.title || om.title;
     const names = [...om.properties.keys()];
+    if (!names.length && !om.types.length && om.required.size) return `requires ${[...om.required].map(code).join(", ")}`;
     if (!names.length) return typeLabel(om) || "any";
     const own = names.filter((n) => !merged.some((other, j) => j !== i && other.properties.has(n)));
     return `object with ${(own.length ? own : names).slice(0, MAX_LABEL_FIELDS).map(code).join(", ")}`;
@@ -195,16 +196,19 @@ function renderFields(schema, ctx, depth, indent, path) {
     const keyPattern = isObj(m.propertyNames) ? m.propertyNames.pattern : undefined;
     lines.push(...renderField("<key>", value, { keyPattern }, ctx, depth, indent, path));
   }
+  const hasFields = lines.length > 0;
   for (const kw of ["oneOf", "anyOf"]) {
     if (!m[kw]) continue;
-    lines.push(`${pad}One of:`);
+    lines.push(hasFields ? `${pad}- One of these shapes:` : `${pad}One of:`);
+    const optionIndent = hasFields ? indent + 1 : indent;
+    const optionPad = "  ".repeat(optionIndent);
     const labels = optionLabels(m[kw]);
     const disambiguate = sharesFieldNames(m[kw]);
     m[kw].forEach((opt, i) => {
       const om = merge(opt);
-      lines.push(`${pad}- Option ${i + 1} (${labels[i]})${describe(descriptionSentences(om), Boolean(om.description))}`);
+      lines.push(`${optionPad}- Option ${i + 1} (${labels[i]})${describe(descriptionSentences(om), Boolean(om.description))}`);
       const option = disambiguate ? labels[i].replace(/`/g, "") : here.option;
-      lines.push(...renderNested(opt, here.name, here.label, ctx, depth, indent + 1, path, option));
+      lines.push(...renderNested(opt, here.name, here.label, ctx, depth, optionIndent + 1, path, option));
     });
   }
   return lines;

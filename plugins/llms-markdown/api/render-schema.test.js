@@ -327,3 +327,36 @@ test("empty-object and scalar roots", () => {
   assert.strictEqual(renderSchemaFields({ type: "object", additionalProperties: false }), "Empty JSON object.");
   assert.strictEqual(renderSchemaFields({ type: "string", format: "binary" }), "Type: string.");
 });
+
+test("a union next to fields is its own list item with nested options", () => {
+  const out = renderSchemaFields({
+    type: "object",
+    properties: { a: { type: "string" } },
+    oneOf: [
+      { type: "object", properties: { b: { type: "string" } } },
+      { type: "object", properties: { c: { type: "integer" } } },
+    ],
+  });
+  assert.strictEqual(
+    out,
+    [
+      "- `a` (string)",
+      "- One of these shapes:",
+      "  - Option 1 (object with `b`)",
+      "    - `b` (string)",
+      "  - Option 2 (object with `c`)",
+      "    - `c` (integer)",
+    ].join("\n"),
+  );
+});
+
+test("options that only list required fields say which fields they require", () => {
+  const out = renderSchemaFields({
+    type: "object",
+    properties: { items: { type: "array", items: { type: "string" } }, page: { type: "integer" }, id: { type: "integer" } },
+    anyOf: [{ required: ["items", "page"] }, { required: ["id"] }],
+  });
+  assert.match(out, /^ {2}- Option 1 \(requires `items`, `page`\)$/m);
+  assert.match(out, /^ {2}- Option 2 \(requires `id`\)$/m);
+  assert.ok(!out.includes("(any)"), out);
+});

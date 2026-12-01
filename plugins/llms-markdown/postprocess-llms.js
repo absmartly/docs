@@ -2,7 +2,6 @@ const fs = require("fs");
 const path = require("path");
 const { encodeUrlPath, POINTER_LEAD } = require("./pointer");
 
-const { siteUrl: defaultSiteUrl } = require("../site-url");
 const WEB_CONSOLE_API_DIR = "/docs/APIs-and-SDKs/Web-Console-API/";
 const API_INDEX_PATH = "docs/APIs-and-SDKs/Web-Console-API/llms.txt";
 const MAX_DESCRIPTION = 200;
@@ -44,7 +43,7 @@ function renderLinks(links) {
     .join("\n");
 }
 
-function rewriteLlmsTxt(llmsTxt, { apiDescription, apiIndexUrl, startHere, apiIndexHeader, siteUrl = defaultSiteUrl() }) {
+function rewriteLlmsTxt(llmsTxt, { apiDescription, apiIndexUrl, startHere, apiIndexHeader, siteUrl }) {
   const webConsoleApiUrl = `${siteUrl}${WEB_CONSOLE_API_DIR}`;
   const main = [];
   const apiGuides = [];
@@ -152,7 +151,7 @@ function rewriteLlmsFull(full, { pages, isApiPage, note, header }) {
   return `${addNote(header ?? full.slice(0, at), note)}${marker}${kept.join("")}`;
 }
 
-function markdownReader(outDir, siteUrl = defaultSiteUrl()) {
+function markdownReader(outDir, siteUrl) {
   return (url) => {
     if (!url.startsWith(`${siteUrl}/`) || !url.endsWith(".md")) return null;
     let relative;
@@ -181,7 +180,8 @@ function pagesOf(llmsTxt, readMd) {
   return pages;
 }
 
-async function postProcessLlms(outDir, options, index, siteUrl = defaultSiteUrl()) {
+async function postProcessLlms(outDir, options, index, siteUrl) {
+  if (!siteUrl) throw new Error("llms-txt wrapper: postProcessLlms: siteUrl is required");
   if (!options) throw new Error("llms-txt wrapper: missing postProcess options");
   const { startHere, apiIndexHeader, fullNote } = options;
   const llmsTxtPath = path.join(outDir, "llms.txt");

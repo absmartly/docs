@@ -5,6 +5,7 @@ const {
   rewriteLlmsFull,
   apiDescriptionFor,
   markdownReader,
+  postProcessLlms,
 } = require("./postprocess-llms");
 
 const SITE = "https://docs.absmartly.com";
@@ -154,6 +155,7 @@ function rewrite() {
     apiIndexUrl: API_INDEX_URL,
     startHere: START_HERE,
     apiIndexHeader: "# ABsmartly Web Console API\n\n> Auth line. Spec link.\n",
+    siteUrl: SITE,
   });
 }
 
@@ -286,7 +288,7 @@ test("rewriteLlmsFull throws on content that matches no known page", () => {
 // --- markdownReader -----------------------------------------------------------------
 
 test("markdownReader returns null for a malformed percent-encoded URL", () => {
-  const read = markdownReader(__dirname);
+  const read = markdownReader(__dirname, SITE);
   assert.strictEqual(read(`${SITE}/docs/bad%E0%A4%A.md`), null);
   assert.strictEqual(read(`${SITE}/openapi/web-console-api.yaml`), null);
 });
@@ -300,4 +302,8 @@ test("markdownReader reads URLs under the given site URL", () => {
   assert.strictEqual(read("https://preview.example/page.md"), "# Page");
   assert.strictEqual(read(`${SITE}/page.md`), null);
   fs.rmSync(tmp, { recursive: true });
+});
+
+test("postProcessLlms requires a site URL", async () => {
+  await assert.rejects(postProcessLlms(__dirname, {}, new Map()), /siteUrl/);
 });
