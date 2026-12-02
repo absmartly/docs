@@ -1,6 +1,3 @@
-// Publishes the OpenAPI specs at /openapi/*.yaml: API pages render schemas
-// client-side, so their Markdown lacks them.
-
 const fs = require("fs/promises");
 const path = require("path");
 

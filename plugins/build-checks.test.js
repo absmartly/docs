@@ -1,0 +1,321 @@
+// Checks on the built site (yarn build).
+const test = require("node:test");
+const assert = require("node:assert");
+const fs = require("fs");
+const path = require("path");
+const { OK_FALSE_NOTE } = require("./llms-markdown/postprocess-llms");
+const { pointerLine } = require("./llms-markdown/pointer");
+const { siteUrl, PRODUCTION_URL } = require("./site-url");
+
+const buildDir = path.resolve(__dirname, "../build");
+const read = (rel) => fs.readFileSync(path.join(buildDir, rel), "utf8");
+const API_INDEX = "docs/APIs-and-SDKs/Web-Console-API/llms.txt";
+const RESOURCE_DIR = "docs/APIs-and-SDKs/Web-Console-API/llms/";
+const SITE = siteUrl();
+const SITE_PATTERN = SITE.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const WC_URL = `${SITE}/docs/APIs-and-SDKs/Web-Console-API/`;
+const LONGEST_PREVIEW_URL = "https://deploy-preview-99999--absmartly-docs.netlify.app";
+
+const resourceFiles = () =>
+  fs.readdirSync(path.join(buildDir, RESOURCE_DIR)).map((f) => `${RESOURCE_DIR}${f}`);
+
+const agentIndexes = () =>
+  Object.fromEntries(["llms.txt", API_INDEX, ...resourceFiles()].map((rel) => [rel, read(rel)]));
+
+const linkLines = (text) => text.split("\n").filter((l) => l.startsWith("- ["));
+
+function buildTest(name, fn) {
+  test(name, (t) => {
+    if (!fs.existsSync(buildDir)) return t.skip("build/ absent");
+    assert.ok(fs.existsSync(path.join(buildDir, "llms.txt")), "build/ exists but llms.txt is missing");
+    return fn(t);
+  });
+}
+
+buildTest("main llms.txt is under 50,000 characters and has no Web Console endpoints", () => {
+  const main = read("llms.txt");
+  assert.ok(main.length < 50000, `llms.txt is ${main.length} chars`);
+  assert.match(main, /\n## Start here\n/);
+  assert.ok(main.includes(`(${WC_URL}llms.txt)`));
+  const wcEntries = main.split("\n").filter((l) => l.startsWith("- [") && l.includes(`](${WC_URL}`) && !l.includes("llms.txt)"));
+  assert.deepStrictEqual(wcEntries, []);
+});
+
+buildTest("API endpoint descriptions in the resource files are not Markdown-formatted", () => {
+  for (const rel of resourceFiles()) {
+    for (const line of linkLines(read(rel))) assert.ok(!line.includes("**") && !line.includes(":::"), `${rel}: ${line}`);
+  }
+});
+
+buildTest("link URLs in the agent indexes contain no raw spaces", () => {
+  const linkLists = {
+    ...agentIndexes(),
+    "llms-full.txt": read("llms-full.txt").split("\n# Full Documentation Content\n")[0],
+  };
+  for (const [file, text] of Object.entries(linkLists)) {
+    const raw = text.split("\n").filter((l) => /\]\(<https?:[^>]* [^>]*>\)|\]\(https?:[^)]* [^)]*\.md\)/.test(l));
+    assert.deepStrictEqual(raw, [], `${file}: raw spaces in link URLs`);
+  }
+});
+
+buildTest("the search page stays out of the agent files", () => {
+  for (const file of ["llms.txt", "llms-full.txt"]) {
+    assert.ok(!read(file).includes("/search.md"), `${file} links the search page`);
+    assert.ok(!read(file).includes("# Search the documentation"), `${file} has the search page`);
+  }
+  assert.ok(!fs.existsSync(path.join(buildDir, "search.md")), "build/search.md published");
+});
+
+buildTest("every API endpoint .md has the spec-derived reference and no admonition markers", () => {
+  const api = path.join(buildDir, "docs/APIs-and-SDKs");
+  let endpoints = 0;
+  for (const dir of ["Web-Console-API", "SDK-API"]) {
+    for (const f of fs.readdirSync(path.join(api, dir), { recursive: true }).map(String)) {
+      if (!f.endsWith(".md")) continue;
+      const md = fs.readFileSync(path.join(api, dir, f), "utf8");
+      assert.ok(!md.includes(":::"), `${dir}/${f}: contains :::`);
+      if (dir === "Web-Console-API") assert.ok(!md.includes("absmartly.io/v1"), `${dir}/${f}: Collector base URL`);
+      if (f.endsWith("-api.md") || f.startsWith("examples")) continue;
+      assert.match(md, /^Source: <https?:.*> \(operationId `/m, `${dir}/${f}: not rendered from the spec`);
+      const glued = md.match(/^( *)[*-] [^\n]*One of:\n\1[*-] Option /m);
+      assert.ok(!glued, `${dir}/${f}: options run on from a field: ${glued && glued[0]}`);
+      endpoints++;
+    }
+  }
+  assert.ok(endpoints >= 255, `only ${endpoints} endpoint pages`);
+});
+
+buildTest("the Web Console API index links each resource file once", () => {
+  const index = read(API_INDEX);
+  assert.match(index, /^# ABsmartly Web Console API\n/);
+  assert.ok(index.includes(OK_FALSE_NOTE));
+  const linked = linkLines(index.split("\n## Resources\n")[1]).map((l) => l.match(/\]\(([^)]*)\)/)[1]);
+  assert.deepStrictEqual(linked, [...new Set(linked)]);
+  assert.deepStrictEqual(linked.sort(), resourceFiles().map((rel) => `${SITE}/${rel}`).sort());
+  for (const line of linkLines(index.split("\n## Resources\n")[1])) {
+    assert.match(line, /\): \d+ endpoints?: \S/);
+    const normalised = line.replaceAll(SITE, PRODUCTION_URL);
+    assert.ok(normalised.length <= 300, `${normalised.length} chars: ${line}`);
+  }
+});
+
+buildTest("the resource files list every Web Console endpoint page exactly once", () => {
+  const dir = path.join(buildDir, "docs/APIs-and-SDKs/Web-Console-API");
+  const pages = fs
+    .readdirSync(dir)
+    .filter((f) => f.endsWith(".md") && /^Source: <[^>]*web-console-api\.yaml>/m.test(fs.readFileSync(path.join(dir, f), "utf8")))
+    .map((f) => `${WC_URL}${f}`);
+  const listed = resourceFiles().flatMap((rel) => {
+    const text = read(rel);
+    assert.match(text, /^# ABsmartly Web Console API: .+\n\n> .*\n\n## Endpoints\n\n/, rel);
+    return linkLines(text).map((l) => {
+      assert.match(l, /\): (GET|PUT|POST|DELETE|PATCH|HEAD|OPTIONS) \//, `${rel}: ${l}`);
+      return l.match(/\]\(([^)]*)\)/)[1];
+    });
+  });
+  assert.ok(pages.length >= 270, `${pages.length} endpoint pages`);
+  assert.strictEqual(listed.length, new Set(listed).size, "an endpoint is listed twice");
+  assert.deepStrictEqual(listed.sort(), pages.sort());
+});
+
+buildTest("the resource files cannot collide with a page route", () => {
+  for (const f of ["index.html", "../llms.md", "../llms/index.html"]) {
+    assert.ok(!fs.existsSync(path.join(buildDir, RESOURCE_DIR, f)), `${RESOURCE_DIR}${f} exists`);
+  }
+});
+
+buildTest("every agent index stays under 50,000 characters on the longest preview origin", () => {
+  for (const [rel, text] of Object.entries(agentIndexes())) {
+    const urls = text.split(SITE).length - 1;
+    const size = text.length + urls * (LONGEST_PREVIEW_URL.length - SITE.length);
+    assert.ok(size < 50000, `${rel} would be ${size} chars (${text.length} on this origin)`);
+  }
+});
+
+buildTest("llms-full.txt excludes Web Console endpoint pages but keeps Collector ones", () => {
+  const full = read("llms-full.txt");
+  const sources = [...full.matchAll(/^Source: <([^>]*)> \(operationId `/gm)].map((m) => m[1]);
+  assert.deepStrictEqual(sources.filter((u) => u.includes("web-console")), [], "Web Console endpoint pages left in llms-full.txt");
+  assert.ok(sources.some((u) => u.includes("collector")), "Collector endpoint pages missing");
+  assert.ok(full.includes("# Check Service Health"));
+  const withoutPointer = (md) => md.replace(/^> For AI agents:.*\n\n/, "");
+  const overview = withoutPointer(read("docs/APIs-and-SDKs/Web-Console-API/absmartly-web-console-api.md"));
+  const collectorOverview = withoutPointer(read("docs/APIs-and-SDKs/SDK-API/absmartly-collector-api.md"));
+  assert.ok(full.includes(`${overview}\n\n---\n\n`), "Web Console API overview page missing");
+  assert.ok(full.includes(`${collectorOverview}\n\n---\n\n`), "Collector API overview page missing");
+  assert.ok(full.includes(`${WC_URL}llms.txt`), "note pointing to the API index");
+});
+
+buildTest("llms-full.txt has at most one agent pointer line", () => {
+  const pointers = read("llms-full.txt").split("For AI agents:").length - 1;
+  assert.ok(pointers <= 1, `${pointers} pointer lines`);
+});
+
+buildTest("every generated .md page is under 50,000 characters", () => {
+  const walk = (dir) =>
+    fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+      const p = path.join(dir, e.name);
+      return e.isDirectory() ? walk(p) : e.name.endsWith(".md") ? [p] : [];
+    });
+  for (const file of walk(path.join(buildDir, "docs"))) {
+    const size = fs.readFileSync(file, "utf8").length;
+    assert.ok(size < 50000, `${path.relative(buildDir, file)} is ${size} chars`);
+  }
+});
+
+buildTest("page Markdown starts with the agent pointer line (before the H1) and the HTML carries it", () => {
+  const md = read("docs/glossary.md");
+  const lines = md.split("\n");
+  assert.match(lines[2], /^# /);
+  // Markdown conversion renders bare URLs as autolinks.
+  const autolinked = pointerLine(`${SITE}/docs/glossary`, SITE).replace(/https:[^ ]*?(\.md|\.txt)/g, "<$&>");
+  assert.strictEqual(lines[0], autolinked);
+  assert.strictEqual(md.split("For AI agents:").length - 1, 1);
+  const html = read("docs/glossary/index.html");
+  assert.ok(html.includes("For AI agents: this page is available as Markdown at"));
+  assert.ok(html.includes(`${SITE}/docs/glossary.md`) && html.includes(`${SITE}/llms.txt`));
+  assert.ok(!/<p[^>]*>For AI agents/.test(html), "pointer must not be a <p> (Algolia)");
+  assert.match(html, /<div[^>]*class="agent-pointer[^"]*"[^>]*aria-hidden="true"|<div[^>]*aria-hidden="true"[^>]*class="agent-pointer/, "pointer must be aria-hidden");
+});
+
+buildTest("the SSO page's Markdown URLs are percent-encoded and match the llms.txt entry", () => {
+  const rel = "docs/Third-party-integrations/SSO/Okta SAML Setup";
+  const listed = read("llms.txt").match(/\[SAML SSO - Okta\]\((https:[^)]*)\)/);
+  assert.ok(listed, "Okta page listed in llms.txt");
+  const encoded = `${SITE}/${rel.replace(/ /g, "%20")}.md`;
+  assert.strictEqual(listed[1], encoded);
+  assert.ok(fs.existsSync(path.join(buildDir, decodeURI(new URL(encoded).pathname))), "encoded .md URL does not resolve");
+  const pointer = read(`${rel}.md`).split("\n")[0];
+  assert.ok(pointer.includes(`<${encoded}>`), pointer);
+  assert.ok(!new RegExp(`${SITE_PATTERN}/[^ >)]* `).test(pointer), `raw space in pointer URL: ${pointer}`);
+  const html = read(`${rel}/index.html`);
+  assert.ok(html.includes(`type="text/markdown" href="${encoded}"`), "alternate link not encoded");
+  // (The "Edit this page" link to the .mdx source on GitHub is Docusaurus's own.)
+  assert.ok(!/SAML Setup\.md(?!x)/.test(html), "raw-space .md URL in the HTML");
+});
+
+buildTest("an API endpoint .md has exactly one pointer line", () => {
+  const md = read("docs/APIs-and-SDKs/SDK-API/collector-health-check.md");
+  assert.strictEqual(md.split("For AI agents:").length - 1, 1);
+});
+
+buildTest("llms.txt descriptions never start with the pointer", () => {
+  for (const [rel, text] of Object.entries(agentIndexes())) assert.ok(!/: For AI agents/.test(text), rel);
+});
+
+buildTest("doc and API pages render the Copy page menu; it stays out of the Markdown", () => {
+  for (const rel of ["docs/glossary/index.html", "docs/APIs-and-SDKs/SDK-API/collector-health-check/index.html"]) {
+    const html = read(rel);
+    assert.ok(html.includes("page-ai-actions"), `${rel}: menu wrapper`);
+    assert.ok(/<button[^>]*aria-haspopup="menu"[^>]*aria-expanded="false"/.test(html), `${rel}: trigger`);
+    assert.ok(html.includes("Copy page"), `${rel}: label`);
+    assert.ok(!/<li[^>]*>[^<]*Copy page/.test(html), `${rel}: must not be an li (Algolia)`);
+  }
+  for (const rel of ["docs/glossary.md", "docs/APIs-and-SDKs/SDK-API/collector-health-check.md"]) {
+    const md = read(rel);
+    assert.ok(!md.includes("Copy page") && !md.includes("Open in Claude"), `${rel}: menu leaked into Markdown`);
+  }
+});
+
+buildTest("canonical URLs and sitemap entries use the trailing-slash form", () => {
+  const html = read("docs/glossary/index.html");
+  assert.match(html, new RegExp(`<link[^>]*rel="canonical"[^>]*href="${SITE_PATTERN}/docs/glossary/"`));
+  const locs = [...read("sitemap.xml").matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => m[1]);
+  const docs = locs.filter((u) => u.startsWith(`${SITE}/docs/`));
+  assert.ok(docs.length > 100, `only ${docs.length} docs URLs in sitemap`);
+  assert.deepStrictEqual(docs.filter((u) => !u.endsWith("/")), []);
+});
+
+buildTest("config-api's SDK Guide overview link points at the SDK docs index, not itself", () => {
+  const html = read("docs/APIs-and-SDKs/SDK-Documentation/config-api/index.html");
+  assert.match(html, /<a [^>]*href="\/docs\/APIs-and-SDKs\/SDK-Documentation\/">SDK Guide overview<\/a>/);
+  const md = read("docs/APIs-and-SDKs/SDK-Documentation/config-api.md");
+  assert.ok(md.includes(`[SDK Guide overview](${SITE}/docs/APIs-and-SDKs/SDK-Documentation.md)`));
+});
+
+buildTest("Markdown copies stay at <route>.md and link to <route>.md", () => {
+  assert.ok(fs.existsSync(path.join(buildDir, "docs/glossary.md")));
+  assert.ok(!fs.existsSync(path.join(buildDir, "docs/glossary/.md")));
+  assert.ok(!fs.existsSync(path.join(buildDir, "docs/glossary/index.md")));
+  const md = read("docs/APIs-and-SDKs/SDK-Documentation/getting-started.md");
+  assert.ok(!/\/\.md(?=[)?#\s])/.test(md), "found a /.md link");
+  assert.match(md, new RegExp(`\\(${SITE_PATTERN}/docs/[^)\\s]*\\.md(?:#[^)\\s]*)?\\)`));
+});
+
+buildTest("robots.txt allows crawling, blocks /search and points at the sitemap", () => {
+  const robots = read("robots.txt");
+  assert.match(robots, /^User-agent: \*$/m);
+  assert.match(robots, /^Disallow: \/search$/m);
+  assert.match(robots, /^Allow: \/$/m);
+  assert.ok(robots.includes("Sitemap: https://docs.absmartly.com/sitemap.xml"));
+  assert.ok(robots.includes("https://docs.absmartly.com/llms.txt"));
+});
+
+buildTest("sitemap has no /search or /blog URLs", () => {
+  const locs = [...read("sitemap.xml").matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]).pathname);
+  assert.deepStrictEqual(locs.filter((p) => /^\/(search|blog)(\/|$)/.test(p)), []);
+});
+
+buildTest("hand-written docs have lastmod and generated API pages do not (full history only)", (t) => {
+  const { execSync } = require("child_process");
+  let shallow;
+  try {
+    shallow = execSync("git rev-parse --is-shallow-repository", { cwd: buildDir, stdio: ["ignore", "pipe", "ignore"] }).toString().trim();
+  } catch {
+    return t.skip("no git");
+  }
+  if (shallow !== "false") return t.skip("shallow clone: dates disabled by config");
+  const entries = [...read("sitemap.xml").matchAll(/<url>([\s\S]*?)<\/url>/g)].map((m) => m[1]);
+  const hasLastmod = (e) => /<lastmod>/.test(e);
+  const loc = (e) => e.match(/<loc>([^<]+)/)[1];
+  const glossary = entries.find((e) => loc(e).endsWith("/docs/glossary/"));
+  assert.ok(glossary && hasLastmod(glossary), "glossary has no lastmod");
+  const api = entries.filter((e) => /\/APIs-and-SDKs\/(Web-Console-API|SDK-API)\/[^/]+\/$/.test(loc(e)));
+  assert.ok(api.length > 50, `${api.length} API entries`);
+  assert.deepStrictEqual(api.filter(hasLastmod).map(loc), []);
+  const html = read("docs/APIs-and-SDKs/Web-Console-API/0100-000-list-experiments/index.html");
+  assert.ok(!html.includes("Last updated"));
+  assert.ok(read("docs/glossary/index.html").includes("Last updated"));
+});
+
+buildTest("hand-written page titles are unique", () => {
+  const seen = new Map();
+  for (const f of fs.readdirSync(path.join(buildDir, "docs"), { recursive: true })) {
+    if (!String(f).endsWith("index.html")) continue;
+    const m = read(path.join("docs", String(f))).match(/<title[^>]*>([^<]*)/);
+    if (!m) continue;
+    seen.set(m[1], [...(seen.get(m[1]) || []), String(f)]);
+  }
+  assert.deepStrictEqual([...seen].filter(([, v]) => v.length > 1), []);
+});
+
+buildTest("Web Console API page titles are the readable spec summaries, unique", () => {
+  const dir = path.join(buildDir, "docs/APIs-and-SDKs/Web-Console-API");
+  const titles = fs.readdirSync(dir, { withFileTypes: true })
+    .filter((d) => d.isDirectory() && fs.existsSync(path.join(dir, d.name, "index.html")))
+    .map((d) => fs.readFileSync(path.join(dir, d.name, "index.html"), "utf8").match(/<title[^>]*>([^<]*)/)[1]);
+  assert.ok(titles.length >= 270, `${titles.length} pages`);
+  assert.deepStrictEqual(titles.filter((t) => t.includes("[")), []);
+  assert.deepStrictEqual(titles.filter((t, i) => titles.indexOf(t) !== i), []);
+});
+
+buildTest("redirects of renamed API pages point from a missing page to a built one", () => {
+  const rules = read("_redirects").split("\n")
+    .map((l) => l.trim().split(/\s+/))
+    .filter(([from]) => from && from.startsWith("/docs/APIs-and-SDKs/Web-Console-API/0"));
+  assert.ok(rules.length >= 2, "no API rename redirects");
+  const built = (p) => fs.existsSync(path.join(buildDir, p.endsWith("/") ? `${p}index.html` : p));
+  for (const [from, to] of rules) {
+    assert.ok(!built(from) && !built(`${from}/`), `${from} still exists`);
+    assert.ok(built(to), `${to} missing`);
+  }
+});
+
+buildTest("no hand-written page's H1 is a bare generic heading", () => {
+  const generic = new Set(["# Overview", "# Authentication", "# Experiment Templates"]);
+  const apiDir = /^APIs-and-SDKs\/(Web-Console-API|SDK-API)\//;
+  const bare = fs.readdirSync(path.join(buildDir, "docs"), { recursive: true }).map(String)
+    .filter((f) => f.endsWith(".md") && !apiDir.test(f))
+    .filter((f) => generic.has(read(path.join("docs", f)).split("\n").find((l) => l.startsWith("# "))));
+  assert.deepStrictEqual(bare, []);
+});

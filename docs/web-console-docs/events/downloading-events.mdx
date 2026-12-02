@@ -7,12 +7,12 @@ import Image from "../../../src/components/Image"
 
 # Downloading Events
 
-Raw event data can be downloaded directly from an experiment's overview page or from the [Events Page](the-events-page).
+Raw event data can be downloaded directly from an experiment's overview page or from the [Events Page](the-events-page.mdx).
 
 :::note The `flags` column depends on which export you use
 Experiment-overview exports are already filtered to effective participants, so
 you can use them as-is. Events-page exports are raw and still include
-non-participants, so you'll need the [`flags` field](exposure-events#the-flags-field)
+non-participants, so you'll need the [`flags` field](exposure-events.mdx#the-flags-field)
 to filter them. Count a raw export without it and your participant numbers come
 out too high, and one visitor can show up on more than one variant. Each section
 below spells out which case applies.
@@ -47,7 +47,7 @@ Downloading events from the Events page makes it possible to select which events
 :::warning This export is raw
 An events-page export isn't filtered the way an experiment export is, so
 non-participants are still in there. Apply the
-[`flags` field](exposure-events#the-flags-field) yourself before you count
+[`flags` field](exposure-events.mdx#the-flags-field) yourself before you count
 participants.
 :::
 

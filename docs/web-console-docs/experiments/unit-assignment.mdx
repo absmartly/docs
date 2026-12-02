@@ -15,7 +15,7 @@ In the redesigned experiment form, the **Unit assignments** section decides whic
 - [Override rules](#override-rules): units forced into a variant, or into their own traffic split, and excluded from the analysis
 - [Assignment summary](#assignment-summary): a live view of how every unit will be assigned
 
-The tracking unit and the applications are set in the **Tracking** section, just above. See [Create an experiment](./creating-an-experiment#tracking-unit) for more details on choosing them.
+The tracking unit and the applications are set in the **Tracking** section, just above. See [Create an experiment](./creating-an-experiment.mdx#tracking-unit) for more details on choosing them.
 
 ## Eligibility rules
 
@@ -28,7 +28,7 @@ The rules are shown in the **Experiment rules** card, under **Eligibility**. Eac
 The **Audience enforced** switch decides what happens to units which don't match the eligibility rules:
 
 - **Audience enforced**: only units matching the eligibility rules take part in the experiment. Other units are shown the control variant, but their data is not tracked.
-- **Audience not enforced**: every unit takes part, and it is up to you to make sure only eligible units are shown the experiment in your code. ABsmartly shows an [audience mismatch](./experiment-health-checks#audience-mismatch) warning when units not matching the rules are exposed.
+- **Audience not enforced**: every unit takes part, and it is up to you to make sure only eligible units are shown the experiment in your code. ABsmartly shows an [audience mismatch](./experiment-health-checks.mdx#audience-mismatch) warning when units not matching the rules are exposed.
 
 ## Traffic allocation and variant split
 

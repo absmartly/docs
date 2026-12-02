@@ -1,6 +1,3 @@
-// Rewrites Docusaurus theme markup (tabs, code blocks, admonitions, details)
-// into plain HTML so the llms-txt HTML -> Markdown conversion keeps its meaning.
-
 const el = (tagName, properties, children) => ({
   type: "element",
   tagName,
@@ -114,7 +111,13 @@ function transform(node) {
     // Drop heading permalink anchors ("Direct link to ...") and icons.
     if (hasClass(child, "hash-link") || child.tagName === "svg") continue;
 
+    if (hasClass(child, "page-ai-actions")) continue;
+
     let replacement = null;
+    if (hasClass(child, "agent-pointer")) {
+      next.push(el("blockquote", {}, [el("p", {}, child.children)]));
+      continue;
+    }
     if (hasClass(child, "theme-code-block")) replacement = convertCodeBlock(child);
     else if (hasClass(child, "tabs-container")) replacement = convertTabs(child);
     else if (hasClass(child, "theme-admonition")) replacement = convertAdmonition(child);

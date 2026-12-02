@@ -14,11 +14,11 @@ Composite goals are useful when the same outcome is tracked under different goal
 - A sign-up event was renamed from `signup` to `registration` and older code still sends the old name
 - Several micro-conversions such as `add_to_wishlist`, `share_product` and `save_for_later` together describe engagement
 
-Instead of building a separate metric for each goal, you create one composite goal and build your [metrics](../metrics/overview) on top of it, exactly as you would with any other goal.
+Instead of building a separate metric for each goal, you create one composite goal and build your [metrics](../metrics/overview.mdx) on top of it, exactly as you would with any other goal.
 
 ## Creating a composite goal
 
-Composite goals are created from `Settings` > `Goals`, in the same way as any other [goal](./create).
+Composite goals are created from `Settings` > `Goals`, in the same way as any other [goal](./create.mdx).
 
 1. Enter a **Goal name** and a **Description**
 2. Set **Goal type** to `Composite Goal`
@@ -61,7 +61,7 @@ Component goals don't always use the same names for the same data. For example, 
 | `revenue`               | `total`       | `amount`      |
 | `currency`              | `currency`    | `currency_code` |
 
-The mapped properties can then be used in metrics built on the composite goal, both as the metric's [property](../metrics/create#property) and in [property filters](../metrics/create#property-filters).
+The mapped properties can then be used in metrics built on the composite goal, both as the metric's [property](../metrics/create.mdx#property) and in [property filters](../metrics/create.mdx#property-filters).
 
 ## Using composite goals in metrics
 
@@ -73,9 +73,9 @@ For example, with a composite goal `purchase` combining `payment_web` and `payme
 - A **goal property** metric on `revenue` sums `total` from `payment_web` and `amount` from `payment_app`
 
 :::info
-Composite goals cannot currently be used as the foreign goal of a [goal relation](../metrics/create#goal-relations), such as a cancellation or a refund.
+Composite goals cannot currently be used as the foreign goal of a [goal relation](../metrics/create.mdx#goal-relations), such as a cancellation or a refund.
 :::
 
 ## Tracking composite goals
 
-Nothing changes in your code. Composite goals are built from the goals you already track with the SDK's `track` method, so you don't send events for the composite goal itself. See [Goal Events](../../events/goal-events) for more details on tracking goals.
+Nothing changes in your code. Composite goals are built from the goals you already track with the SDK's `track` method, so you don't send events for the composite goal itself. See [Goal Events](../../events/goal-events.mdx) for more details on tracking goals.

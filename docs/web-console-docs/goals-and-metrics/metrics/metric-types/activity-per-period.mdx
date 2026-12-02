@@ -30,11 +30,11 @@ Three users are exposed to the experiment:
 
 In the experiment results, this group would show a **Value** of 3 (2 + 1 + 0 active days in total) and a **Mean** of 3 / 3 = **1.0** active day per participant.
 
-Compare that with a [`Goal Count`](./goal-count) on the same goal, which counts every event: Ana 3, Ben 12 and Cara 0, so a **Value** of 15 and a **Mean** of 5. Ben's burst of activity dominates the count, while the activity period count shows that Ana came back on more days.
+Compare that with a [`Goal Count`](./goal-count.mdx) on the same goal, which counts every event: Ana 3, Ben 12 and Cara 0, so a **Value** of 15 and a **Mean** of 5. Ben's burst of activity dominates the count, while the activity period count shows that Ana came back on more days.
 
 ## Creating the metric
 
-When [creating a metric](../create), choose `Goal Activity Period Count` as the metric type, then:
+When [creating a metric](../create.mdx), choose `Goal Activity Period Count` as the metric type, then:
 
 1. Select the goal you want to measure, for example `app_open`.
 2. Set the **Activity interval**: a number and a unit (`Hours`, `Days` or `Weeks`).
@@ -50,7 +50,7 @@ Because the slots don't start at the user's exposure, a user's first period can 
 
 ## Reading the results
 
-In the [metric results table](../../../experiments/interpreting-metrics-in-experiment-results), **Value** is the total number of active periods across all participants in the variant, and **Mean** is that total divided by the number of participants. The impact is calculated on the Mean, as with other continuous metrics such as `Goal Count`.
+In the [metric results table](../../../experiments/interpreting-metrics-in-experiment-results.mdx), **Value** is the total number of active periods across all participants in the variant, and **Mean** is that total divided by the number of participants. The impact is calculated on the Mean, as with other continuous metrics such as `Goal Count`.
 
 If CUPED is active for the metric, both Value and Mean are CUPED-adjusted, so they won't match the raw count of active periods and can be fractional. Configuring CUPED isn't always enough: if the pre-exposure covariate doesn't correlate well enough with the metric, or the adjustment wouldn't reduce variance, ABsmartly falls back to the unadjusted values.
 
@@ -61,7 +61,7 @@ Because the value counts periods rather than dividing by them, it grows the long
 - `Active days`: goal `app_open`, interval `1 day`. How many different days users opened the app.
 - `Active weeks with a purchase`: goal `purchase`, interval `1 week`. How many different weeks users bought something.
 - `Active hours watching`: goal `video_play`, interval `1 hour`. How many different hours users started a video.
-- `Purchases per active day`: a [Ratio](./ratio) metric with a `Goal Count` of `purchase` as the numerator and a `Goal Activity Period Count` of `app_open` (1 day) as the denominator.
+- `Purchases per active day`: a [Ratio](./ratio.mdx) metric with a `Goal Count` of `purchase` as the numerator and a `Goal Activity Period Count` of `app_open` (1 day) as the denominator.
 
 ## Good to know
 
@@ -69,5 +69,5 @@ Because the value counts periods rather than dividing by them, it grows the long
 - Less sensitive to bursts than `Goal Count`, because repeat events in the same period add nothing.
 - Filters on the goal apply before periods are counted, so `Active days with a purchase in category ZYZ123` only counts days with a matching purchase.
 - If you cancel goal events, a period stops counting only when every event in it has been cancelled.
-- If you use [CUPED](../variance-reduction-cuped), the pre-exposure covariate is the same count of active periods, measured over the lookback window before exposure.
+- If you use [CUPED](../variance-reduction-cuped.mdx), the pre-exposure covariate is the same count of active periods, measured over the lookback window before exposure.
 - Changing the activity interval changes what the metric means and requires a new metric version.

@@ -13,6 +13,26 @@
     Content-Type = "text/plain; charset=utf-8"
     Access-Control-Allow-Origin = "*"
 
+# The Web Console API endpoint index (linked from /llms.txt).
+[[headers]]
+  for = "/docs/APIs-and-SDKs/Web-Console-API/llms.txt"
+  [headers.values]
+    Content-Type = "text/plain; charset=utf-8"
+    Access-Control-Allow-Origin = "*"
+
+# The per-resource Web Console API endpoint lists (linked from the endpoint index).
+[[headers]]
+  for = "/docs/APIs-and-SDKs/Web-Console-API/llms/*.txt"
+  [headers.values]
+    Content-Type = "text/plain; charset=utf-8"
+    Access-Control-Allow-Origin = "*"
+
+# The full dump duplicates every page; keep it out of search results.
+[[headers]]
+  for = "/llms-full.txt"
+  [headers.values]
+    X-Robots-Tag = "noindex"
+
 # Page URLs return HTML or Markdown depending on the Accept header. Netlify
 # rewrites a Vary header set by the edge function on 200 responses, so declare
 # it here as well so downstream caches keep the two variants apart.

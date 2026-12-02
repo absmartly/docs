@@ -11,7 +11,7 @@ import Image from "../../../src/components/Image";
 Warehouse Native lets you run experiments directly on data that lives in your own data warehouse. Instead of sending events to ABsmartly's collectors, you point ABsmartly at your existing tables — exposures, goals, and attributes — and it takes care of the rest.
 
 :::tip New to Warehouse Native?
-This guide covers connecting and configuring a data source. If you're deciding between **Hybrid** and **Fully** Warehouse Native first, read [Warehouse Native Modes](./modes).
+This guide covers connecting and configuring a data source. If you're deciding between **Hybrid** and **Fully** Warehouse Native first, read [Warehouse Native Modes](./modes.mdx).
 :::
 
 Getting started takes three steps:
@@ -27,7 +27,7 @@ Getting started takes three steps:
 To begin, navigate to **Settings → Data Sources** and click **Add data source**.
 
 :::note The default data source
-Every installation ships with a built-in **default** data source, managed by ABsmartly. In [Hybrid mode](./modes#hybrid-warehouse-native) you keep this default and add external data sources for your goals. In [Fully mode](./modes#fully-warehouse-native) your own warehouse becomes the default. Exposure events always come from the default data source, so which one is the default determines your mode.
+Every installation ships with a built-in **default** data source, managed by ABsmartly. In [Hybrid mode](./modes.mdx#hybrid-warehouse-native) you keep this default and add external data sources for your goals. In [Fully mode](./modes.mdx#fully-warehouse-native) your own warehouse becomes the default. Exposure events always come from the default data source, so which one is the default determines your mode.
 :::
 
 You'll see a form with two sections: general information about the data source, and the connection credentials specific to your warehouse type.
@@ -40,11 +40,11 @@ Start by giving your data source a **name** and an optional **description**. The
 
 Select your warehouse from the **Database type** dropdown. ABsmartly supports five warehouse types — follow the guide for yours:
 
-- **[BigQuery](./connect/bigquery)**
-- **[Snowflake](./connect/snowflake)**
-- **[ClickHouse](./connect/clickhouse)**
-- **[Redshift](./connect/redshift)**
-- **[Databricks](./connect/databricks)**
+- **[BigQuery](./connect/bigquery.mdx)**
+- **[Snowflake](./connect/snowflake.mdx)**
+- **[ClickHouse](./connect/clickhouse.mdx)**
+- **[Redshift](./connect/redshift.mdx)**
+- **[Databricks](./connect/databricks.mdx)**
 
 Each guide walks you through the specific credentials needed and how to test the connection.
 
@@ -59,7 +59,7 @@ With your warehouse connected, the next step is to tell ABsmartly where your exp
 For each table, you can either use the **Column mapping** tab to select columns from a dropdown, or switch to the **SQL query** tab to write a custom query.
 
 :::note Which tables apply to your data source
-Exposures always come from the **[default data source](./modes#the-default-data-source)**, so the exposure mapping below matters most on whichever data source is your default. On an **external** (non-default) data source used in [Hybrid mode](./modes#hybrid-warehouse-native), you'll typically map only the **goals** table — exposures are brought in automatically through the [Exposures import](#step-4-configure-exposures-import-hybrid-only) setup rather than mapped here.
+Exposures always come from the **[default data source](./modes.mdx#the-default-data-source)**, so the exposure mapping below matters most on whichever data source is your default. On an **external** (non-default) data source used in [Hybrid mode](./modes.mdx#hybrid-warehouse-native), you'll typically map only the **goals** table — exposures are brought in automatically through the [Exposures import](#step-4-configure-exposures-import-hybrid-only) setup rather than mapped here.
 :::
 
 ### Exposure table
@@ -151,7 +151,7 @@ Without this table, experiments will still work — but JSON-property auto-compl
 :::
 
 :::note
-On BigQuery with a **Staging dataset** set, the `json_layouts` table lives in the staging dataset instead. With **Trust relationship** authentication, JSON layouts are turned off until you set one. With **Service account key (JSON)** and no staging dataset, JSON layouts use the ABsmartly dataset. See [Create the staging dataset](./connect/bigquery#4-create-the-staging-dataset).
+On BigQuery with a **Staging dataset** set, the `json_layouts` table lives in the staging dataset instead. With **Trust relationship** authentication, JSON layouts are turned off until you set one. With **Service account key (JSON)** and no staging dataset, JSON layouts use the ABsmartly dataset. See [Create the staging dataset](./connect/bigquery.mdx#4-create-the-staging-dataset).
 :::
 
 ---
@@ -181,13 +181,13 @@ ABsmartly will show a preview of the computed schedule in both UTC and your loca
 Match the frequency to your actual ETL schedule. If your data lands once a day at 8 AM UTC, use **Daily at specific time** with a 480-minute offset. Querying more often than data arrives just adds unnecessary load to your warehouse.
 :::
 
-Save the data source. If you're setting up [Fully Warehouse Native](./modes#fully-warehouse-native) and this warehouse is your **default** data source, you're done - ABsmartly will start querying your warehouse on the configured schedule and your experiment data will flow through automatically. The built-in ABsmartly-managed default data source needs no such configuration, since it isn't a warehouse of yours. If you're connecting an **external** data source for [Hybrid mode](./modes#hybrid-warehouse-native), continue to Step 4.
+Save the data source. If you're setting up [Fully Warehouse Native](./modes.mdx#fully-warehouse-native) and this warehouse is your **default** data source, you're done - ABsmartly will start querying your warehouse on the configured schedule and your experiment data will flow through automatically. The built-in ABsmartly-managed default data source needs no such configuration, since it isn't a warehouse of yours. If you're connecting an **external** data source for [Hybrid mode](./modes.mdx#hybrid-warehouse-native), continue to Step 4.
 
 ---
 
 ## Step 4: Configure exposures import _(Hybrid only)_
 
-This step only applies to **external** (non-default) data sources — the setup used in [Hybrid Warehouse Native](./modes#hybrid-warehouse-native). If your warehouse is the default data source, you can skip it.
+This step only applies to **external** (non-default) data sources — the setup used in [Hybrid Warehouse Native](./modes.mdx#hybrid-warehouse-native). If your warehouse is the default data source, you can skip it.
 
 In Hybrid mode, a goal can live in an external warehouse, but exposures come from the default data source (managed by ABsmartly). To compute metrics for such a goal, ABsmartly needs to make those exposures available to your external warehouse. It does this through an object store that you provide - you point ABsmartly at a storage location it can use, and your warehouse reads the exposures from there.
 
@@ -198,11 +198,11 @@ The **Exposures staging** section configures that storage location:
 | **Object store URL** | The bucket/prefix ABsmartly uses to stage exposures for your warehouse. The accepted scheme depends on your warehouse (for example, `gs://` for BigQuery, `s3://` for Redshift, and `s3://`, `gs://`, or `azure://` for Snowflake). |
 | **Credentials** | The access needed to read and write that location — an access key/secret for ClickHouse, a stage name for Snowflake, an IAM role ARN for Redshift. Databricks needs no extra credentials. For BigQuery, pick the method in the section's own **Authentication** dropdown: **Access key (HMAC)** (the default, an access key/secret) or **Trust relationship**. |
 
-With **Trust relationship** on BigQuery, the access key and secret fields are replaced by ABsmartly's service account email: grant that service account **Storage Object User** (`roles/storage.objectUser`) on the staging bucket. The dropdown is independent of the data source's own **Authentication** setting, but BigQuery always reads the staged files with the data source's credentials. That service account needs access to the bucket too: **Storage Object User** for ABsmartly's service account under Trust relationship (see [Grant access to the exposures staging bucket](./connect/bigquery#5-grant-access-to-the-exposures-staging-bucket-hybrid-only)), or **Storage Object Viewer** (`roles/storage.objectViewer`) for your own service account under Service account key (JSON).
+With **Trust relationship** on BigQuery, the access key and secret fields are replaced by ABsmartly's service account email: grant that service account **Storage Object User** (`roles/storage.objectUser`) on the staging bucket. The dropdown is independent of the data source's own **Authentication** setting, but BigQuery always reads the staged files with the data source's credentials. That service account needs access to the bucket too: **Storage Object User** for ABsmartly's service account under Trust relationship (see [Grant access to the exposures staging bucket](./connect/bigquery.mdx#5-grant-access-to-the-exposures-staging-bucket-hybrid-only)), or **Storage Object Viewer** (`roles/storage.objectViewer`) for your own service account under Service account key (JSON).
 
 With **Access key (HMAC)**, the `storage.restrictAuthTypes` organization policy on the bucket's project must allow HMAC authentication.
 
-On BigQuery, Hybrid exposures import requires a [staging dataset](./connect/bigquery#4-create-the-staging-dataset) with either **Service account key (JSON)** or **Trust relationship** as the data source's authentication, regardless of the exposures staging **Authentication** choice. The import creates its temporary external table there. ABsmartly won't save a data source with an exposures import, or run **Test exposures import**, until you set a **Staging dataset**. A data source saved earlier without a staging dataset keeps failing Hybrid metric queries until you add one, and its next save requires it. Put the bucket in the same location as the staging and source datasets, or, for a `US` or `EU` multi-region dataset, in a single region inside that multi-region (for example `europe-west1` for `EU`).
+On BigQuery, Hybrid exposures import requires a [staging dataset](./connect/bigquery.mdx#4-create-the-staging-dataset) with either **Service account key (JSON)** or **Trust relationship** as the data source's authentication, regardless of the exposures staging **Authentication** choice. The import creates its temporary external table there. ABsmartly won't save a data source with an exposures import, or run **Test exposures import**, until you set a **Staging dataset**. A data source saved earlier without a staging dataset keeps failing Hybrid metric queries until you add one, and its next save requires it. Put the bucket in the same location as the staging and source datasets, or, for a `US` or `EU` multi-region dataset, in a single region inside that multi-region (for example `europe-west1` for `EU`).
 
 :::note
 Staged files are cached and reused for a short window, then cleaned up automatically — no manual cleanup is required. For defense in depth, you can also add a bucket lifecycle rule (e.g. "delete objects older than 1 day") as a backstop.
@@ -210,4 +210,4 @@ Staged files are cached and reused for a short window, then cleaned up automatic
 
 Save the data source once the exposures import is configured. ABsmartly will then query your warehouse on the configured schedule, evaluating your externally-sourced goals against the exposures automatically.
 
-In [Fully Warehouse Native](./modes#fully-warehouse-native), your warehouse is the default and already holds the exposures, so this step doesn't apply.
+In [Fully Warehouse Native](./modes.mdx#fully-warehouse-native), your warehouse is the default and already holds the exposures, so this step doesn't apply.

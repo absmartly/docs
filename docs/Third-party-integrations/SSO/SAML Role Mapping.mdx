@@ -62,7 +62,7 @@ details.
 
 ### Okta
 
-Add the attributes alongside the others in **Attribute Statements** (see [the Okta setup guide](./Okta%20SAML%20Setup)).
+Add the attributes alongside the others in **Attribute Statements** (see [the Okta setup guide](./Okta%20SAML%20Setup.mdx)).
 For `roles`, use an Okta expression that returns the values you want, such as `user.title` for the job title.
 Okta also supports group attribute statements if you'd rather send group memberships. See Okta's guide to
 [defining attribute statements](https://help.okta.com/en-us/content/topics/apps/define-attribute-statements.htm)
@@ -71,7 +71,7 @@ and the [Okta Expression Language reference](https://developer.okta.com/docs/ref
 ### Azure
 
 In **Attributes & Claims**, click **Add new claim** and leave **Namespace** empty so the claim name is just
-`roles` or `roleMapping` (see [the Azure setup guide](./Azure%20SAML%20Setup)). Microsoft lets you use either a
+`roles` or `roleMapping` (see [the Azure setup guide](./Azure%20SAML%20Setup.mdx)). Microsoft lets you use either a
 user attribute or a fixed value as the claim's source. See Microsoft's guide to
 [customising SAML token claims](https://learn.microsoft.com/en-us/entra/identity-platform/saml-claims-customization).
 
@@ -81,7 +81,7 @@ Google maps directory fields and group memberships to SAML attributes. To send g
 **Group membership** in the app's attribute mapping and set **App attribute** to `roles`. Only the groups the
 user belongs to are sent, so naming the groups after your ABsmartly roles keeps things simple. See Google's
 guide to [setting up a custom SAML app](https://knowledge.workspace.google.com/admin/apps/set-up-your-own-custom-saml-app)
-and [the Google setup guide](./Google%20SAML%20Setup).
+and [the Google setup guide](./Google%20SAML%20Setup.mdx).
 
 ## When roles are applied
 

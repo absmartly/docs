@@ -27,7 +27,7 @@ Federated tokens can be enabled for two endpoints:
 This page describes what works with any identity provider. For the
 step-by-step setup of a specific provider, see its guide:
 
-- [Microsoft Entra ID](./microsoft-entra-id)
+- [Microsoft Entra ID](./microsoft-entra-id.mdx)
 
 :::info Enabled on request
 Federated tokens are off by default. ABsmartly support turns them on for your
@@ -137,7 +137,7 @@ providers often issue different identifiers to different applications, and
 some put a changeable login or email in `sub`. Configure a SAML assertion
 attribute that contains exactly the value your access tokens carry in the
 subject claim, and tell ABsmartly support its name. For Entra ID, see
-[the SAML attribute setup](./microsoft-entra-id#link-users-through-saml-sso).
+[the SAML attribute setup](./microsoft-entra-id.mdx#link-users-through-saml-sso).
 
 When a user signs in through that SAML provider, ABsmartly records the link,
 and the tenant from the assertion if it carries one. Every user must sign in
@@ -229,7 +229,7 @@ opaque access tokens, so use a custom authorization server.
 How your backend gets the token depends on your identity provider:
 
 - **Microsoft Entra ID** uses the On-Behalf-Of flow. See
-  [Request a token with the On-Behalf-Of flow](./microsoft-entra-id#request-a-token-with-the-on-behalf-of-flow).
+  [Request a token with the On-Behalf-Of flow](./microsoft-entra-id.mdx#request-a-token-with-the-on-behalf-of-flow).
 - **Providers that support OAuth 2.0 Token Exchange**
   ([RFC 8693](https://www.rfc-editor.org/rfc/rfc8693)) exchange the user's
   token at the token endpoint with
@@ -498,11 +498,11 @@ with the [token requirements](#token-requirements).
 | An MCP tool call that runs for more than five minutes fails partway with `401` | The internal credential the MCP server uses for each request is valid for five minutes | Split the work into shorter tool calls |
 
 For provider-specific problems, see the provider guide, for example
-[Microsoft Entra ID troubleshooting](./microsoft-entra-id#troubleshooting).
+[Microsoft Entra ID troubleshooting](./microsoft-entra-id.mdx#troubleshooting).
 
 ## Related
 
-- [Microsoft Entra ID](./microsoft-entra-id) — step-by-step setup for Entra ID
+- [Microsoft Entra ID](./microsoft-entra-id.mdx) — step-by-step setup for Entra ID
 - [Platform API](/docs/APIs-and-SDKs/Web-Console-API/absmartly-web-console-api)
   — the REST API reference
 - [MCP Server authentication](/docs/APIs-and-SDKs/MCP-Server/authentication)

@@ -32,11 +32,11 @@ In the experiment results, this group would show a **Value** of `3 days, 2 hrs` 
 
 Ana's second purchase on Wednesday adds nothing, and Cara pulls the Mean down even though she never bought anything.
 
-Compare that with a [`Goal Unique Count`](./goal-unique-count) on the same goal, which counts whether each user purchased at all: Ana 1, Ben 1 and Cara 0, so a **Value** of 2 and a **Mean** of 66.67%. The unique count tells you how many users got there. The time to achievement adds how long they took, mixed with how many got there.
+Compare that with a [`Goal Unique Count`](./goal-unique-count.mdx) on the same goal, which counts whether each user purchased at all: Ana 1, Ben 1 and Cara 0, so a **Value** of 2 and a **Mean** of 66.67%. The unique count tells you how many users got there. The time to achievement adds how long they took, mixed with how many got there.
 
 ## Creating the metric
 
-When [creating a metric](../create), choose `Goal Time To Achievement` as the metric type, then:
+When [creating a metric](../create.mdx), choose `Goal Time To Achievement` as the metric type, then:
 
 1. Choose the **Impact**. It defaults to `Positive`. See [Choosing the impact](#choosing-the-impact) below.
 2. Select the **Goal** you want to measure, for example `purchase`.
@@ -48,7 +48,7 @@ Values and means are shown as durations, such as `1 day, 40 mins`, using the two
 
 ## Reading the results
 
-In the [metric results table](../../../experiments/interpreting-metrics-in-experiment-results), **Value** is the total time to first achievement across all participants in the variant, and **Mean** is that total divided by the number of participants, including those who never reached the goal. The impact is calculated on the Mean, as with other continuous metrics. If the metric uses CUPED, both Value and Mean are CUPED-adjusted.
+In the [metric results table](../../../experiments/interpreting-metrics-in-experiment-results.mdx), **Value** is the total time to first achievement across all participants in the variant, and **Mean** is that total divided by the number of participants, including those who never reached the goal. The impact is calculated on the Mean, as with other continuous metrics. If the metric uses CUPED, both Value and Mean are CUPED-adjusted.
 
 Because users who never reach the goal count as 0, the Mean goes **up** when more users reach the goal, even if nobody got there any faster. In the example above, if Cara had also bought on Friday at 09:00 (4 days after exposure), the Value would rise to `1 wk, 2 hrs` and the Mean to `2 days, 8 hrs`. The variant converted more users, but its Mean looks slower.
 
@@ -61,7 +61,7 @@ Always read it next to a `Goal Unique Count` on the same goal. If the unique cou
 
 ### Average time for users who reached the goal
 
-To measure the average wait only for users who reached the goal, create a [Ratio](./ratio) metric with:
+To measure the average wait only for users who reached the goal, create a [Ratio](./ratio.mdx) metric with:
 
 - a `Goal Time To Achievement` numerator on your goal, and
 - a `Goal Unique Count` denominator on the same goal, with the same property filters, time filters and cancellation.
@@ -81,7 +81,7 @@ Ratio metrics don't format their values as durations, so the result is a number 
 - `Time to first purchase`: goal `purchase`. How long users take to buy after entering the experiment.
 - `Time to first search`: goal `search`. How quickly users find and use search.
 - `Time to activation`: goal `onboarding_completed`. How long users take to finish onboarding.
-- `Average time to first purchase for buyers`: a [Ratio](./ratio) with a `Goal Time To Achievement` numerator and a `Goal Unique Count` denominator, both on `purchase`.
+- `Average time to first purchase for buyers`: a [Ratio](./ratio.mdx) with a `Goal Time To Achievement` numerator and a `Goal Unique Count` denominator, both on `purchase`.
 
 ## Good to know
 
@@ -89,4 +89,4 @@ Ratio metrics don't format their values as durations, so the result is a number 
 - Property filters and time filters decide which events can count as the first one, but the time is still measured from exposure. With a time filter of `Goal is achieved At least 4 days after first exposure`, a user who buys on day 3 and on day 6 has a value of 6 days.
 - If you add a cancellation (**Add cancellation** under **Goal relations**), a cancelled event no longer counts. The value becomes the time to the earliest event that hasn't been cancelled, so it can increase. If all of a user's events are cancelled, they go back to 0. Refunds and replacements aren't available for this metric type.
 - The values can have a very long tail, with a few users who took weeks. To limit their influence, set the **Outliers limit method**, for example to `Fixed` with a **Lower limit value** of `0` and an **Upper limit value** of `604800` (7 days, in seconds). Outlier limits only apply to users who reached the goal, so users who never did stay at 0.
-- If you use [CUPED](../variance-reduction-cuped), the pre-exposure covariate is the time from the start of the lookback window (the experiment start minus the lookback period) to the user's first goal event before exposure, or 0 if there was none.
+- If you use [CUPED](../variance-reduction-cuped.mdx), the pre-exposure covariate is the time from the start of the lookback window (the experiment start minus the lookback period) to the user's first goal event before exposure, or 0 if there was none.
