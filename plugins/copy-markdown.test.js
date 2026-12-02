@@ -16,7 +16,6 @@ test("uses clipboard.write with a promised ClipboardItem when available (keeps S
     }
   }
   const clipboard = {
-    // The item must be handed over synchronously, before the fetch resolves.
     write: async (items) => {
       calls.push("write");
       assert.ok(items[0] instanceof FakeItem);
@@ -93,14 +92,22 @@ test("an HTTP error leaves no unhandled rejection when clipboard.write fails wit
   assert.deepStrictEqual(unhandled, []);
 });
 
-test("an HTTP error leaves no unhandled rejection when there is no clipboard", async () => {
+test("with no clipboard, it rejects without fetching", async () => {
   const { copyMarkdown } = await load();
   const unhandled = [];
   const onUnhandled = (reason) => unhandled.push(reason);
   process.on("unhandledRejection", onUnhandled);
   try {
-    const fetch = async () => ({ ok: false, status: 404, text: async () => "nope" });
-    await assert.rejects(copyMarkdown("/x.md", { fetch, clipboard: undefined, ClipboardItem: undefined }));
+    let fetched = 0;
+    const fetch = async () => {
+      fetched++;
+      return { ok: false, status: 404, text: async () => "nope" };
+    };
+    await assert.rejects(
+      copyMarkdown("/x.md", { fetch, clipboard: undefined, ClipboardItem: undefined }),
+      /Clipboard unavailable/,
+    );
+    assert.strictEqual(fetched, 0);
     await new Promise((resolve) => setImmediate(resolve));
   } finally {
     process.off("unhandledRejection", onUnhandled);
