@@ -25,7 +25,14 @@ test("uses clipboard.write with a promised ClipboardItem when available (keeps S
     },
     writeText: async () => calls.push("writeText"),
   };
-  await copyMarkdown("/docs/x.md", { fetch: okFetch("# X"), clipboard, ClipboardItem: FakeItem });
+  let resolveFetch;
+  const response = new Promise((resolve) => {
+    resolveFetch = resolve;
+  });
+  const done = copyMarkdown("/docs/x.md", { fetch: async () => response, clipboard, ClipboardItem: FakeItem });
+  assert.deepStrictEqual(calls, ["write"]);
+  resolveFetch({ ok: true, status: 200, text: async () => "# X" });
+  await done;
   assert.deepStrictEqual(calls, ["write", "# X"]);
 });
 
@@ -79,6 +86,21 @@ test("an HTTP error leaves no unhandled rejection when clipboard.write fails wit
     const writeText = async () => assert.fail("must not write");
     class Item {}
     await assert.rejects(copyMarkdown("/x.md", { fetch, clipboard: { write, writeText }, ClipboardItem: Item }), /HTTP 404/);
+    await new Promise((resolve) => setImmediate(resolve));
+  } finally {
+    process.off("unhandledRejection", onUnhandled);
+  }
+  assert.deepStrictEqual(unhandled, []);
+});
+
+test("an HTTP error leaves no unhandled rejection when there is no clipboard", async () => {
+  const { copyMarkdown } = await load();
+  const unhandled = [];
+  const onUnhandled = (reason) => unhandled.push(reason);
+  process.on("unhandledRejection", onUnhandled);
+  try {
+    const fetch = async () => ({ ok: false, status: 404, text: async () => "nope" });
+    await assert.rejects(copyMarkdown("/x.md", { fetch, clipboard: undefined, ClipboardItem: undefined }));
     await new Promise((resolve) => setImmediate(resolve));
   } finally {
     process.off("unhandledRejection", onUnhandled);

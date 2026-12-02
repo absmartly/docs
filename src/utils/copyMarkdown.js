@@ -3,6 +3,7 @@ export async function copyMarkdown(url, deps = {}) {
   const fetchImpl = deps.fetch ?? ((...args) => window.fetch(...args));
   const clipboard = deps.clipboard ?? navigator.clipboard;
   const Item = "ClipboardItem" in deps ? deps.ClipboardItem : globalThis.ClipboardItem;
+  if (!clipboard) throw new Error("Clipboard unavailable");
 
   const text = Promise.resolve()
     .then(() => fetchImpl(url))
