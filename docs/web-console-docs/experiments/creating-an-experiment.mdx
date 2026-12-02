@@ -94,6 +94,8 @@ If the experiment is to be run across multiple platforms (Such as iOS, Android, 
 
 If the experiment is to run on a part of the product where visitors are not logged in, then an anonymous identifier stored in a cookie can be used to identify visitors.
 
+Assignment is deterministic: a given value of the tracking unit always gets the same variant of the experiment, across sessions and devices, unless the experiment is restarted with reshuffling or its split changes. See [Assignment is deterministic](../configuration/units.mdx#assignment-is-deterministic).
+
 :::info
 ABsmartly does not create nor use any third-party cookie. It is the responsibility of the experimenters to provide a unique identifier for the visitors of the experiment and if needed to store it in a first-party cookie.
 ::: 
