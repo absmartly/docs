@@ -311,6 +311,83 @@ buildTest("redirects of renamed API pages point from a missing page to a built o
   }
 });
 
+const redirectRules = () => read("_redirects").split("\n")
+  .map((l) => l.trim())
+  .filter((l) => l && !l.startsWith("#"))
+  .map((l) => l.split(/\s+/));
+
+// Netlify serves pages case-insensitively (mixed-case URLs 301 to lowercase), so redirect paths
+// are compared with built paths in lowercase, without the trailing slash.
+const pathKey = (p) => decodeURI(p.split("#")[0]).replace(/\/$/, "").toLowerCase();
+
+let builtPaths;
+let builtPages;
+// Lowercase "/docs/..." path -> path on disk, for every file and directory under build/docs.
+function builtPathMap() {
+  builtPaths ??= new Map(fs.readdirSync(path.join(buildDir, "docs"), { recursive: true }).map(String)
+    .map((rel) => [`/docs/${rel.split(path.sep).join("/")}`.toLowerCase(), path.join(buildDir, "docs", rel)]));
+  return builtPaths;
+}
+// Lowercase paths that Netlify serves: files, and directories with an index.html.
+function builtPathsLower() {
+  builtPages ??= new Set([...builtPathMap()].filter(([, abs]) =>
+    fs.statSync(abs).isFile() || fs.existsSync(path.join(abs, "index.html"))).map(([p]) => p));
+  return builtPages;
+}
+// Whether a source would match a built page: the page itself or, for a splat, a page under it.
+function coversBuiltPage(from) {
+  if (!from.endsWith("/*")) return builtPathsLower().has(pathKey(from));
+  const prefix = `${pathKey(from.slice(0, -2))}/`;
+  return [...builtPathsLower()].some((p) => p.startsWith(prefix));
+}
+
+buildTest("every _redirects target under /docs/ is a built page, and none is itself redirected", () => {
+  const rules = redirectRules();
+  assert.ok(rules.length >= 100, `${rules.length} rules`);
+  // A target that is another rule's source would chain. Sources that are built pages are left
+  // out: the rules are not forced, so Netlify serves the page and the rule never fires.
+  const froms = new Set(rules.filter(([from]) => !from.endsWith("*")).map(([from]) => pathKey(from))
+    .filter((key) => !builtPathsLower().has(key)));
+  const missing = [];
+  const chained = [];
+  for (const [from, to] of rules) {
+    if (!to.startsWith("/docs/")) continue;
+    const [target, anchor] = decodeURI(to).split("#");
+    if (target.includes(":splat")) {
+      // A splat target can only be checked as far as its section: that directory must be built.
+      const dir = builtPathMap().get(pathKey(target.replace(/:splat.*$/, "")));
+      if (!dir || !fs.statSync(dir).isDirectory()) missing.push(`${from} -> ${to}`);
+      continue;
+    }
+    const onDisk = builtPathMap().get(pathKey(target));
+    const file = onDisk && (fs.statSync(onDisk).isDirectory() ? path.join(onDisk, "index.html") : onDisk);
+    if (!file || !fs.existsSync(file)) missing.push(`${from} -> ${to}`);
+    else if (anchor && !fs.readFileSync(file, "utf8").includes(`id="${anchor}"`)) missing.push(`${from} -> ${to} (no #${anchor})`);
+    if (froms.has(pathKey(target))) chained.push(`${from} -> ${to}`);
+  }
+  assert.deepStrictEqual(missing, [], "redirect targets that are not built pages");
+  assert.deepStrictEqual(chained, [], "redirect targets that are themselves redirected");
+});
+
+// Netlify 301s a mixed-case page URL to its lowercase form, but matches _redirects sources
+// case-sensitively, so a rule with a mixed-case source also needs a lowercase twin.
+buildTest("every _redirects source with uppercase letters has a lowercase twin", () => {
+  const rules = redirectRules();
+  const sources = new Set(rules.map(([from]) => from));
+  const untwinned = rules
+    .map(([from]) => from)
+    .filter((from) => from !== from.toLowerCase() && !sources.has(from.toLowerCase()))
+    // No twin when the lowercase source is a built page or a splat over built pages.
+    .filter((from) => !coversBuiltPage(from.toLowerCase()));
+  assert.deepStrictEqual(untwinned, []);
+});
+
+buildTest("no all-lowercase _redirects source is a built page or a splat over built pages", () => {
+  const shadowing = redirectRules().map(([from]) => from)
+    .filter((from) => from === from.toLowerCase() && coversBuiltPage(from));
+  assert.deepStrictEqual(shadowing, []);
+});
+
 buildTest("no hand-written page's H1 is a bare generic heading", () => {
   const generic = new Set(["# Overview", "# Authentication", "# Experiment Templates"]);
   const apiDir = /^APIs-and-SDKs\/(Web-Console-API|SDK-API)\//;
