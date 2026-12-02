@@ -1,4 +1,4 @@
-// Checks on the built site (yarn build), at the origin site-url.js gives for this environment. Skipped when build/ is absent.
+// Checks on the built site (yarn build).
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("fs");
@@ -19,7 +19,6 @@ const LONGEST_PREVIEW_URL = "https://deploy-preview-99999--absmartly-docs.netlif
 const resourceFiles = () =>
   fs.readdirSync(path.join(buildDir, RESOURCE_DIR)).map((f) => `${RESOURCE_DIR}${f}`);
 
-// Agent link lists: build-relative path -> text.
 const agentIndexes = () =>
   Object.fromEntries(["llms.txt", API_INDEX, ...resourceFiles()].map((rel) => [rel, read(rel)]));
 
@@ -95,7 +94,8 @@ buildTest("the Web Console API index links each resource file once", () => {
   assert.deepStrictEqual(linked.sort(), resourceFiles().map((rel) => `${SITE}/${rel}`).sort());
   for (const line of linkLines(index.split("\n## Resources\n")[1])) {
     assert.match(line, /\): \d+ endpoints?: \S/);
-    assert.ok(line.replaceAll(SITE, PRODUCTION_URL).length <= 300, `${line.length} chars: ${line}`);
+    const normalised = line.replaceAll(SITE, PRODUCTION_URL);
+    assert.ok(normalised.length <= 300, `${normalised.length} chars: ${line}`);
   }
 });
 
@@ -126,9 +126,9 @@ buildTest("the resource files cannot collide with a page route", () => {
 
 buildTest("every agent index stays under 50,000 characters on the longest preview origin", () => {
   for (const [rel, text] of Object.entries(agentIndexes())) {
-    const urls = text.split(PRODUCTION_URL).length - 1;
-    const size = text.length + urls * (LONGEST_PREVIEW_URL.length - PRODUCTION_URL.length);
-    assert.ok(size < 50000, `${rel} would be ${size} chars (${text.length} in production)`);
+    const urls = text.split(SITE).length - 1;
+    const size = text.length + urls * (LONGEST_PREVIEW_URL.length - SITE.length);
+    assert.ok(size < 50000, `${rel} would be ${size} chars (${text.length} on this origin)`);
   }
 });
 
