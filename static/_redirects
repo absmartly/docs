@@ -85,15 +85,21 @@
 # Onboarding/SSO → Third-party-integrations/SSO
 # (Cannot use splats due to different naming patterns)
 # =============================================================================
-/docs/onboarding/google%20saml%20setup /docs/third-party-integrations/sso/google%20saml%20setup/ 302
-/docs/onboarding/azure%20saml%20setup /docs/third-party-integrations/sso/azure%20saml%20setup/ 302
-/docs/onboarding/okta%20saml%20setup /docs/third-party-integrations/sso/okta%20saml%20setup/ 302
-/docs/onboarding/google-saml-setup /docs/third-party-integrations/sso/google%20saml%20setup/ 302
-/docs/onboarding/azure-saml-setup /docs/third-party-integrations/sso/azure%20saml%20setup/ 302
-/docs/onboarding/okta-saml-setup /docs/third-party-integrations/sso/okta%20saml%20setup/ 302
-/docs/Onboarding/Google%20SAML%20Setup /docs/third-party-integrations/sso/google%20saml%20setup/ 302
-/docs/Onboarding/Azure%20SAML%20Setup /docs/third-party-integrations/sso/azure%20saml%20setup/ 302
-/docs/Onboarding/Okta%20SAML%20Setup /docs/third-party-integrations/sso/okta%20saml%20setup/ 302
+/docs/onboarding/google%20saml%20setup /docs/third-party-integrations/sso/google-saml-setup/ 302
+/docs/onboarding/azure%20saml%20setup /docs/third-party-integrations/sso/azure-saml-setup/ 302
+/docs/onboarding/okta%20saml%20setup /docs/third-party-integrations/sso/okta-saml-setup/ 302
+/docs/onboarding/google-saml-setup /docs/third-party-integrations/sso/google-saml-setup/ 302
+/docs/onboarding/azure-saml-setup /docs/third-party-integrations/sso/azure-saml-setup/ 302
+/docs/onboarding/okta-saml-setup /docs/third-party-integrations/sso/okta-saml-setup/ 302
+/docs/Onboarding/Google%20SAML%20Setup /docs/third-party-integrations/sso/google-saml-setup/ 302
+/docs/Onboarding/Azure%20SAML%20Setup /docs/third-party-integrations/sso/azure-saml-setup/ 302
+/docs/Onboarding/Okta%20SAML%20Setup /docs/third-party-integrations/sso/okta-saml-setup/ 302
+/docs/web-console-docs/SSO/Azure%20SAML%20Setup /docs/third-party-integrations/sso/azure-saml-setup/ 302
+/docs/web-console-docs/sso/azure%20saml%20setup /docs/third-party-integrations/sso/azure-saml-setup/ 302
+/docs/web-console-docs/SSO/Google%20SAML%20Setup /docs/third-party-integrations/sso/google-saml-setup/ 302
+/docs/web-console-docs/sso/google%20saml%20setup /docs/third-party-integrations/sso/google-saml-setup/ 302
+/docs/web-console-docs/SSO/Okta%20SAML%20Setup /docs/third-party-integrations/sso/okta-saml-setup/ 302
+/docs/web-console-docs/sso/okta%20saml%20setup /docs/third-party-integrations/sso/okta-saml-setup/ 302
 /docs/web-console-docs/SSO/* /docs/third-party-integrations/sso/:splat 302
 /docs/web-console-docs/sso/* /docs/third-party-integrations/sso/:splat 302
 
@@ -481,3 +487,23 @@
 /docs/apis-and-sdks/web-console-api/0100-014-add-experiment-metric.md /docs/apis-and-sdks/web-console-api/0100-014-query-experiment-metric-data.md 301
 /docs/APIs-and-SDKs/Web-Console-API/0100-014-add-experiment-metric /docs/apis-and-sdks/web-console-api/0100-014-query-experiment-metric-data/ 301
 /docs/apis-and-sdks/web-console-api/0100-014-add-experiment-metric /docs/apis-and-sdks/web-console-api/0100-014-query-experiment-metric-data/ 301
+
+# =============================================================================
+# SSO pages renamed from file names with spaces ("Okta SAML Setup.mdx") to kebab-case
+# =============================================================================
+/docs/Third-party-integrations/SSO/Azure%20SAML%20Setup /docs/third-party-integrations/sso/azure-saml-setup/ 301
+/docs/third-party-integrations/sso/azure%20saml%20setup /docs/third-party-integrations/sso/azure-saml-setup/ 301
+/docs/Third-party-integrations/SSO/Azure%20SAML%20Setup.md /docs/third-party-integrations/sso/azure-saml-setup.md 301
+/docs/third-party-integrations/sso/azure%20saml%20setup.md /docs/third-party-integrations/sso/azure-saml-setup.md 301
+/docs/Third-party-integrations/SSO/Google%20SAML%20Setup /docs/third-party-integrations/sso/google-saml-setup/ 301
+/docs/third-party-integrations/sso/google%20saml%20setup /docs/third-party-integrations/sso/google-saml-setup/ 301
+/docs/Third-party-integrations/SSO/Google%20SAML%20Setup.md /docs/third-party-integrations/sso/google-saml-setup.md 301
+/docs/third-party-integrations/sso/google%20saml%20setup.md /docs/third-party-integrations/sso/google-saml-setup.md 301
+/docs/Third-party-integrations/SSO/Okta%20SAML%20Setup /docs/third-party-integrations/sso/okta-saml-setup/ 301
+/docs/third-party-integrations/sso/okta%20saml%20setup /docs/third-party-integrations/sso/okta-saml-setup/ 301
+/docs/Third-party-integrations/SSO/Okta%20SAML%20Setup.md /docs/third-party-integrations/sso/okta-saml-setup.md 301
+/docs/third-party-integrations/sso/okta%20saml%20setup.md /docs/third-party-integrations/sso/okta-saml-setup.md 301
+/docs/Third-party-integrations/SSO/SAML%20Role%20Mapping /docs/third-party-integrations/sso/saml-role-mapping/ 301
+/docs/third-party-integrations/sso/saml%20role%20mapping /docs/third-party-integrations/sso/saml-role-mapping/ 301
+/docs/Third-party-integrations/SSO/SAML%20Role%20Mapping.md /docs/third-party-integrations/sso/saml-role-mapping.md 301
+/docs/third-party-integrations/sso/saml%20role%20mapping.md /docs/third-party-integrations/sso/saml-role-mapping.md 301

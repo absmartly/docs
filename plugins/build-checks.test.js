@@ -178,20 +178,17 @@ buildTest("page Markdown starts with the agent pointer line (before the H1) and 
   assert.match(html, /<div[^>]*class="agent-pointer[^"]*"[^>]*aria-hidden="true"|<div[^>]*aria-hidden="true"[^>]*class="agent-pointer/, "pointer must be aria-hidden");
 });
 
-buildTest("the SSO page's Markdown URLs are percent-encoded and match the llms.txt entry", () => {
-  const rel = "docs/third-party-integrations/sso/okta saml setup";
+buildTest("the SSO page's Markdown URL matches the llms.txt entry, the pointer and the alternate link", () => {
+  const rel = "docs/third-party-integrations/sso/okta-saml-setup";
   const listed = read("llms.txt").match(/\[SAML SSO - Okta\]\((https:[^)]*)\)/);
   assert.ok(listed, "Okta page listed in llms.txt");
-  const encoded = `${SITE}/${rel.replace(/ /g, "%20")}.md`;
-  assert.strictEqual(listed[1], encoded);
-  assert.ok(fs.existsSync(path.join(buildDir, decodeURI(new URL(encoded).pathname))), "encoded .md URL does not resolve");
+  const mdUrl = `${SITE}/${rel}.md`;
+  assert.strictEqual(listed[1], mdUrl);
+  assert.ok(fs.existsSync(path.join(buildDir, `${rel}.md`)), ".md URL does not resolve");
   const pointer = read(`${rel}.md`).split("\n")[0];
-  assert.ok(pointer.includes(`<${encoded}>`), pointer);
-  assert.ok(!new RegExp(`${SITE_PATTERN}/[^ >)]* `).test(pointer), `raw space in pointer URL: ${pointer}`);
+  assert.ok(pointer.includes(`<${mdUrl}>`), pointer);
   const html = read(`${rel}/index.html`);
-  assert.ok(html.includes(`type="text/markdown" href="${encoded}"`), "alternate link not encoded");
-  // (The "Edit this page" link to the .mdx source on GitHub is Docusaurus's own.)
-  assert.ok(!/SAML Setup\.md(?!x)/.test(html), "raw-space .md URL in the HTML");
+  assert.ok(html.includes(`type="text/markdown" href="${mdUrl}"`), "alternate link");
 });
 
 buildTest("an API endpoint .md has exactly one pointer line", () => {
@@ -402,6 +399,28 @@ buildTest("no hand-written page's H1 is a bare generic heading", () => {
     .filter((f) => f.endsWith(".md") && !apiDir.test(f))
     .filter((f) => generic.has(read(path.join("docs", f)).split("\n").find((l) => l.startsWith("# "))));
   assert.deepStrictEqual(bare, []);
+});
+
+// Spaces in a URL are percent-encoded as %20, which is easy to break when a link is copied.
+buildTest("no sitemap URL or internal /docs/ link contains a space", () => {
+  const locs = [...read("sitemap.xml").matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+  assert.deepStrictEqual(locs.filter((u) => /%20| /.test(u)), []);
+  const bad = [];
+  for (const rel of fs.readdirSync(buildDir, { recursive: true }).map(String).filter((f) => f.endsWith("index.html"))) {
+    for (const m of read(rel).matchAll(/href="(\/docs\/[^"#]*)/g)) {
+      if (/%20| /.test(m[1])) bad.push(`${rel}: ${m[1]}`);
+    }
+  }
+  assert.deepStrictEqual(bad.slice(0, 20), []);
+});
+
+// Source check (runs without build/): a file name with a space gives its page a %20 URL.
+test("no tracked file under docs/ has a space in its name", () => {
+  const { execFileSync } = require("child_process");
+  const files = execFileSync("git", ["ls-files", "-z", "docs"], { cwd: path.resolve(__dirname, "..") })
+    .toString().split("\0").filter(Boolean);
+  assert.ok(files.length > 100, `${files.length} files`);
+  assert.deepStrictEqual(files.filter((f) => f.includes(" ")), []);
 });
 
 // Netlify 301-redirects any HTML URL with an uppercase letter to its lowercase form.

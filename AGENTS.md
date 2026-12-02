@@ -90,8 +90,8 @@ yarn gen:api
   sources and targets; see "Lowercase URLs" under SEO).
 - `pointer.js` holds the pointer line at the top of every `.md` (and of every rendered page): "For AI
   agents: this page is available as Markdown at `<route>.md`. The full documentation index is at
-  https://docs.absmartly.com/llms.txt." Its `encodeUrlPath` percent-encodes page URLs (some SSO
-  permalinks contain spaces). `remark-tight-lists.js` keeps list items tight in the converted
+  https://docs.absmartly.com/llms.txt." Its `encodeUrlPath` percent-encodes page URLs (a safeguard:
+  no page URL should contain a space). `remark-tight-lists.js` keeps list items tight in the converted
   Markdown.
 - `llms-txt-wrapper.js` fails the build when fewer endpoint pages were replaced by
   `rehype-api-markdown.js` than there are operations (e.g. after a theme markup change), so API
@@ -138,7 +138,8 @@ yarn gen:api
 
 - `trailingSlash: true`. Write internal links as file links: the target's source file, with its
   extension, relative to the file the link is in (`./get-started.mdx`, `../create.mdx#anchor`,
-  `./index.mdx` for a category's index page, `%20` for spaces). Docusaurus turns them into the page
+  `./index.mdx` for a category's index page). Name new files and dirs in lowercase kebab-case:
+  a space in a file name gives the page a `%20` URL, and a build check fails on one. Docusaurus turns them into the page
   URL, and `markdown.hooks.onBrokenMarkdownLinks: "throw"` fails the build when one doesn't
   resolve. A file link without `./` (`get-started.mdx`) also resolves from the same folder. Don't write URL links (`./foo`, `/docs/...`): the build doesn't resolve them against
   files, and `./foo` silently changes target under trailing slashes.
