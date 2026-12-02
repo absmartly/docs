@@ -45,7 +45,7 @@ Units are randomised deterministically: the same unit always gets the same varia
 
 ## Override rules
 
-Use override rules to **always show a specific variant to a group of units**, such as your QA team, employees or test accounts. For example, to always show the redesign to your QA team, add a rule matching their `email` or an `is_qa` attribute and serve the redesign variant. Override rules are set in the Web Console: your code only needs to pass the attribute the rule matches on as a [context attribute](../../APIs-and-SDKs/SDK-Documentation/targeting-and-audiences.mdx#passing-user-attributes-for-targeting), and every application running the experiment must use an SDK version that supports override rules (see [SDK requirements](#sdk-requirements)).
+Use override rules to **always show a specific variant to a group of units**, such as your QA team, employees or test accounts. For example, to always show the redesign to your QA team, add a rule matching an `is_qa` attribute and serve the redesign variant. Override rules are set in the Web Console: your code only needs to pass the attribute the rule matches on as a [context attribute](../../APIs-and-SDKs/SDK-Documentation/targeting-and-audiences.mdx#passing-user-attributes-for-targeting), and every application running the experiment must use an SDK version that supports override rules (see [SDK requirements](#sdk-requirements)).
 
 :::warning Beta: SDK update and activation required
 Override rules, including split traffic rules, are a **beta feature and are not enabled by default**.
