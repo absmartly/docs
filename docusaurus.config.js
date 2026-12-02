@@ -104,9 +104,6 @@ const config = {
       ({
         docs: {
           sidebarPath: require.resolve("./sidebars.js"),
-          // Labels the API reference categories without relying on their _category_.json,
-          // which `yarn clean:api` deletes.
-          sidebarItemsGenerator: require("./plugins/api-sidebar-categories").sidebarItemsGenerator,
           editUrl: "https://github.com/absmartly/docs/edit/master",
           docItemComponent: "@theme/ApiItem",
           showLastUpdateTime: gitDates,

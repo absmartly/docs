@@ -320,8 +320,8 @@ buildTest("no hand-written page's H1 is a bare generic heading", () => {
   assert.deepStrictEqual(bare, []);
 });
 
-// The API category labels must not depend on the _category_.json files: `yarn clean:api`
-// deletes them (the openapi plugin cleans every *.json in its output dirs).
+// The API category labels come from the tracked _category_.json files, which `yarn clean:api`
+// must keep (the openapi plugin's own clean deleted them, so the sidebar showed the dir names).
 buildTest("sidebar labels the API reference categories 'SDK API' and 'Web Console API'", () => {
   const html = read("docs/APIs-and-SDKs/overview/index.html");
   const label = (dir) => {
