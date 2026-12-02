@@ -13,7 +13,7 @@
     "write-translations": "docusaurus write-translations",
     "write-heading-ids": "docusaurus write-heading-ids",
     "typecheck": "tsc",
-    "test": "node --import ./test-support/register.mjs --test \"plugins/**/*.test.js\" \"src/**/*.test.js\"",
+    "test": "node --import ./test-support/register.mjs --test --test-concurrency=4 \"plugins/**/*.test.js\" \"src/**/*.test.js\"",
     "gen:api": "docusaurus gen-api-docs all",
     "clean:api": "docusaurus clean-api-docs all"
   },

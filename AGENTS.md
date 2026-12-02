@@ -133,7 +133,7 @@ yarn gen:api
 
 ## Tests
 
-- `yarn test` runs `node --test` over `plugins/**/*.test.js` and the React component tests in
+- `yarn test` runs `node --test --test-concurrency=4` over `plugins/**/*.test.js` and the React component tests in
   `src/**/*.test.js` (JSX loaded through `test-support/register.mjs`, which compiles it with swc
   and stubs the Docusaurus modules). Run `yarn gen:api` first (tests
   that need the generated `.api.mdx` pages skip without them) and `yarn build` for
