@@ -42,7 +42,13 @@ Calling `treatment()` also records an **exposure**, which tells ABsmartly that t
 actually saw the experiment. This is how ABsmartly knows to include them in the
 statistical analysis.
 
-Use an `if/else` block to branch your code based on the variant:
+`treatment()` only tells you which variant the user is in: it doesn't change anything
+the user sees. Your code has to render a different experience for each variant, usually
+with an `if/else` on the returned number. If every variant renders the same thing, the
+experiment can't measure a difference.
+
+Branch on the variant where the experience is rendered, and render the control
+experience for `0` (and any variant you don't handle):
 
 <SelectingATreatment />
 
