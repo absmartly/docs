@@ -319,3 +319,18 @@ buildTest("no hand-written page's H1 is a bare generic heading", () => {
     .filter((f) => generic.has(read(path.join("docs", f)).split("\n").find((l) => l.startsWith("# "))));
   assert.deepStrictEqual(bare, []);
 });
+
+// The API category labels must not depend on the _category_.json files: `yarn clean:api`
+// deletes them (the openapi plugin cleans every *.json in its output dirs).
+buildTest("sidebar labels the API reference categories 'SDK API' and 'Web Console API'", () => {
+  const html = read("docs/APIs-and-SDKs/overview/index.html");
+  const label = (dir) => {
+    const m = html.match(
+      new RegExp(`class="[^"]*menu__link--sublist[^"]*"[^>]*href="/docs/APIs-and-SDKs/${dir}/[^"]*"><span[^>]*>([^<]*)</span>`),
+    );
+    assert.ok(m, `no sidebar category linking into ${dir}`);
+    return m[1];
+  };
+  assert.strictEqual(label("SDK-API"), "SDK API");
+  assert.strictEqual(label("Web-Console-API"), "Web Console API");
+});
