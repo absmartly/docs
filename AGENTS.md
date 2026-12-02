@@ -55,7 +55,7 @@ yarn gen:api
 - It is wrapped by `plugins/llms-markdown/llms-txt-wrapper.js`, whose `postBuild` then runs
   `postprocess-llms.js` (options: `postProcess` in `docusaurus.config.js`): adds the "Start here"
   block, moves Web Console API endpoints to per-resource lists behind
-  `/docs/APIs-and-SDKs/Web-Console-API/llms.txt`,
+  `/docs/apis-and-sdks/web-console-api/llms.txt`,
   describes API entries from the OpenAPI spec, percent-encodes link URLs, and drops Web Console
   endpoint pages and the per-page pointer lines from `/llms-full.txt`. Other entries keep the
   inner plugin's description (front-matter `description`, else the first source line of the first
@@ -83,7 +83,8 @@ yarn gen:api
 - API page titles, sidebar labels, breadcrumbs and llms.txt entry titles are the operation
   `summary` values from the specs (api-mocks uses readable, unique "{Resource} {action}" summaries,
   e.g. "Goal archive"); the docs don't rewrite them. When an operationId changes, the generated page
-  slug changes too: add a 301 for the old page URL and its `.md` to `static/_redirects`.
+  slug changes too: add a 301 for the old page URL and its `.md` to `static/_redirects` (lowercase
+  sources and targets; see "Lowercase URLs" under SEO).
 - `pointer.js` holds the pointer line at the top of every `.md` (and of every rendered page): "For AI
   agents: this page is available as Markdown at `<route>.md`. The full documentation index is at
   https://docs.absmartly.com/llms.txt." Its `encodeUrlPath` percent-encodes page URLs (some SSO
@@ -94,10 +95,10 @@ yarn gen:api
   pages never ship as sparse Markdown. `/search` is excluded via `excludeRoutes` (both `/search`
   and `/search/`, as routes carry trailing slashes).
 - llms.txt structure: a "Start here" block, with the Web Console endpoints split out in two levels.
-  `/docs/APIs-and-SDKs/Web-Console-API/llms.txt` is the API index: the auth and `ok: false` notes,
+  `/docs/apis-and-sdks/web-console-api/llms.txt` is the API index: the auth and `ok: false` notes,
   the overview and examples pages, and one entry per resource. Each resource (the endpoint path's
   first segment, e.g. `/goals/...` -> `goals`) has its own list of endpoints at
-  `/docs/APIs-and-SDKs/Web-Console-API/llms/<segment>.txt`, sorted by title, with descriptions
+  `/docs/apis-and-sdks/web-console-api/llms/<segment>.txt`, sorted by title, with descriptions
   written by `postprocess-llms.js`. `netlify.toml` serves those lists as UTF-8 plain text with open
   CORS. `/llms-full.txt` excludes Web Console endpoint pages and pointer lines. Every `.md` must
   stay under 50,000 characters. `/llms.txt`, the API index and each resource list must also stay
@@ -117,6 +118,22 @@ yarn gen:api
   deletion.
 
 ## SEO
+
+- Lowercase URLs: Netlify 301s mixed-case HTML URLs to lowercase (a platform behaviour with no
+  opt-out; `.md`, `.txt` and other static files are served case-insensitively), so every page route
+  is lowercase while source dirs and files keep their names (`docs/APIs-and-SDKs/...` is served
+  at `/docs/apis-and-sdks/...`). `plugins/lowercase-docs/` wraps
+  `@docusaurus/plugin-content-docs` (the preset has `docs: false`; the openapi plugin's
+  `docsPlugin` points at the wrapper) and lowercases every `permalink` and `slug` in
+  `loadContent()`, so sidebars, file links, sitemap, canonical tags and `.md` copies follow. It
+  depends on the shape of the docs plugin's loaded content: re-check it when upgrading Docusaurus.
+  Hard-coded URLs (config, plugins, tests, `netlify.toml`) must be lowercase; filesystem paths keep
+  their case (`outputDir`, `SPECS[].docsDir` vs `routeDir`). The edge function lowercases the
+  canonical `Link` it sets on `.md` responses.
+- `static/_redirects`: sources are matched case-sensitively, so every rule whose source has uppercase
+  letters needs a lowercase twin, and targets under `/docs/` must be lowercase (a mixed-case target
+  costs a second 301). `plugins/build-checks.test.js` enforces both, and that sitemap URLs,
+  canonical tags and internal `/docs/` links have no uppercase letters.
 
 - `trailingSlash: true`. Write internal links as file links: the target's source file, with its
   extension, relative to the file the link is in (`./get-started.mdx`, `../create.mdx#anchor`,
