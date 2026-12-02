@@ -1,7 +1,7 @@
 ---
 sidebar_position: 5
 title: "Unit Assignment"
-description: "Control which units take part in an experiment and which variant they see, with eligibility rules, traffic allocation, override rules and the assignment summary."
+description: "Control which units take part in an experiment and which variant they see, with eligibility rules, traffic allocation, override rules for QA or test users and the assignment summary."
 ---
 
 import Image from "../../../src/components/Image";
@@ -12,7 +12,7 @@ In the redesigned experiment form, the **Unit assignments** section decides whic
 
 - [Eligibility rules](#eligibility-rules): who is eligible to take part
 - [Traffic allocation and variant split](#traffic-allocation-and-variant-split): how much of the eligible traffic enters the experiment, and how it is split between variants
-- [Override rules](#override-rules): units forced into a variant, or into their own traffic split, and excluded from the analysis
+- [Override rules](#override-rules): units forced into a variant, or into their own traffic split, and excluded from the analysis, for example to always show a variant to your QA team
 - [Assignment summary](#assignment-summary): a live view of how every unit will be assigned
 
 The tracking unit and the applications are set in the **Tracking** section, just above. See [Create an experiment](./creating-an-experiment.mdx#tracking-unit) for more details on choosing them.
@@ -39,14 +39,18 @@ Below the eligibility rules, the **Experiment rules** card also holds:
 
 The estimated number of participants is updated as you change the tracking unit, the applications and the eligibility rules.
 
+Units are randomised deterministically: the same unit always gets the same variant, as long as the seeds, the traffic allocation and the variant split don't change. See [Assignment is deterministic](../configuration/units.mdx#assignment-is-deterministic).
+
 <Image maxWidth="50rem" centered img="experiment-create/unit-assignments.png" alt="Unit assignments with an English-language eligibility rule, audience enforcement, traffic allocation and a 50/50 variant split" />
 
 ## Override rules
 
+Use override rules to **always show a specific variant to a group of units**, such as your QA team, employees or test accounts. For example, to always show the redesign to your QA team, add a rule matching an `is_qa` attribute and serve the redesign variant. Override rules are set in the Web Console: your code only needs to pass the attribute the rule matches on as a [context attribute](../../APIs-and-SDKs/SDK-Documentation/targeting-and-audiences.mdx#passing-user-attributes-for-targeting), and every application running the experiment must use an SDK version that supports override rules (see [SDK requirements](#sdk-requirements)).
+
 :::warning Beta: SDK update and activation required
 Override rules, including split traffic rules, are a **beta feature and are not enabled by default**.
 
-1. **Update the SDKs first** in every application that will use override rules to a version supporting the feature. Older SDK versions ignore override rules.
+1. **Update the SDKs first** in every application that will use override rules to a version supporting the feature, for example Javascript SDK 1.14.1 or later. Older SDK versions ignore override rules. See [SDK Feature Support](../../APIs-and-SDKs/SDK-Documentation/feature-support.mdx) for the minimum version of every SDK.
 2. **Ask our team to enable the beta** for your account through your usual support channel.
 
 Updating your SDKs does not enable the feature automatically. The **Advanced** switch and **Override rules** card are only available after the feature has been turned on for your account.
@@ -61,6 +65,20 @@ Override rules force specific units into a variant, regardless of the experiment
 :::info Overridden units are excluded from the analysis
 Units assigned by an override rule see the variant chosen by the rule, but they are **excluded from the experiment results**. Override rules don't affect the statistics of the experiment.
 :::
+
+### Override rules, eligibility rules and SDK overrides
+
+Override rules, eligibility rules and the SDK's `override()` method all change which variant a unit sees, but they do different jobs:
+
+| | Override rules | Eligibility rules (audiences) | SDK `override()` |
+|---|---|---|---|
+| **What it does** | Forces matching units into a chosen variant (or their own split) | Decides who can enter the experiment; eligible units are then randomised into a variant | Forces a variant for one context, in code |
+| **Where it is set** | Web Console, in the experiment | Web Console, in the experiment | Your application code |
+| **Who it applies to** | Every unit matching the rule's conditions | Every unit matching the rules, when the audience is enforced | Only the context where `override()` is called |
+| **In the results** | Excluded from the analysis | Included in the analysis | Excluded from the analysis |
+| **Use it for** | Always showing a variant to the QA team, employees or testers | Running the experiment only for a segment, such as `en` speakers | Checking a variant while developing or testing locally |
+
+An eligibility rule can't force a variant: a unit matching it is still randomised between all the variants. To always show a specific variant to a group, use an override rule. If an `override()` is set in code for a context, it takes precedence over the override rules.
 
 To add override rules, turn on **Advanced** at the top of the Unit assignments section. The **Override rules** card appears above the experiment rules. Once an experiment has override rules, **Advanced** stays on until they are all removed.
 
@@ -123,10 +141,10 @@ Override rules are evaluated by the SDK running in your application, and are onl
 
 Before using override rules, and especially split traffic rules, make sure every application running the experiment uses a supported SDK version.
 
-See the [SDK releases in the November 2026 release notes](/docs/platform-release-notes/2026/11#sdk-releases) for the latest versions. After updating the SDKs in all relevant applications, contact our team through your usual support channel to request activation of the beta.
+The minimum versions are listed in the **Override rules** and **Split traffic rules** columns of [SDK Feature Support](../../APIs-and-SDKs/SDK-Documentation/feature-support.mdx). For example, the Javascript SDK supports override rules from 1.14.1, and the React SDK supports them when the Javascript SDK installed in your app is 1.14.1 or later. See also the [SDK releases in the November 2026 release notes](/docs/platform-release-notes/2026/11#sdk-releases). After updating the SDKs in all relevant applications, contact our team through your usual support channel to request activation of the beta.
 
 :::note Override rules and SDK overrides
-Override rules are different from the [overrides set in your code](/docs/APIs-and-SDKs/SDK-Documentation/targeting-and-audiences#overriding-variants-for-development-and-qa) with the SDK. Override rules are configured in the Web Console and apply to every unit matching their conditions. SDK overrides are set in code for a specific context, typically for development and QA.
+Override rules are different from the [overrides set in your code](../../APIs-and-SDKs/SDK-Documentation/targeting-and-audiences.mdx#overriding-variants-for-development-and-qa) with the SDK. Override rules are configured in the Web Console and apply to every unit matching their conditions. SDK overrides are set in code for a specific context, typically for development and QA. See [Override rules, eligibility rules and SDK overrides](#override-rules-eligibility-rules-and-sdk-overrides).
 :::
 
 ## Availability
