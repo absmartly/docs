@@ -27,14 +27,14 @@ function stubCopy({ succeeds }) {
   });
 }
 
-// user-event waits on real timers, so fireEvent drives the fake-timer steps; runAllTimers runs timers due within 60 s.
+// user-event waits on real timers, so fireEvent drives the fake-timer steps.
 async function copyWithFakeTimers(copyItem) {
   mock.timers.enable({ apis: ["setTimeout"] });
   await act(async () => fireEvent.click(copyItem));
   assert.equal(copyItem.textContent, "Copied");
 }
 
-const runAllTimers = () => act(() => mock.timers.tick(60_000));
+const runTimersForAMinute = () => act(() => mock.timers.tick(60_000));
 
 const describeElement = (el) => (el ? `<${el.tagName.toLowerCase()}> "${el.textContent}"` : String(el));
 
@@ -239,8 +239,18 @@ describe("PageAiActions", () => {
 
     fireEvent.click(trigger);
     fireEvent.click(trigger);
-    runAllTimers();
+    runTimersForAMinute();
 
+    assert.equal(trigger.getAttribute("aria-expanded"), "true");
+  });
+
+  test("reopening with the keyboard within 2 s of a copy keeps the menu open", async () => {
+    const { user, trigger } = renderMenu();
+    await user.click(trigger);
+    await copyWithFakeTimers(screen.getByRole("menuitem", { name: "Copy page as Markdown" }));
+    fireEvent.keyDown(document, { key: "Escape" });
+    fireEvent.keyDown(trigger, { key: "ArrowDown" });
+    runTimersForAMinute();
     assert.equal(trigger.getAttribute("aria-expanded"), "true");
   });
 
@@ -251,7 +261,7 @@ describe("PageAiActions", () => {
     assertFocused(items()[0]);
 
     await copyWithFakeTimers(items()[0]);
-    runAllTimers();
+    runTimersForAMinute();
 
     assert.equal(trigger.getAttribute("aria-expanded"), "false");
     assertFocused(trigger);
