@@ -326,8 +326,8 @@ test("every hand-written docs page has a one-sentence description", () => {
   const { execFileSync } = require("child_process");
   const yaml = require("js-yaml");
   const root = path.resolve(__dirname, "..");
-  const pages = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard", "docs"], { cwd: root })
-    .toString().split("\n")
+  const pages = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard", "docs"], { cwd: root })
+    .toString().split("\0")
     .filter((f) => /\.mdx?$/.test(f) && !path.basename(f).startsWith("_") && fs.existsSync(path.join(root, f)));
   assert.ok(pages.length > 100, `${pages.length} pages`);
   const problems = [];
