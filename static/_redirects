@@ -6,16 +6,46 @@
 # =============================================================================
 # SDK Documentation (docs/SDK-Documentation/* → docs/APIs-and-SDKs/SDK-Documentation/*)
 # =============================================================================
-# Explicit base path redirects (splats don't match bare paths without trailing slash)
-/docs/SDK-Documentation/Advanced /docs/APIs-and-SDKs/SDK-Documentation/Advanced/ 302
+# The Advanced section and the Basic Usage page were folded into the learning-focused SDK guide
+# (#261); each old page goes to the page (and section) that now holds its content.
+/docs/APIs-and-SDKs/SDK-Documentation/Advanced/code-as-a-variant-variable /docs/APIs-and-SDKs/SDK-Documentation/using-variables-as-code/ 302
+/docs/SDK-Documentation/Advanced/code-as-a-variant-variable /docs/APIs-and-SDKs/SDK-Documentation/using-variables-as-code/ 302
+/docs/sdk-documentation/advanced/code-as-a-variant-variable /docs/APIs-and-SDKs/SDK-Documentation/using-variables-as-code/ 302
+/docs/APIs-and-SDKs/SDK-Documentation/Advanced/context-attributes /docs/APIs-and-SDKs/SDK-Documentation/targeting-and-audiences/#passing-user-attributes-for-targeting 302
+/docs/SDK-Documentation/Advanced/context-attributes /docs/APIs-and-SDKs/SDK-Documentation/targeting-and-audiences/#passing-user-attributes-for-targeting 302
+/docs/sdk-documentation/advanced/context-attributes /docs/APIs-and-SDKs/SDK-Documentation/targeting-and-audiences/#passing-user-attributes-for-targeting 302
+/docs/APIs-and-SDKs/SDK-Documentation/Advanced/custom-assignments /docs/APIs-and-SDKs/SDK-Documentation/targeting-and-audiences/#custom-assignments 302
+/docs/SDK-Documentation/Advanced/custom-assignments /docs/APIs-and-SDKs/SDK-Documentation/targeting-and-audiences/#custom-assignments 302
+/docs/sdk-documentation/advanced/custom-assignments /docs/APIs-and-SDKs/SDK-Documentation/targeting-and-audiences/#custom-assignments 302
+/docs/APIs-and-SDKs/SDK-Documentation/Advanced/finalize /docs/APIs-and-SDKs/SDK-Documentation/managing-the-context-lifecycle/#closing-a-context-with-finalize 302
+/docs/SDK-Documentation/Advanced/finalize /docs/APIs-and-SDKs/SDK-Documentation/managing-the-context-lifecycle/#closing-a-context-with-finalize 302
+/docs/sdk-documentation/advanced/finalize /docs/APIs-and-SDKs/SDK-Documentation/managing-the-context-lifecycle/#closing-a-context-with-finalize 302
+/docs/APIs-and-SDKs/SDK-Documentation/Advanced/publish /docs/APIs-and-SDKs/SDK-Documentation/managing-the-context-lifecycle/#flushing-events-with-publish 302
+/docs/SDK-Documentation/Advanced/publish /docs/APIs-and-SDKs/SDK-Documentation/managing-the-context-lifecycle/#flushing-events-with-publish 302
+/docs/sdk-documentation/advanced/publish /docs/APIs-and-SDKs/SDK-Documentation/managing-the-context-lifecycle/#flushing-events-with-publish 302
+/docs/APIs-and-SDKs/SDK-Documentation/Advanced/tracking-goals /docs/APIs-and-SDKs/SDK-Documentation/running-your-first-experiment/#step-3-track-goals-to-measure-success 302
+/docs/SDK-Documentation/Advanced/tracking-goals /docs/APIs-and-SDKs/SDK-Documentation/running-your-first-experiment/#step-3-track-goals-to-measure-success 302
+/docs/sdk-documentation/advanced/tracking-goals /docs/APIs-and-SDKs/SDK-Documentation/running-your-first-experiment/#step-3-track-goals-to-measure-success 302
+/docs/APIs-and-SDKs/SDK-Documentation/Advanced/using-custom-fields-in-your-code /docs/APIs-and-SDKs/SDK-Documentation/using-custom-fields/ 302
+/docs/SDK-Documentation/Advanced/using-custom-fields-in-your-code /docs/APIs-and-SDKs/SDK-Documentation/using-custom-fields/ 302
+/docs/sdk-documentation/advanced/using-custom-fields-in-your-code /docs/APIs-and-SDKs/SDK-Documentation/using-custom-fields/ 302
+/docs/APIs-and-SDKs/SDK-Documentation/basic-usage /docs/APIs-and-SDKs/SDK-Documentation/running-your-first-experiment/ 302
+/docs/SDK-Documentation/basic-usage /docs/APIs-and-SDKs/SDK-Documentation/running-your-first-experiment/ 302
+/docs/sdk-documentation/basic-usage /docs/APIs-and-SDKs/SDK-Documentation/running-your-first-experiment/ 302
+
+# Explicit base path redirects (splats don't match bare paths without trailing slash).
+# Anything else under the removed Advanced section goes to the SDK guide.
+/docs/APIs-and-SDKs/SDK-Documentation/Advanced /docs/APIs-and-SDKs/SDK-Documentation/ 302
+/docs/SDK-Documentation/Advanced /docs/APIs-and-SDKs/SDK-Documentation/ 302
 /docs/SDK-Documentation /docs/APIs-and-SDKs/SDK-Documentation/ 302
-/docs/sdk-documentation/advanced /docs/APIs-and-SDKs/SDK-Documentation/Advanced/ 302
+/docs/sdk-documentation/advanced /docs/APIs-and-SDKs/SDK-Documentation/ 302
 /docs/sdk-documentation /docs/APIs-and-SDKs/SDK-Documentation/ 302
 
 # Splat patterns handle all subpaths - both PascalCase and lowercase
-/docs/SDK-Documentation/Advanced/* /docs/APIs-and-SDKs/SDK-Documentation/Advanced/:splat 302
+/docs/APIs-and-SDKs/SDK-Documentation/Advanced/* /docs/APIs-and-SDKs/SDK-Documentation/ 302
+/docs/SDK-Documentation/Advanced/* /docs/APIs-and-SDKs/SDK-Documentation/ 302
 /docs/SDK-Documentation/* /docs/APIs-and-SDKs/SDK-Documentation/:splat 302
-/docs/sdk-documentation/advanced/* /docs/APIs-and-SDKs/SDK-Documentation/Advanced/:splat 302
+/docs/sdk-documentation/advanced/* /docs/APIs-and-SDKs/SDK-Documentation/ 302
 /docs/sdk-documentation/* /docs/APIs-and-SDKs/SDK-Documentation/:splat 302
 
 # Old root-level getting-started
@@ -24,13 +54,17 @@
 # =============================================================================
 # Examples (docs/Examples/* → docs/APIs-and-SDKs/Web-Console-API/examples/*)
 # =============================================================================
-/docs/Examples /docs/APIs-and-SDKs/Web-Console-API/examples/ 302
-/docs/examples /docs/APIs-and-SDKs/Web-Console-API/examples/ 302
+# The examples section has no index page; its only page is the Slack integration example.
+/docs/Examples /docs/APIs-and-SDKs/Web-Console-API/examples/slack-integration/ 302
+/docs/examples /docs/APIs-and-SDKs/Web-Console-API/examples/slack-integration/ 302
+/docs/APIs-and-SDKs/Web-Console-API/examples /docs/APIs-and-SDKs/Web-Console-API/examples/slack-integration/ 302
+/docs/APIs-and-SDKs/Web-Console-API/Examples /docs/APIs-and-SDKs/Web-Console-API/examples/slack-integration/ 302
 /docs/Examples/Slack-Integration /docs/APIs-and-SDKs/Web-Console-API/examples/slack-integration/ 302
-/docs/Examples/* /docs/APIs-and-SDKs/Web-Console-API/examples/:splat 302
-/docs/examples/* /docs/APIs-and-SDKs/Web-Console-API/examples/:splat 302
+/docs/examples/slack-integration /docs/APIs-and-SDKs/Web-Console-API/examples/slack-integration/ 302
+/docs/Examples/* /docs/APIs-and-SDKs/Web-Console-API/examples/slack-integration/ 302
+/docs/examples/* /docs/APIs-and-SDKs/Web-Console-API/examples/slack-integration/ 302
 /docs/APIs-and-SDKs/Web-Console-API/Examples/Slack-Integration /docs/APIs-and-SDKs/Web-Console-API/examples/slack-integration/ 302
-/docs/APIs-and-SDKs/Web-Console-API/Examples/* /docs/APIs-and-SDKs/Web-Console-API/examples/:splat 302
+/docs/APIs-and-SDKs/Web-Console-API/Examples/* /docs/APIs-and-SDKs/Web-Console-API/examples/slack-integration/ 302
 
 # =============================================================================
 # Onboarding/SSO → Third-party-integrations/SSO
@@ -50,9 +84,16 @@
 # =============================================================================
 # API paths → APIs-and-SDKs/SDK-API
 # =============================================================================
-/docs/API /docs/APIs-and-SDKs/SDK-API/ 302
-/docs/sdk-api /docs/APIs-and-SDKs/SDK-API/ 302
-/docs/SDK-API /docs/APIs-and-SDKs/SDK-API/ 302
+# The SDK API section has no index page: its landing page is the Collector API overview, which
+# was first generated as a-b-smartly-collector(-api).
+/docs/API /docs/APIs-and-SDKs/SDK-API/absmartly-collector-api/ 302
+/docs/sdk-api /docs/APIs-and-SDKs/SDK-API/absmartly-collector-api/ 302
+/docs/SDK-API /docs/APIs-and-SDKs/SDK-API/absmartly-collector-api/ 302
+/docs/APIs-and-SDKs/SDK-API /docs/APIs-and-SDKs/SDK-API/absmartly-collector-api/ 302
+/docs/API/a-b-smartly-collector /docs/APIs-and-SDKs/SDK-API/absmartly-collector-api/ 302
+/docs/SDK-API/a-b-smartly-collector-api /docs/APIs-and-SDKs/SDK-API/absmartly-collector-api/ 302
+/docs/sdk-api/a-b-smartly-collector-api /docs/APIs-and-SDKs/SDK-API/absmartly-collector-api/ 302
+/docs/APIs-and-SDKs/SDK-API/a-b-smartly-collector-api /docs/APIs-and-SDKs/SDK-API/absmartly-collector-api/ 302
 /docs/API/* /docs/APIs-and-SDKs/SDK-API/:splat 302
 /docs/sdk-api/* /docs/APIs-and-SDKs/SDK-API/:splat 302
 /docs/SDK-API/* /docs/APIs-and-SDKs/SDK-API/:splat 302
@@ -62,54 +103,165 @@
 # =============================================================================
 # IMPORTANT: Specific rules must come BEFORE splat rules (first match wins)
 
-# Old naming convention (get-*, list-* → *-get, *-list) - must be before splat
-/docs/web-console-api/get-api-key /docs/APIs-and-SDKs/Web-Console-API/api-key-get/ 302
-/docs/web-console-api/get-application /docs/APIs-and-SDKs/Web-Console-API/application-get/ 302
-/docs/web-console-api/get-cors-allowed-origin /docs/APIs-and-SDKs/Web-Console-API/cors-allowed-origin-get/ 302
-/docs/web-console-api/get-environment /docs/APIs-and-SDKs/Web-Console-API/environment-get/ 302
-/docs/web-console-api/get-experiment /docs/APIs-and-SDKs/Web-Console-API/experiment-get/ 302
-/docs/web-console-api/get-experiment-activity /docs/APIs-and-SDKs/Web-Console-API/experiment-activity-get/ 302
-/docs/web-console-api/get-experiment-annotation /docs/APIs-and-SDKs/Web-Console-API/experiment-annotation-get/ 302
-/docs/web-console-api/get-experiment-tag /docs/APIs-and-SDKs/Web-Console-API/experiment-tag-get/ 302
-/docs/web-console-api/get-goal /docs/APIs-and-SDKs/Web-Console-API/goal-get/ 302
-/docs/web-console-api/get-goal-tag /docs/APIs-and-SDKs/Web-Console-API/goal-tag-get/ 302
-/docs/web-console-api/get-metric /docs/APIs-and-SDKs/Web-Console-API/metric-get/ 302
-/docs/web-console-api/get-metric-tag /docs/APIs-and-SDKs/Web-Console-API/metric-tag-get/ 302
-/docs/web-console-api/get-role /docs/APIs-and-SDKs/Web-Console-API/role-get/ 302
-/docs/web-console-api/get-segment /docs/APIs-and-SDKs/Web-Console-API/segment-get/ 302
-/docs/web-console-api/get-team /docs/APIs-and-SDKs/Web-Console-API/team-get/ 302
-/docs/web-console-api/get-unit /docs/APIs-and-SDKs/Web-Console-API/unit-get/ 302
-/docs/web-console-api/get-user /docs/APIs-and-SDKs/Web-Console-API/user-get/ 302
-/docs/web-console-api/get-user-api-keys /docs/APIs-and-SDKs/Web-Console-API/user-api-keys-get/ 302
-/docs/web-console-api/get-webhook /docs/APIs-and-SDKs/Web-Console-API/webhook-get/ 302
-/docs/web-console-api/list-api-keys /docs/APIs-and-SDKs/Web-Console-API/api-keys-list/ 302
-/docs/web-console-api/list-applications /docs/APIs-and-SDKs/Web-Console-API/applications-list/ 302
-/docs/web-console-api/list-cors-allowed-origins /docs/APIs-and-SDKs/Web-Console-API/cors-allowed-origins-list/ 302
-/docs/web-console-api/list-environments /docs/APIs-and-SDKs/Web-Console-API/environments-list/ 302
-/docs/web-console-api/list-experiment-annotations /docs/APIs-and-SDKs/Web-Console-API/experiment-annotations-list/ 302
-/docs/web-console-api/list-experiment-tags /docs/APIs-and-SDKs/Web-Console-API/experiment-tags-list/ 302
-/docs/web-console-api/list-experiments /docs/APIs-and-SDKs/Web-Console-API/experiments-list/ 302
-/docs/web-console-api/list-goal-tags /docs/APIs-and-SDKs/Web-Console-API/goal-tags-list/ 302
-/docs/web-console-api/list-goals /docs/APIs-and-SDKs/Web-Console-API/goals-list/ 302
-/docs/web-console-api/list-metric-tags /docs/APIs-and-SDKs/Web-Console-API/metric-tags-list/ 302
-/docs/web-console-api/list-metrics /docs/APIs-and-SDKs/Web-Console-API/metrics-list/ 302
-/docs/web-console-api/list-permission-categories /docs/APIs-and-SDKs/Web-Console-API/permission-categories-list/ 302
-/docs/web-console-api/list-permissions /docs/APIs-and-SDKs/Web-Console-API/permissions-list/ 302
-/docs/web-console-api/list-roles /docs/APIs-and-SDKs/Web-Console-API/roles-list/ 302
-/docs/web-console-api/list-segments /docs/APIs-and-SDKs/Web-Console-API/segments-list/ 302
-/docs/web-console-api/list-teams /docs/APIs-and-SDKs/Web-Console-API/teams-list/ 302
-/docs/web-console-api/list-units /docs/APIs-and-SDKs/Web-Console-API/units-list/ 302
-/docs/web-console-api/list-users /docs/APIs-and-SDKs/Web-Console-API/users-list/ 302
-/docs/web-console-api/list-webhook-events /docs/APIs-and-SDKs/Web-Console-API/webhook-events-list/ 302
-/docs/web-console-api/list-webhooks /docs/APIs-and-SDKs/Web-Console-API/webhooks-list/ 302
+# 2023 page names (get-*, list-*) → current pages - must be before splat
+/docs/web-console-api/get-api-key /docs/APIs-and-SDKs/Web-Console-API/0200-030-get-api-key/ 302
+/docs/web-console-api/get-application /docs/APIs-and-SDKs/Web-Console-API/0300-035-get-application/ 302
+/docs/web-console-api/get-cors-allowed-origin /docs/APIs-and-SDKs/Web-Console-API/0400-040-get-cors-origin/ 302
+/docs/web-console-api/get-environment /docs/APIs-and-SDKs/Web-Console-API/0800-076-get-environment/ 302
+/docs/web-console-api/get-experiment /docs/APIs-and-SDKs/Web-Console-API/0100-009-get-experiment/ 302
+/docs/web-console-api/get-experiment-activity /docs/APIs-and-SDKs/Web-Console-API/0100-011-get-experiment-activity/ 302
+/docs/web-console-api/get-experiment-annotation /docs/APIs-and-SDKs/Web-Console-API/0100-019-get-experiment-annotation/ 302
+/docs/web-console-api/get-experiment-tag /docs/APIs-and-SDKs/Web-Console-API/0100-016-get-experiment-tag/ 302
+/docs/web-console-api/get-goal /docs/APIs-and-SDKs/Web-Console-API/0600-056-get-goal/ 302
+/docs/web-console-api/get-goal-tag /docs/APIs-and-SDKs/Web-Console-API/0600-061-get-goal-tag/ 302
+/docs/web-console-api/get-metric /docs/APIs-and-SDKs/Web-Console-API/0700-066-get-metric/ 302
+/docs/web-console-api/get-metric-tag /docs/APIs-and-SDKs/Web-Console-API/0700-071-get-metric-tag/ 302
+/docs/web-console-api/get-role /docs/APIs-and-SDKs/Web-Console-API/1100-086-get-role/ 302
+/docs/web-console-api/get-segment /docs/APIs-and-SDKs/Web-Console-API/1200-091-get-segment/ 302
+/docs/web-console-api/get-team /docs/APIs-and-SDKs/Web-Console-API/2900-158-get-team/ 302
+/docs/web-console-api/get-unit /docs/APIs-and-SDKs/Web-Console-API/1200-096-get-unit-type/ 302
+/docs/web-console-api/get-user /docs/APIs-and-SDKs/Web-Console-API/2900-163-get-user/ 302
+/docs/web-console-api/get-user-api-keys /docs/APIs-and-SDKs/Web-Console-API/2900-166-list-user-api-keys/ 302
+/docs/web-console-api/get-webhook /docs/APIs-and-SDKs/Web-Console-API/1300-102-get-webhook/ 302
+/docs/web-console-api/list-api-keys /docs/APIs-and-SDKs/Web-Console-API/0200-028-list-api-keys/ 302
+/docs/web-console-api/list-applications /docs/APIs-and-SDKs/Web-Console-API/0300-033-list-applications/ 302
+/docs/web-console-api/list-cors-allowed-origins /docs/APIs-and-SDKs/Web-Console-API/0400-038-list-cors-origins/ 302
+/docs/web-console-api/list-environments /docs/APIs-and-SDKs/Web-Console-API/0800-074-list-environments/ 302
+/docs/web-console-api/list-experiment-annotations /docs/APIs-and-SDKs/Web-Console-API/0100-017-list-experiment-annotations/ 302
+/docs/web-console-api/list-experiment-tags /docs/APIs-and-SDKs/Web-Console-API/0100-022-list-experiment-tags/ 302
+/docs/web-console-api/list-experiments /docs/APIs-and-SDKs/Web-Console-API/0100-000-list-experiments/ 302
+/docs/web-console-api/list-goal-tags /docs/APIs-and-SDKs/Web-Console-API/0600-059-list-goal-tags/ 302
+/docs/web-console-api/list-goals /docs/APIs-and-SDKs/Web-Console-API/0600-054-list-goals/ 302
+/docs/web-console-api/list-metric-tags /docs/APIs-and-SDKs/Web-Console-API/0700-069-list-metric-tags/ 302
+/docs/web-console-api/list-metrics /docs/APIs-and-SDKs/Web-Console-API/0700-064-list-metrics/ 302
+/docs/web-console-api/list-permission-categories /docs/APIs-and-SDKs/Web-Console-API/1100-082-list-permission-categories/ 302
+/docs/web-console-api/list-permissions /docs/APIs-and-SDKs/Web-Console-API/1100-083-list-permissions/ 302
+/docs/web-console-api/list-roles /docs/APIs-and-SDKs/Web-Console-API/1100-084-list-roles/ 302
+/docs/web-console-api/list-segments /docs/APIs-and-SDKs/Web-Console-API/1200-089-list-segments/ 302
+/docs/web-console-api/list-teams /docs/APIs-and-SDKs/Web-Console-API/2900-156-list-teams/ 302
+/docs/web-console-api/list-units /docs/APIs-and-SDKs/Web-Console-API/1200-094-list-unit-types/ 302
+/docs/web-console-api/list-users /docs/APIs-and-SDKs/Web-Console-API/2900-161-list-users/ 302
+/docs/web-console-api/list-webhook-events /docs/APIs-and-SDKs/Web-Console-API/1300-099-list-webhook-events/ 302
+/docs/web-console-api/list-webhooks /docs/APIs-and-SDKs/Web-Console-API/1300-100-list-webhooks/ 302
 
 # Base path redirects (splats don't match bare paths)
-/docs/web-console-api /docs/APIs-and-SDKs/Web-Console-API/ 302
-/docs/Web-Console-API /docs/APIs-and-SDKs/Web-Console-API/ 302
+/docs/web-console-api /docs/APIs-and-SDKs/Web-Console-API/absmartly-web-console-api/ 302
+/docs/Web-Console-API /docs/APIs-and-SDKs/Web-Console-API/absmartly-web-console-api/ 302
+/docs/APIs-and-SDKs/Web-Console-API /docs/APIs-and-SDKs/Web-Console-API/absmartly-web-console-api/ 302
 
 # Old overview page was named "backend" (from the previous spec's info.title);
 # the @absmartly/api-mocks spec titles it "ABsmartly Web Console API".
 /docs/APIs-and-SDKs/Web-Console-API/backend /docs/APIs-and-SDKs/Web-Console-API/absmartly-web-console-api/ 302
+
+# Page slugs of earlier Web Console API specs (2023: get-*/list-*; until 2026-08: *-get/*-list
+# etc.), matched to the current page by HTTP method and path. /docs/web-console-api/<slug> and
+# /docs/Web-Console-API/<slug> reach these through the splat rules below.
+/docs/APIs-and-SDKs/Web-Console-API/a-b-smartly-web-console-api /docs/APIs-and-SDKs/Web-Console-API/absmartly-web-console-api/ 302
+/docs/APIs-and-SDKs/Web-Console-API/api-key-get /docs/APIs-and-SDKs/Web-Console-API/0200-030-get-api-key/ 302
+/docs/APIs-and-SDKs/Web-Console-API/api-keys-list /docs/APIs-and-SDKs/Web-Console-API/0200-028-list-api-keys/ 302
+/docs/APIs-and-SDKs/Web-Console-API/application-get /docs/APIs-and-SDKs/Web-Console-API/0300-035-get-application/ 302
+/docs/APIs-and-SDKs/Web-Console-API/applications-list /docs/APIs-and-SDKs/Web-Console-API/0300-033-list-applications/ 302
+/docs/APIs-and-SDKs/Web-Console-API/cors-allowed-origin-get /docs/APIs-and-SDKs/Web-Console-API/0400-040-get-cors-origin/ 302
+/docs/APIs-and-SDKs/Web-Console-API/cors-allowed-origins-list /docs/APIs-and-SDKs/Web-Console-API/0400-038-list-cors-origins/ 302
+/docs/APIs-and-SDKs/Web-Console-API/environment-get /docs/APIs-and-SDKs/Web-Console-API/0800-076-get-environment/ 302
+/docs/APIs-and-SDKs/Web-Console-API/environments-list /docs/APIs-and-SDKs/Web-Console-API/0800-074-list-environments/ 302
+/docs/APIs-and-SDKs/Web-Console-API/event-summary-get /docs/APIs-and-SDKs/Web-Console-API/getevents-summary/ 302
+/docs/APIs-and-SDKs/Web-Console-API/events-quota-get /docs/APIs-and-SDKs/Web-Console-API/getevents-quota/ 302
+/docs/APIs-and-SDKs/Web-Console-API/experiment-activity-get /docs/APIs-and-SDKs/Web-Console-API/0100-011-get-experiment-activity/ 302
+/docs/APIs-and-SDKs/Web-Console-API/experiment-annotation-get /docs/APIs-and-SDKs/Web-Console-API/0100-019-get-experiment-annotation/ 302
+/docs/APIs-and-SDKs/Web-Console-API/experiment-annotations-list /docs/APIs-and-SDKs/Web-Console-API/0100-017-list-experiment-annotations/ 302
+/docs/APIs-and-SDKs/Web-Console-API/experiment-archive /docs/APIs-and-SDKs/Web-Console-API/0100-013-archive-experiment/ 302
+/docs/APIs-and-SDKs/Web-Console-API/experiment-comment-create /docs/APIs-and-SDKs/Web-Console-API/0100-012-add-experiment-comment/ 302
+/docs/APIs-and-SDKs/Web-Console-API/experiment-comment-reply-create /docs/APIs-and-SDKs/Web-Console-API/0100-013-reply-to-experiment-comment/ 302
+/docs/APIs-and-SDKs/Web-Console-API/experiment-full-on /docs/APIs-and-SDKs/Web-Console-API/0100-007-set-experiment-full-on/ 302
+/docs/APIs-and-SDKs/Web-Console-API/experiment-get /docs/APIs-and-SDKs/Web-Console-API/0100-009-get-experiment/ 302
+/docs/APIs-and-SDKs/Web-Console-API/experiment-main-metrics /docs/APIs-and-SDKs/Web-Console-API/0100-014-query-experiment-metric-data/ 302
+/docs/APIs-and-SDKs/Web-Console-API/experiment-main-metrics-data /docs/APIs-and-SDKs/Web-Console-API/0100-014-query-experiment-metric-data/ 302
+/docs/APIs-and-SDKs/Web-Console-API/experiment-main-metrics-history /docs/APIs-and-SDKs/Web-Console-API/1000-080-get-experiment-metric-history/ 302
+/docs/APIs-and-SDKs/Web-Console-API/experiment-main-metrics-history-data /docs/APIs-and-SDKs/Web-Console-API/1000-080-get-experiment-metric-history/ 302
+/docs/APIs-and-SDKs/Web-Console-API/experiment-participants-history /docs/APIs-and-SDKs/Web-Console-API/1000-081-get-experiment-participants-history/ 302
+/docs/APIs-and-SDKs/Web-Console-API/experiment-participants-history-data /docs/APIs-and-SDKs/Web-Console-API/1000-081-get-experiment-participants-history/ 302
+/docs/APIs-and-SDKs/Web-Console-API/experiment-start /docs/APIs-and-SDKs/Web-Console-API/0100-004-start-experiment/ 302
+/docs/APIs-and-SDKs/Web-Console-API/experiment-stop /docs/APIs-and-SDKs/Web-Console-API/0100-005-stop-experiment/ 302
+/docs/APIs-and-SDKs/Web-Console-API/experiment-tag-get /docs/APIs-and-SDKs/Web-Console-API/0100-016-get-experiment-tag/ 302
+/docs/APIs-and-SDKs/Web-Console-API/experiment-tags-list /docs/APIs-and-SDKs/Web-Console-API/0100-022-list-experiment-tags/ 302
+/docs/APIs-and-SDKs/Web-Console-API/experiments-list /docs/APIs-and-SDKs/Web-Console-API/0100-000-list-experiments/ 302
+/docs/APIs-and-SDKs/Web-Console-API/get-api-key /docs/APIs-and-SDKs/Web-Console-API/0200-030-get-api-key/ 302
+/docs/APIs-and-SDKs/Web-Console-API/get-application /docs/APIs-and-SDKs/Web-Console-API/0300-035-get-application/ 302
+/docs/APIs-and-SDKs/Web-Console-API/get-cors-allowed-origin /docs/APIs-and-SDKs/Web-Console-API/0400-040-get-cors-origin/ 302
+/docs/APIs-and-SDKs/Web-Console-API/get-environment /docs/APIs-and-SDKs/Web-Console-API/0800-076-get-environment/ 302
+/docs/APIs-and-SDKs/Web-Console-API/get-experiment /docs/APIs-and-SDKs/Web-Console-API/0100-009-get-experiment/ 302
+/docs/APIs-and-SDKs/Web-Console-API/get-experiment-activity /docs/APIs-and-SDKs/Web-Console-API/0100-011-get-experiment-activity/ 302
+/docs/APIs-and-SDKs/Web-Console-API/get-experiment-annotation /docs/APIs-and-SDKs/Web-Console-API/0100-019-get-experiment-annotation/ 302
+/docs/APIs-and-SDKs/Web-Console-API/get-experiment-tag /docs/APIs-and-SDKs/Web-Console-API/0100-016-get-experiment-tag/ 302
+/docs/APIs-and-SDKs/Web-Console-API/get-goal /docs/APIs-and-SDKs/Web-Console-API/0600-056-get-goal/ 302
+/docs/APIs-and-SDKs/Web-Console-API/get-goal-tag /docs/APIs-and-SDKs/Web-Console-API/0600-061-get-goal-tag/ 302
+/docs/APIs-and-SDKs/Web-Console-API/get-metric /docs/APIs-and-SDKs/Web-Console-API/0700-066-get-metric/ 302
+/docs/APIs-and-SDKs/Web-Console-API/get-metric-tag /docs/APIs-and-SDKs/Web-Console-API/0700-071-get-metric-tag/ 302
+/docs/APIs-and-SDKs/Web-Console-API/get-role /docs/APIs-and-SDKs/Web-Console-API/1100-086-get-role/ 302
+/docs/APIs-and-SDKs/Web-Console-API/get-segment /docs/APIs-and-SDKs/Web-Console-API/1200-091-get-segment/ 302
+/docs/APIs-and-SDKs/Web-Console-API/get-team /docs/APIs-and-SDKs/Web-Console-API/2900-158-get-team/ 302
+/docs/APIs-and-SDKs/Web-Console-API/get-unit /docs/APIs-and-SDKs/Web-Console-API/1200-096-get-unit-type/ 302
+/docs/APIs-and-SDKs/Web-Console-API/get-user /docs/APIs-and-SDKs/Web-Console-API/2900-163-get-user/ 302
+/docs/APIs-and-SDKs/Web-Console-API/get-user-api-keys /docs/APIs-and-SDKs/Web-Console-API/2900-166-list-user-api-keys/ 302
+/docs/APIs-and-SDKs/Web-Console-API/get-webhook /docs/APIs-and-SDKs/Web-Console-API/1300-102-get-webhook/ 302
+/docs/APIs-and-SDKs/Web-Console-API/goal-get /docs/APIs-and-SDKs/Web-Console-API/0600-056-get-goal/ 302
+/docs/APIs-and-SDKs/Web-Console-API/goal-tag-get /docs/APIs-and-SDKs/Web-Console-API/0600-061-get-goal-tag/ 302
+/docs/APIs-and-SDKs/Web-Console-API/goal-tags-list /docs/APIs-and-SDKs/Web-Console-API/0600-059-list-goal-tags/ 302
+/docs/APIs-and-SDKs/Web-Console-API/goals-list /docs/APIs-and-SDKs/Web-Console-API/0600-054-list-goals/ 302
+/docs/APIs-and-SDKs/Web-Console-API/list-api-keys /docs/APIs-and-SDKs/Web-Console-API/0200-028-list-api-keys/ 302
+/docs/APIs-and-SDKs/Web-Console-API/list-applications /docs/APIs-and-SDKs/Web-Console-API/0300-033-list-applications/ 302
+/docs/APIs-and-SDKs/Web-Console-API/list-cors-allowed-origins /docs/APIs-and-SDKs/Web-Console-API/0400-038-list-cors-origins/ 302
+/docs/APIs-and-SDKs/Web-Console-API/list-environments /docs/APIs-and-SDKs/Web-Console-API/0800-074-list-environments/ 302
+/docs/APIs-and-SDKs/Web-Console-API/list-experiment-annotations /docs/APIs-and-SDKs/Web-Console-API/0100-017-list-experiment-annotations/ 302
+/docs/APIs-and-SDKs/Web-Console-API/list-experiment-tags /docs/APIs-and-SDKs/Web-Console-API/0100-022-list-experiment-tags/ 302
+/docs/APIs-and-SDKs/Web-Console-API/list-experiments /docs/APIs-and-SDKs/Web-Console-API/0100-000-list-experiments/ 302
+/docs/APIs-and-SDKs/Web-Console-API/list-goal-tags /docs/APIs-and-SDKs/Web-Console-API/0600-059-list-goal-tags/ 302
+/docs/APIs-and-SDKs/Web-Console-API/list-goals /docs/APIs-and-SDKs/Web-Console-API/0600-054-list-goals/ 302
+/docs/APIs-and-SDKs/Web-Console-API/list-metric-tags /docs/APIs-and-SDKs/Web-Console-API/0700-069-list-metric-tags/ 302
+/docs/APIs-and-SDKs/Web-Console-API/list-metrics /docs/APIs-and-SDKs/Web-Console-API/0700-064-list-metrics/ 302
+/docs/APIs-and-SDKs/Web-Console-API/list-permission-categories /docs/APIs-and-SDKs/Web-Console-API/1100-082-list-permission-categories/ 302
+/docs/APIs-and-SDKs/Web-Console-API/list-permissions /docs/APIs-and-SDKs/Web-Console-API/1100-083-list-permissions/ 302
+/docs/APIs-and-SDKs/Web-Console-API/list-roles /docs/APIs-and-SDKs/Web-Console-API/1100-084-list-roles/ 302
+/docs/APIs-and-SDKs/Web-Console-API/list-segments /docs/APIs-and-SDKs/Web-Console-API/1200-089-list-segments/ 302
+/docs/APIs-and-SDKs/Web-Console-API/list-teams /docs/APIs-and-SDKs/Web-Console-API/2900-156-list-teams/ 302
+/docs/APIs-and-SDKs/Web-Console-API/list-units /docs/APIs-and-SDKs/Web-Console-API/1200-094-list-unit-types/ 302
+/docs/APIs-and-SDKs/Web-Console-API/list-users /docs/APIs-and-SDKs/Web-Console-API/2900-161-list-users/ 302
+/docs/APIs-and-SDKs/Web-Console-API/list-webhook-events /docs/APIs-and-SDKs/Web-Console-API/1300-099-list-webhook-events/ 302
+/docs/APIs-and-SDKs/Web-Console-API/list-webhooks /docs/APIs-and-SDKs/Web-Console-API/1300-100-list-webhooks/ 302
+/docs/APIs-and-SDKs/Web-Console-API/metric-get /docs/APIs-and-SDKs/Web-Console-API/0700-066-get-metric/ 302
+/docs/APIs-and-SDKs/Web-Console-API/metric-tag-get /docs/APIs-and-SDKs/Web-Console-API/0700-071-get-metric-tag/ 302
+/docs/APIs-and-SDKs/Web-Console-API/metric-tags-list /docs/APIs-and-SDKs/Web-Console-API/0700-069-list-metric-tags/ 302
+/docs/APIs-and-SDKs/Web-Console-API/metrics-list /docs/APIs-and-SDKs/Web-Console-API/0700-064-list-metrics/ 302
+/docs/APIs-and-SDKs/Web-Console-API/notification-has-new /docs/APIs-and-SDKs/Web-Console-API/check-for-new-notifications/ 302
+/docs/APIs-and-SDKs/Web-Console-API/notification-read /docs/APIs-and-SDKs/Web-Console-API/mark-notifications-as-read/ 302
+/docs/APIs-and-SDKs/Web-Console-API/notification-see /docs/APIs-and-SDKs/Web-Console-API/mark-notifications-as-seen/ 302
+/docs/APIs-and-SDKs/Web-Console-API/notification-summary /docs/APIs-and-SDKs/Web-Console-API/get-notifications-summary/ 302
+/docs/APIs-and-SDKs/Web-Console-API/permission-categories-list /docs/APIs-and-SDKs/Web-Console-API/1100-082-list-permission-categories/ 302
+/docs/APIs-and-SDKs/Web-Console-API/permissions-list /docs/APIs-and-SDKs/Web-Console-API/1100-083-list-permissions/ 302
+/docs/APIs-and-SDKs/Web-Console-API/platform-alerts-list /docs/APIs-and-SDKs/Web-Console-API/list-platform-alerts/ 302
+/docs/APIs-and-SDKs/Web-Console-API/role-get /docs/APIs-and-SDKs/Web-Console-API/1100-086-get-role/ 302
+/docs/APIs-and-SDKs/Web-Console-API/roles-list /docs/APIs-and-SDKs/Web-Console-API/1100-084-list-roles/ 302
+/docs/APIs-and-SDKs/Web-Console-API/segment-create /docs/APIs-and-SDKs/Web-Console-API/1200-090-create-segment/ 302
+/docs/APIs-and-SDKs/Web-Console-API/segment-delete /docs/APIs-and-SDKs/Web-Console-API/1200-093-delete-segment/ 302
+/docs/APIs-and-SDKs/Web-Console-API/segment-get /docs/APIs-and-SDKs/Web-Console-API/1200-091-get-segment/ 302
+/docs/APIs-and-SDKs/Web-Console-API/segment-update /docs/APIs-and-SDKs/Web-Console-API/1200-092-update-segment/ 302
+/docs/APIs-and-SDKs/Web-Console-API/segments-list /docs/APIs-and-SDKs/Web-Console-API/1200-089-list-segments/ 302
+/docs/APIs-and-SDKs/Web-Console-API/team-get /docs/APIs-and-SDKs/Web-Console-API/2900-158-get-team/ 302
+/docs/APIs-and-SDKs/Web-Console-API/teams-list /docs/APIs-and-SDKs/Web-Console-API/2900-156-list-teams/ 302
+/docs/APIs-and-SDKs/Web-Console-API/unit-get /docs/APIs-and-SDKs/Web-Console-API/1200-096-get-unit-type/ 302
+/docs/APIs-and-SDKs/Web-Console-API/units-list /docs/APIs-and-SDKs/Web-Console-API/1200-094-list-unit-types/ 302
+/docs/APIs-and-SDKs/Web-Console-API/usage-alert-add /docs/APIs-and-SDKs/Web-Console-API/createevents-usage-alerts/ 302
+/docs/APIs-and-SDKs/Web-Console-API/usage-alert-delete /docs/APIs-and-SDKs/Web-Console-API/deleteevents-usage-alerts-by-id/ 302
+/docs/APIs-and-SDKs/Web-Console-API/usage-alert-get-all /docs/APIs-and-SDKs/Web-Console-API/getevents-usage-alerts/ 302
+/docs/APIs-and-SDKs/Web-Console-API/usage-alert-patch /docs/APIs-and-SDKs/Web-Console-API/patchevents-usage-alerts-by-id/ 302
+/docs/APIs-and-SDKs/Web-Console-API/usage-alert-update /docs/APIs-and-SDKs/Web-Console-API/putevents-usage-alerts-by-id/ 302
+/docs/APIs-and-SDKs/Web-Console-API/user-api-keys-get /docs/APIs-and-SDKs/Web-Console-API/2900-166-list-user-api-keys/ 302
+/docs/APIs-and-SDKs/Web-Console-API/user-get /docs/APIs-and-SDKs/Web-Console-API/2900-163-get-user/ 302
+/docs/APIs-and-SDKs/Web-Console-API/users-list /docs/APIs-and-SDKs/Web-Console-API/2900-161-list-users/ 302
+/docs/APIs-and-SDKs/Web-Console-API/webhook-events-list /docs/APIs-and-SDKs/Web-Console-API/1300-099-list-webhook-events/ 302
+/docs/APIs-and-SDKs/Web-Console-API/webhook-get /docs/APIs-and-SDKs/Web-Console-API/1300-102-get-webhook/ 302
+/docs/APIs-and-SDKs/Web-Console-API/webhooks-list /docs/APIs-and-SDKs/Web-Console-API/1300-100-list-webhooks/ 302
 
 # General splat rule (catches all other paths that don't need transformation)
 /docs/web-console-api/* /docs/APIs-and-SDKs/Web-Console-API/:splat 302

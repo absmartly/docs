@@ -311,6 +311,36 @@ buildTest("redirects of renamed API pages point from a missing page to a built o
   }
 });
 
+buildTest("every _redirects target under /docs/ is a built page, and none is itself redirected", () => {
+  const rules = read("_redirects").split("\n")
+    .map((l) => l.trim())
+    .filter((l) => l && !l.startsWith("#"))
+    .map((l) => l.split(/\s+/));
+  assert.ok(rules.length >= 100, `${rules.length} rules`);
+  // A target that is another rule's source would chain. Matching is exact: the rules are not
+  // forced, so a built page is served even when a case-variant source matches it.
+  const fromKey = (p) => decodeURI(p).replace(/\/$/, "");
+  const froms = new Set(rules.filter(([from]) => !from.endsWith("*")).map(([from]) => fromKey(from)));
+  const missing = [];
+  const chained = [];
+  for (const [from, to] of rules) {
+    if (!to.startsWith("/docs/")) continue;
+    const [target, anchor] = decodeURI(to).split("#");
+    if (target.includes(":splat")) {
+      // A splat target can only be checked as far as its section: that directory must be built.
+      const dir = target.replace(/:splat.*$/, "");
+      if (!fs.existsSync(path.join(buildDir, dir))) missing.push(`${from} -> ${to}`);
+      continue;
+    }
+    const file = path.join(buildDir, target.endsWith("/") ? `${target}index.html` : target);
+    if (!fs.existsSync(file)) missing.push(`${from} -> ${to}`);
+    else if (anchor && !fs.readFileSync(file, "utf8").includes(`id="${anchor}"`)) missing.push(`${from} -> ${to} (no #${anchor})`);
+    if (froms.has(fromKey(target))) chained.push(`${from} -> ${to}`);
+  }
+  assert.deepStrictEqual(missing, [], "redirect targets that are not built pages");
+  assert.deepStrictEqual(chained, [], "redirect targets that are themselves redirected");
+});
+
 buildTest("no hand-written page's H1 is a bare generic heading", () => {
   const generic = new Set(["# Overview", "# Authentication", "# Experiment Templates"]);
   const apiDir = /^APIs-and-SDKs\/(Web-Console-API|SDK-API)\//;
