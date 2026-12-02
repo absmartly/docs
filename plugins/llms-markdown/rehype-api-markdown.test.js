@@ -8,9 +8,9 @@ const rehypeApiMarkdown = require("./rehype-api-markdown");
 const siteDir = path.resolve(__dirname, "../..");
 const builtArchiveGoal = path.join(
   siteDir,
-  "build/docs/APIs-and-SDKs/Web-Console-API/archive-goal/index.html",
+  "build/docs/apis-and-sdks/web-console-api/archive-goal/index.html",
 );
-const PAGE_URL = "https://docs.absmartly.com/docs/APIs-and-SDKs/Web-Console-API/archive-goal";
+const PAGE_URL = "https://docs.absmartly.com/docs/apis-and-sdks/web-console-api/archive-goal";
 
 const endpointHtml = (method, displayPath) =>
   `<div class="theme-doc-markdown markdown"><h1>Old title</h1>` +
@@ -24,7 +24,7 @@ async function loadIndex() {
     const specs = await si.loadDereferencedSpecs(siteDir);
     const ops = si.listOperations(specs);
     const pages = new Map(ops.map((o) => [keyOf(o), `/docs/test/${o.operationId}`]));
-    pages.set("PUT /goals/{goalId}/archive", "/docs/APIs-and-SDKs/Web-Console-API/archive-goal");
+    pages.set("PUT /goals/{goalId}/archive", "/docs/apis-and-sdks/web-console-api/archive-goal");
     fullIndex = si.buildOperationIndex(specs, pages, "https://docs.absmartly.com");
   }
   return fullIndex;
