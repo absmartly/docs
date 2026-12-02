@@ -21,7 +21,6 @@ export default function PageAiActions() {
   const prompt = encodeURIComponent(`Read ${mdUrl} and help me with questions about it.`);
   const [isOpen, setIsOpen] = useState(false);
   const [copyStatus, setCopyStatus] = useState("idle");
-  // A closed menu shows no result, so a stale one never lingers in the live region.
   const status = isOpen ? copyStatus : "idle";
   const rootRef = useRef(null);
   const triggerRef = useRef(null);
@@ -29,16 +28,10 @@ export default function PageAiActions() {
   const triggerId = useId();
   const firstItem = () => rootRef.current.querySelector('[role="menuitem"]');
 
-  function openMenu({ focusFirstItem }) {
+  function openMenu() {
     clearTimeout(closeTimer.current);
     setCopyStatus("idle");
-    if (!focusFirstItem) {
-      setIsOpen(true);
-      return;
-    }
-    // Commit the open menu now, so its first item can take focus in this same handler.
-    flushSync(() => setIsOpen(true));
-    firstItem()?.focus();
+    setIsOpen(true);
   }
 
   useEffect(
@@ -98,7 +91,8 @@ export default function PageAiActions() {
           } else if (isOpen) {
             firstItem()?.focus();
           } else {
-            openMenu({ focusFirstItem: true });
+            flushSync(openMenu);
+            firstItem()?.focus();
           }
         }}
         onKeyUp={(event) => {
@@ -106,7 +100,7 @@ export default function PageAiActions() {
         }}
         onClick={() => {
           if (isOpen) setIsOpen(false);
-          else openMenu({ focusFirstItem: false });
+          else openMenu();
         }}
       >
         Copy page

@@ -88,14 +88,23 @@ describe("PageAiActions", () => {
   });
 
   for (const key of ["{ArrowDown}", "{Enter}", "[Space]"]) {
-    test(`${key} on the trigger opens the menu and focuses the first item`, async () => {
+    test(`${key} on the trigger opens the menu and focuses the first item once it is shown`, async () => {
       const { user, trigger, items } = renderMenu();
+      // Browsers ignore focus() on an item while the menu is still hidden.
+      const seen = [];
+      items()[0].addEventListener("focus", () => {
+        seen.push({
+          expanded: trigger.getAttribute("aria-expanded"),
+          shown: trigger.closest(".dropdown").classList.contains("dropdown--show"),
+        });
+      });
       trigger.focus();
 
       await user.keyboard(key);
 
       assert.equal(trigger.getAttribute("aria-expanded"), "true");
       assertFocused(items()[0]);
+      assert.deepEqual(seen, [{ expanded: "true", shown: true }]);
     });
   }
 
@@ -201,6 +210,36 @@ describe("PageAiActions", () => {
 
     await user.click(trigger);
     assert.equal(note.textContent, "");
+  });
+
+  test("reopening by click after a failed copy starts from a fresh menu", async () => {
+    stubCopy({ succeeds: false });
+    const { user, trigger } = renderMenu();
+    await user.click(trigger);
+    await user.click(screen.getByRole("menuitem", { name: "Copy page as Markdown" }));
+    await screen.findByRole("menuitem", { name: "Couldn't copy" });
+
+    await user.click(trigger);
+    await user.click(trigger);
+
+    assert.equal(trigger.getAttribute("aria-expanded"), "true");
+    assert.ok(screen.getByRole("menuitem", { name: "Copy page as Markdown" }));
+    assert.equal(screen.getByRole("status").textContent, "");
+  });
+
+  test("reopening by keyboard after a failed copy starts from a fresh menu", async () => {
+    stubCopy({ succeeds: false });
+    const { user, trigger } = renderMenu();
+    trigger.focus();
+    await user.keyboard("{ArrowDown}{Enter}");
+    await screen.findByRole("menuitem", { name: "Couldn't copy" });
+
+    await user.keyboard("{Escape}");
+    await user.keyboard("{ArrowDown}");
+
+    assert.equal(trigger.getAttribute("aria-expanded"), "true");
+    assert.ok(screen.getByRole("menuitem", { name: "Copy page as Markdown" }));
+    assert.equal(screen.getByRole("status").textContent, "");
   });
 
   test("after a failed keyboard copy, Tab reaches the link in the live region and Tab again leaves the menu", async () => {
