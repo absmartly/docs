@@ -1,7 +1,7 @@
 # Custom Slack Integration
 
 :::note
-If you are looking for the official Slack integration check [here](/docs/Third-party-integrations/Slack-Integration)
+If you are looking for the official Slack integration check [here](../../../../Third-party-integrations/Slack-Integration.mdx)
 :::
 
 This article will walk you through creating a custom Slack integration for your ABsmartly Web Console.
@@ -191,17 +191,17 @@ We are going to make sure our webhook is `Enabled` and `Ordered`; we will give i
 and we will choose to send events whenever any experiment event occurs.
 
 This includes:
-- [ExperimentCreated](/docs/web-console-docs/configuration/settings#experiment-created)
-- [ExperimentDevelopment](/docs/web-console-docs/configuration/settings#experiment-started-in-development)
-- [ExperimentStarted](/docs/web-console-docs/configuration/settings#experiment-started)
-- [ExperimentStopped](/docs/web-console-docs/configuration/settings#experiment-stopped)
-- [ExperimentRestarted](/docs/web-console-docs/configuration/settings#experiment-restarted)
-- [ExperimentFullOn](/docs/web-console-docs/configuration/settings#experiment-put-full-on)
-- [ExperimentEdited](/docs/web-console-docs/configuration/settings#experiment-edited)
-- [ExperimentCommented](/docs/web-console-docs/configuration/settings#experiment-commented-on)
-- [ExperimentArchived](/docs/web-console-docs/configuration/settings#experiment-archived)
-- [ExperimentUnarchived](/docs/web-console-docs/configuration/settings#experiment-unarchived)
-- [ExperimentAlertCreated](/docs/web-console-docs/configuration/settings#experiment-alert-created)
+- [ExperimentCreated](../../../../web-console-docs/configuration/settings.mdx#experiment-created)
+- [ExperimentDevelopment](../../../../web-console-docs/configuration/settings.mdx#experiment-started-in-development)
+- [ExperimentStarted](../../../../web-console-docs/configuration/settings.mdx#experiment-started)
+- [ExperimentStopped](../../../../web-console-docs/configuration/settings.mdx#experiment-stopped)
+- [ExperimentRestarted](../../../../web-console-docs/configuration/settings.mdx#experiment-restarted)
+- [ExperimentFullOn](../../../../web-console-docs/configuration/settings.mdx#experiment-put-full-on)
+- [ExperimentEdited](../../../../web-console-docs/configuration/settings.mdx#experiment-edited)
+- [ExperimentCommented](../../../../web-console-docs/configuration/settings.mdx#experiment-commented-on)
+- [ExperimentArchived](../../../../web-console-docs/configuration/settings.mdx#experiment-archived)
+- [ExperimentUnarchived](../../../../web-console-docs/configuration/settings.mdx#experiment-unarchived)
+- [ExperimentAlertCreated](../../../../web-console-docs/configuration/settings.mdx#experiment-alert-created)
 
 Click `Create Webhook` and we should start receiving events in our express app!
 
@@ -246,7 +246,7 @@ app.listen(PORT, () => {
 
 Now, whenever an experiment is changed or has an alert created, that event will be sent as a message to your Slack channel!
 
-For further formatting of the messages, checkout the [various Webhook Payloads](/docs/web-console-docs/configuration/settings#payloads) that ABsmartly can send, and
+For further formatting of the messages, checkout the [various Webhook Payloads](../../../../web-console-docs/configuration/settings.mdx#payloads) that ABsmartly can send, and
 have a look at Slack's [Message Formatting](https://api.slack.com/messaging/composing) documentation.
 
 Our final `index.ts` file should look like this:

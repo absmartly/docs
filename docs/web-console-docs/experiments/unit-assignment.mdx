@@ -21,7 +21,7 @@ The tracking unit and the applications are set in the **Tracking** section, just
 
 Eligibility rules, previously called the **targeting audience**, define which units are eligible to take part in the experiment. For example, you could run the experiment only for units on an `android` device, or only for units whose language is `en`.
 
-The rules are shown in the **Experiment rules** card, under **Eligibility**. Each rule is made of one or more conditions on an attribute, and rules can be combined with `AND` or `OR`. The attributes are passed to the SDK in your code as [context attributes](/docs/APIs-and-SDKs/SDK-Documentation/targeting-and-audiences#passing-user-attributes-for-targeting).
+The rules are shown in the **Experiment rules** card, under **Eligibility**. Each rule is made of one or more conditions on an attribute, and rules can be combined with `AND` or `OR`. The attributes are passed to the SDK in your code as [context attributes](../../APIs-and-SDKs/SDK-Documentation/targeting-and-audiences.mdx#passing-user-attributes-for-targeting).
 
 ### Audience enforced
 
@@ -69,7 +69,7 @@ To add override rules, turn on **Advanced** at the top of the Unit assignments s
 Each override rule has:
 
 1. A **Rule name**, for example `Internal users` or `Beta testers`
-2. One or more **conditions** on the unit's [context attributes](/docs/APIs-and-SDKs/SDK-Documentation/targeting-and-audiences#passing-user-attributes-for-targeting), for example `email` ends with `@yourcompany.com`
+2. One or more **conditions** on the unit's [context attributes](../../APIs-and-SDKs/SDK-Documentation/targeting-and-audiences.mdx#passing-user-attributes-for-targeting), for example `email` ends with `@yourcompany.com`
 3. An **action**, which decides the variant of the units matching the rule:
    - **Serve** a variant, for example **Serve Control** or **Serve Variant B**: every matching unit sees that variant
    - **Split traffic**: matching units are spread across the variants with their own split
@@ -123,10 +123,10 @@ Override rules are evaluated by the SDK running in your application, and are onl
 
 Before using override rules, and especially split traffic rules, make sure every application running the experiment uses a supported SDK version.
 
-See the [SDK releases in the November 2026 release notes](/docs/platform-release-notes/2026/11#sdk-releases) for the latest versions. After updating the SDKs in all relevant applications, contact our team through your usual support channel to request activation of the beta.
+See the [SDK releases in the November 2026 release notes](../../platform-release-notes/2026/11.mdx#sdk-releases) for the latest versions. After updating the SDKs in all relevant applications, contact our team through your usual support channel to request activation of the beta.
 
 :::note Override rules and SDK overrides
-Override rules are different from the [overrides set in your code](/docs/APIs-and-SDKs/SDK-Documentation/targeting-and-audiences#overriding-variants-for-development-and-qa) with the SDK. Override rules are configured in the Web Console and apply to every unit matching their conditions. SDK overrides are set in code for a specific context, typically for development and QA.
+Override rules are different from the [overrides set in your code](../../APIs-and-SDKs/SDK-Documentation/targeting-and-audiences.mdx#overriding-variants-for-development-and-qa) with the SDK. Override rules are configured in the Web Console and apply to every unit matching their conditions. SDK overrides are set in code for a specific context, typically for development and QA.
 :::
 
 ## Availability

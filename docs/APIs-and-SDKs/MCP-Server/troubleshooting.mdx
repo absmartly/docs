@@ -65,7 +65,7 @@ accepted.
 
 If your backend calls `/mcp` with a federated token and the request is
 rejected, decode the token locally and compare its claims with the
-[token requirements](/docs/APIs-and-SDKs/Federated-Authentication/federated-oidc-tokens#token-requirements). The most
+[token requirements](../Federated-Authentication/federated-oidc-tokens.mdx#token-requirements). The most
 common causes are:
 
 - **Wrong token.** An ID token, the token for your own backend app, or a token
@@ -85,9 +85,9 @@ common causes are:
 - **Calling app not allowed.** The client ID claim isn't one of the client IDs
   you sent to ABsmartly support.
 
-See [Federated OIDC access tokens](/docs/APIs-and-SDKs/Federated-Authentication/federated-oidc-tokens#troubleshooting)
+See [Federated OIDC access tokens](../Federated-Authentication/federated-oidc-tokens.mdx#troubleshooting)
 for the full list, and
-[Microsoft Entra ID](/docs/APIs-and-SDKs/Federated-Authentication/microsoft-entra-id#troubleshooting) for Entra-specific
+[Microsoft Entra ID](../Federated-Authentication/microsoft-entra-id.mdx#troubleshooting) for Entra-specific
 problems.
 
 ### MCP client loses access after I sign out

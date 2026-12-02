@@ -66,7 +66,7 @@ The more variants you have, the less traffic each variant will be exposed to and
 ### Variant Variables
 
 Variant variables can be used to automate your experiments. If you, for example, use a configuration file, you can pass a variant variable here and have it overwrite your code. See
-[treatment variables](/docs/APIs-and-SDKs/SDK-Documentation/running-your-first-experiment#step-2-use-variables-for-flexible-experiments) in the SDK Documentation for more information.
+[treatment variables](../../APIs-and-SDKs/SDK-Documentation/running-your-first-experiment.mdx#step-2-use-variables-for-flexible-experiments) in the SDK Documentation for more information.
 
 :::caution
 We do not recommend changing variables on your control variant (**Variant A**).
@@ -97,12 +97,12 @@ If the experiment is to run on a part of the product where visitors are not logg
 ABsmartly does not create nor use any third-party cookie. It is the responsibility of the experimenters to provide a unique identifier for the visitors of the experiment and if needed to store it in a first-party cookie.
 ::: 
 
-You can create new tracking units (there is no limit to the number of identifier you create) in your [dashboard settings](/docs/web-console-docs/configuration/units).
+You can create new tracking units (there is no limit to the number of identifier you create) in your [dashboard settings](../configuration/units.mdx).
 ### Applications
 
 **Applications** defined where this experiment will run. An experiment can be running on several platforms at the same time.
 
-These could be `android`, `ios` and `web`, for example, and are also created in your [dashboard settings](/docs/web-console-docs/configuration/applications).
+These could be `android`, `ios` and `web`, for example, and are also created in your [dashboard settings](../configuration/applications.mdx).
 ### Targeting Audience
 
 In this section you can define which particular audience will be exposed to the experiment. For example, you could decide to only run the experiment for visitors on an `android` device or visitors whose language is set to `english`. 
@@ -111,7 +111,7 @@ In this case you might set the filter group to:
 
 <Image maxWidth="40rem" centered img="experiment-create/step-3-audience.png" alt="Experiment targeting english speakers on Android" />
 
-These audience parameters can then be passed to the SDK in your code using [context attributes](/docs/APIs-and-SDKs/SDK-Documentation/targeting-and-audiences#passing-user-attributes-for-targeting).
+These audience parameters can then be passed to the SDK in your code using [context attributes](../../APIs-and-SDKs/SDK-Documentation/targeting-and-audiences.mdx#passing-user-attributes-for-targeting).
 #### Audience Enforced
 
 When audience enforced is **on**, only users in the filter groups will be exposed to the experiment. Others will be shown the control variant, but
@@ -137,7 +137,7 @@ Exclusion rules are useful in two main scenarios:
 
 An exclusion rule defines:
 
-1. **Who to exclude** — A set of conditions that identify the visitors to exclude, based on [context attributes](/docs/APIs-and-SDKs/SDK-Documentation/targeting-and-audiences#passing-user-attributes-for-targeting) (e.g. `user_type = internal`, `email ends_with @yourcompany.com`).
+1. **Who to exclude** — A set of conditions that identify the visitors to exclude, based on [context attributes](../../APIs-and-SDKs/SDK-Documentation/targeting-and-audiences.mdx#passing-user-attributes-for-targeting) (e.g. `user_type = internal`, `email ends_with @yourcompany.com`).
 2. **Which variant to show** — The variant that excluded visitors will always be assigned to.
 
 Excluded visitors are **not part of the experiment**. They will see the assigned variant but their data will not be tracked or included in the experiment results.
@@ -159,13 +159,13 @@ This ensures your team can experience the new variant in production while keepin
 :::caution Early Beta — JavaScript SDK Only
 Exclusion rules (also known as **Custom Assignments**) are currently in **early beta** and are **only available for the JavaScript SDK**. The feature is behind a flag and requires an **SDK update** before it can be used. 
 If you'd like to enable it for your account, please **[reach out to our team](mailto:support@absmartly.com)** and we'll help you get set up. 
-See the [SDK documentation](/docs/APIs-and-SDKs/SDK-Documentation/running-your-first-experiment) for details.
+See the [SDK documentation](../../APIs-and-SDKs/SDK-Documentation/running-your-first-experiment.mdx) for details.
 :::
 
 ## Metrics
 
 In this section you can define the metrics to use to test your hypothesis and to measure the impact of your experiment.
-You can learn more about experimentation metrics in our [Understanding Experimentation Metrics](/docs/web-console-docs/goals-and-metrics/metrics/overview) article.
+You can learn more about experimentation metrics in our [Understanding Experimentation Metrics](../goals-and-metrics/metrics/overview.mdx) article.
 ### The Primary Metric
 The **Primary Metric** is the main metric you are trying to impact as a result of the change. 
 This is the metric which ABsmartly uses to compute the test statistics and it is the main metric which will be used to decide if the hypothesis is tested or not.
@@ -285,7 +285,7 @@ The metadata step is where you can fill in details about your experiment that ma
 
 ### Metadata
 
-The metadata section allows you to select the owners of this experiment, assign it to a particular team and add tags to help with searching and filtering later on. These fields may be required, optional or hidden depending on your company's [platform settings](/docs/web-console-docs/configuration/settings#platform-settings).
+The metadata section allows you to select the owners of this experiment, assign it to a particular team and add tags to help with searching and filtering later on. These fields may be required, optional or hidden depending on your company's [platform settings](../configuration/settings.mdx#platform-settings).
 
 #### Tags
 
@@ -300,7 +300,7 @@ These allow for you to filter your experiments in the experiments list page, but
 
 ### Description
 
-When creating a new experiment, the description section acts as your contract for the test. Allowing you to define for yourself and your team why you are running this experiment, what you hope for the result to be and what will be done after any of the experiment's possible outcomes. The following are our default fields, but they may be different depending on your company's [platform settings](/docs/web-console-docs/configuration/settings#platform-settings).
+When creating a new experiment, the description section acts as your contract for the test. Allowing you to define for yourself and your team why you are running this experiment, what you hope for the result to be and what will be done after any of the experiment's possible outcomes. The following are our default fields, but they may be different depending on your company's [platform settings](../configuration/settings.mdx#platform-settings).
 
 #### Hypothesis
 

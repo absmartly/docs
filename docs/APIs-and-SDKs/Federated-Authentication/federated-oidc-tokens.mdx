@@ -19,10 +19,10 @@ sign-in is needed.
 Federated tokens can be enabled for two endpoints:
 
 - **The REST API** (`/v1`): your backend calls the
-  [Platform API](/docs/APIs-and-SDKs/Web-Console-API/absmartly-web-console-api)
+  [Platform API](../Web-Console-API/absmartly-web-console-api.info.mdx)
   directly.
 - **The MCP server** (`/mcp`): your backend agent calls your instance's own
-  [MCP server](/docs/APIs-and-SDKs/MCP-Server/overview).
+  [MCP server](../MCP-Server/overview.mdx).
 
 This page describes what works with any identity provider. For the
 step-by-step setup of a specific provider, see its guide:
@@ -41,7 +41,7 @@ instance after you set up your identity provider and send the
 | --- | --- | --- |
 | **Federated OIDC token** (this page) | Your own backend app or agent that serves many users who are already signed in to your identity provider | The signed-in user, with that user's permissions |
 | **API key** | Scripts, CI/CD and headless agents that act as one account | The account that owns the key |
-| **[MCP OAuth](/docs/APIs-and-SDKs/MCP-Server/oauth-clients)** | Interactive MCP clients such as Claude, Cursor or VS Code | The person who approved the client in the browser |
+| **[MCP OAuth](../MCP-Server/oauth-clients.mdx)** | Interactive MCP clients such as Claude, Cursor or VS Code | The person who approved the client in the browser |
 
 Use federated tokens when your application already holds a user's token from
 your identity provider and you want ABsmartly to apply that user's own
@@ -284,7 +284,7 @@ curl -i https://your-instance.absmartly.com/v1/experiments \
 
 The request runs as the matching user, so the response contains only what that
 user is allowed to see. See the
-[Platform API reference](/docs/APIs-and-SDKs/Web-Console-API/absmartly-web-console-api)
+[Platform API reference](../Web-Console-API/absmartly-web-console-api.info.mdx)
 for the available endpoints.
 
 A federated token can also read its own user with `GET /auth/current-user`,
@@ -503,10 +503,10 @@ For provider-specific problems, see the provider guide, for example
 ## Related
 
 - [Microsoft Entra ID](./microsoft-entra-id.mdx) — step-by-step setup for Entra ID
-- [Platform API](/docs/APIs-and-SDKs/Web-Console-API/absmartly-web-console-api)
+- [Platform API](../Web-Console-API/absmartly-web-console-api.info.mdx)
   — the REST API reference
-- [MCP Server authentication](/docs/APIs-and-SDKs/MCP-Server/authentication)
+- [MCP Server authentication](../MCP-Server/authentication.mdx)
   — all ways to authenticate to the MCP server
-- [SAML SSO - Azure](/docs/Third-party-integrations/SSO/Azure%20SAML%20Setup)
-  and [SAML SSO - Okta](/docs/Third-party-integrations/SSO/Okta%20SAML%20Setup)
+- [SAML SSO - Azure](../../Third-party-integrations/SSO/Azure%20SAML%20Setup.mdx)
+  and [SAML SSO - Okta](../../Third-party-integrations/SSO/Okta%20SAML%20Setup.mdx)
   — set up the SAML sign-in that links users
