@@ -10,12 +10,17 @@ ABsmartly product documentation site, built with Docusaurus 3 and `docusaurus-pl
 yarn install
 ```
 
+`yarn build` and `yarn start` generate the API reference pages first if they are missing
+(`prebuild`/`prestart` run `scripts/ensure-api-docs.js`), since hand-written pages link to them
+and `onBrokenMarkdownLinks: "throw"` fails the build without them. It only checks that they
+exist, so run `yarn gen:api` yourself after a spec change.
+
 ## Common commands
 
 | Task | Command |
 |------|---------|
-| Local dev server | `yarn start` |
-| Production build | `yarn build` |
+| Local dev server (generates missing API pages first) | `yarn start` |
+| Production build (generates missing API pages first) | `yarn build` |
 | Regenerate API docs from OpenAPI specs | `yarn gen:api` |
 | Clean generated API docs | `yarn clean:api` |
 | Typecheck | `yarn typecheck` |
@@ -134,13 +139,14 @@ yarn gen:api
 
 ## Tests
 
-- `yarn test` runs `node --test --test-concurrency=4` over `plugins/**/*.test.js` and the React component tests in
+- `yarn test` runs `node --test --test-concurrency=4` over `plugins/**/*.test.js`, `scripts/**/*.test.js` and the React component tests in
   `src/**/*.test.js` (JSX loaded through `test-support/register.mjs`, which compiles it with swc
   and stubs the Docusaurus modules). Run `yarn gen:api` first (tests
   that need the generated `.api.mdx` pages skip without them) and `yarn build` for
   `plugins/build-checks.test.js`, which inspects `build/` and is skipped when it is absent.
 - Edge function: `yarn build && deno test --no-check --allow-read netlify/edge-functions-tests/`.
-- CI (`.github/workflows/build.yml`) runs both suites after `yarn clean:api && yarn gen:api && yarn build`.
+- CI (`.github/workflows/build.yml`) runs both suites after `yarn clean:api && yarn gen:api && yarn build`
+  (the `prebuild` check then finds the pages and skips generation).
 
 ## Social previews
 

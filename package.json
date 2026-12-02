@@ -4,7 +4,9 @@
   "private": true,
   "scripts": {
     "docusaurus": "docusaurus",
+    "prestart": "node scripts/ensure-api-docs.js",
     "start": "docusaurus start",
+    "prebuild": "node scripts/ensure-api-docs.js",
     "build": "docusaurus build",
     "swizzle": "docusaurus swizzle",
     "deploy": "docusaurus deploy",
@@ -13,7 +15,7 @@
     "write-translations": "docusaurus write-translations",
     "write-heading-ids": "docusaurus write-heading-ids",
     "typecheck": "tsc",
-    "test": "node --import ./test-support/register.mjs --test --test-concurrency=4 \"plugins/**/*.test.js\" \"src/**/*.test.js\"",
+    "test": "node --import ./test-support/register.mjs --test --test-concurrency=4 \"plugins/**/*.test.js\" \"src/**/*.test.js\" \"scripts/**/*.test.js\"",
     "gen:api": "docusaurus gen-api-docs all",
     "clean:api": "git clean -fdX -- docs/APIs-and-SDKs/SDK-API docs/APIs-and-SDKs/Web-Console-API"
   },
