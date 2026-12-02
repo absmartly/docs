@@ -369,6 +369,13 @@ buildTest("every _redirects target under /docs/ is a built page, and none is its
   assert.deepStrictEqual(chained, [], "redirect targets that are themselves redirected");
 });
 
+// Page routes are lowercase, and Netlify would 301 a mixed-case target again.
+buildTest("every _redirects target under /docs/ is lowercase", () => {
+  const mixed = redirectRules().map(([, to]) => to)
+    .filter((to) => to.startsWith("/docs/") && /[A-Z]/.test(to.split("#")[0]));
+  assert.deepStrictEqual(mixed, []);
+});
+
 // Netlify 301s a mixed-case page URL to its lowercase form, but matches _redirects sources
 // case-sensitively, so a rule with a mixed-case source also needs a lowercase twin.
 buildTest("every _redirects source with uppercase letters has a lowercase twin", () => {
