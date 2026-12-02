@@ -30,7 +30,6 @@ function apiDescriptionFor(operation) {
   return sentence.length <= MAX_DESCRIPTION ? `${endpoint} ${sentence}` : endpoint;
 }
 
-// "etc." is left out: before a capitalised word it ends the sentence.
 const ABBREVIATION = /(?:^|\s)(?:e\.g|i\.e|vs|cf)\.$/i;
 
 function firstSentence(text) {
@@ -76,7 +75,6 @@ function resourceFile(resource, apiIndexUrl) {
   ].join("\n");
 }
 
-// Titles outside the most common first word (e.g. "Team role list" among roles) are kept whole.
 function resourceActions(titles) {
   const words = titles.map((t) => t.split(" "));
   const firstWordCount = (w) => words.filter((v) => v[0] === w[0]).length;
@@ -193,7 +191,6 @@ function withoutPointer(section) {
   return isPointer ? section.slice(lineEnd + 2) : section;
 }
 
-// The inner plugin writes each page's .md verbatim plus SECTION_SEPARATOR, and pages may contain "---" themselves.
 function rewriteLlmsFull(full, { pages, isApiPage, note, header }) {
   const marker = `${SECTION_SEPARATOR}${FULL_CONTENT_HEADING}`;
   const at = full.indexOf(marker);

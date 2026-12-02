@@ -1,5 +1,3 @@
-// Rewrites Docusaurus theme markup into plain HTML so the HTML -> Markdown conversion keeps its meaning.
-
 const el = (tagName, properties, children) => ({
   type: "element",
   tagName,
@@ -113,11 +111,9 @@ function transform(node) {
     // Drop heading permalink anchors ("Direct link to ...") and icons.
     if (hasClass(child, "hash-link") || child.tagName === "svg") continue;
 
-    // "Copy page" menu is UI only.
     if (hasClass(child, "page-ai-actions")) continue;
 
     let replacement = null;
-    // Agent pointer -> blockquote line.
     if (hasClass(child, "agent-pointer")) {
       next.push(el("blockquote", {}, [el("p", {}, child.children)]));
       continue;

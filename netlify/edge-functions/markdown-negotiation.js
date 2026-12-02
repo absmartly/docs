@@ -1,5 +1,3 @@
-// Serves `<route>.md` at the page URL when the Accept header prefers text/markdown, and handles `.md` URLs.
-
 const PRODUCTION_URL = "https://docs.absmartly.com";
 const PREVIEW_CONTEXTS = ["deploy-preview", "branch-deploy"];
 

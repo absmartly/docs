@@ -65,7 +65,6 @@ function paramType(schema) {
   return t;
 }
 
-// Path-item parameters apply to every operation; operation-level ones win on name+in.
 function mergeParams(pathParams, opParams) {
   const own = Array.isArray(opParams) ? opParams : [];
   const inherited = (Array.isArray(pathParams) ? pathParams : []).filter(
@@ -209,7 +208,6 @@ function build(entry, pageUrl, { requestDepth, responseDepth, examples, siteUrl 
   return sections.join("\n\n") + "\n";
 }
 
-// Size guard: drop extra examples, then response examples, then reduce response depth, then request depth.
 function renderOperationMarkdown(entry, { pageUrl, siteUrl }) {
   if (!siteUrl) throw new Error("renderOperationMarkdown: siteUrl is required");
   const attempts = [
