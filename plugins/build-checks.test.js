@@ -397,6 +397,21 @@ buildTest("no hand-written page's H1 is a bare generic heading", () => {
   assert.deepStrictEqual(bare, []);
 });
 
+// The API category labels come from the tracked _category_.json files, which `yarn clean:api`
+// must keep (the openapi plugin's own clean deleted them, so the sidebar showed the dir names).
+buildTest("sidebar labels the API reference categories 'SDK API' and 'Web Console API'", () => {
+  const html = read("docs/APIs-and-SDKs/overview/index.html");
+  const label = (dir) => {
+    const m = html.match(
+      new RegExp(`class="[^"]*menu__link--sublist[^"]*"[^>]*href="/docs/APIs-and-SDKs/${dir}/[^"]*"><span[^>]*>([^<]*)</span>`),
+    );
+    assert.ok(m, `no sidebar category linking into ${dir}`);
+    return m[1];
+  };
+  assert.strictEqual(label("SDK-API"), "SDK API");
+  assert.strictEqual(label("Web-Console-API"), "Web Console API");
+});
+
 // Source check (runs without build/): llms.txt, the meta description and og:description all
 // fall back to the page's first source line when a page has no `description:` front matter.
 test("every hand-written docs page has a one-sentence description", () => {

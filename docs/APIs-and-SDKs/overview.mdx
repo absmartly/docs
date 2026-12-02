@@ -1,6 +1,6 @@
 ---
 title: "Developer Tools Overview"
-description: "A map of ABsmartly's developer tools, covering the SDKs, SDK API, Platform API, MCP server, federated authentication and CLI, and which one to use when."
+description: "A map of ABsmartly's developer tools, covering the SDKs, SDK API, Web Console API, MCP server, federated authentication and CLI, and which one to use when."
 sidebar_label: "Overview"
 sidebar_position: 0
 ---
@@ -54,9 +54,9 @@ SDKs use to fetch contexts and publish exposures.
 It includes endpoints for context creation, exposure publishing (single and
 batch), experiment lookup and collector health checks.
 
-### Platform API
+### Web Console API
 
-The [Platform API](./Web-Console-API/absmartly-web-console-api.info.mdx) is the full
+The [Web Console API](./Web-Console-API/absmartly-web-console-api.info.mdx) is the full
 HTTP API behind the ABsmartly Web Console. Anything you can do in the UI you
 can do through the API: list and create experiments, manage metrics and goals,
 control teams and permissions, manage applications and unit types, post
@@ -128,8 +128,8 @@ Common starting points:
 | --- | --- |
 | Assign variants and track goals in your application code | [SDK Guide](./SDK-Documentation/getting-started.mdx) |
 | Integrate ABsmartly in a language with no official SDK | [SDK API](./SDK-API/absmartly-collector-api.info.mdx) |
-| Create, manage or query experiments programmatically | [Platform API](./Web-Console-API/absmartly-web-console-api.info.mdx) |
-| Build automation, internal tools, or CI/CD integrations | [Platform API](./Web-Console-API/absmartly-web-console-api.info.mdx) |
+| Create, manage or query experiments programmatically | [Web Console API](./Web-Console-API/absmartly-web-console-api.info.mdx) |
+| Build automation, internal tools, or CI/CD integrations | [Web Console API](./Web-Console-API/absmartly-web-console-api.info.mdx) |
 | Drive ABsmartly from Claude, Cursor or another AI assistant | [MCP Server](./MCP-Server/overview.mdx) |
 | Manage experiments from a terminal or CI/CD script | [CLI](./CLI-Documentation/index.mdx) |
 | Call the API or MCP server from your own backend as each signed-in user | [Federated Authentication](./Federated-Authentication/federated-oidc-tokens.mdx) |
@@ -152,7 +152,7 @@ If you are integrating the platform for the first time, the recommended path is:
 1. Read [Get Started](../get-started.mdx) to understand the core concepts
 2. Follow [Running your first experiment](./SDK-Documentation/running-your-first-experiment.mdx)
    in the language of your choice
-3. Skim the [Platform API introduction](./Web-Console-API/absmartly-web-console-api.info.mdx)
+3. Skim the [Web Console API introduction](./Web-Console-API/absmartly-web-console-api.info.mdx)
    so you know what's available when you need it
 4. Try the [MCP Server Quick Start](./MCP-Server/quick-start.mdx)
    if you'd like to drive ABsmartly from your AI assistant
