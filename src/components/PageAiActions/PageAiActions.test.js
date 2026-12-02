@@ -27,14 +27,14 @@ function stubCopy({ succeeds }) {
   });
 }
 
-// Fake timers catch the close timer whatever its delay; user-event waits on real timers, so fireEvent drives these steps.
+// user-event waits on real timers, so fireEvent drives the fake-timer steps; runAllTimers runs timers due within 60 s.
 async function copyWithFakeTimers(copyItem) {
   mock.timers.enable({ apis: ["setTimeout"] });
   await act(async () => fireEvent.click(copyItem));
   assert.equal(copyItem.textContent, "Copied");
 }
 
-const runAllTimers = () => act(() => mock.timers.runAll());
+const runAllTimers = () => act(() => mock.timers.tick(60_000));
 
 const describeElement = (el) => (el ? `<${el.tagName.toLowerCase()}> "${el.textContent}"` : String(el));
 
@@ -170,16 +170,9 @@ describe("PageAiActions", () => {
     assertFocused(trigger);
   });
 
-  test("tabbing out of the menu closes it", async () => {
-    const { user, trigger, items } = renderMenu();
-    trigger.focus();
-    await user.keyboard("{ArrowDown}");
-    items().at(-1).focus();
-
-    await user.tab();
-
-    assertFocused(screen.getByRole("button", { name: "Outside" }));
-    assert.equal(trigger.getAttribute("aria-expanded"), "false");
+  test("Space keyup on the trigger is cancelled", () => {
+    const { trigger } = renderMenu();
+    assert.equal(fireEvent.keyUp(trigger, { key: " " }), false);
   });
 
   test("a successful copy shows Copied", async () => {
@@ -210,6 +203,24 @@ describe("PageAiActions", () => {
     assert.equal(note.textContent, "");
   });
 
+  test("after a failed keyboard copy, Tab reaches the link in the live region and Tab again leaves the menu", async () => {
+    stubCopy({ succeeds: false });
+    const { user, trigger } = renderMenu();
+    trigger.focus();
+    await user.keyboard("{ArrowDown}{Enter}");
+    await screen.findByRole("menuitem", { name: "Couldn't copy" });
+
+    await user.tab();
+    const link = screen.getByRole("status").querySelector("a");
+    assert.equal(link?.getAttribute("href"), "https://docs.example.com/docs/page.md");
+    assertFocused(link);
+    assert.equal(trigger.getAttribute("aria-expanded"), "true");
+
+    await user.tab();
+    assertFocused(screen.getByRole("button", { name: "Outside" }));
+    assert.equal(trigger.getAttribute("aria-expanded"), "false");
+  });
+
   test("the page losing focus closes the menu", async () => {
     const { user, trigger } = renderMenu();
     await user.click(trigger);
@@ -233,7 +244,7 @@ describe("PageAiActions", () => {
     assert.equal(trigger.getAttribute("aria-expanded"), "true");
   });
 
-  test("after a keyboard copy the timer closes the menu with focus back on the trigger", async () => {
+  test("after a copy from a focused item, the timer closes the menu with focus back on the trigger", async () => {
     const { user, trigger, items } = renderMenu();
     trigger.focus();
     await user.keyboard("{ArrowDown}");

@@ -121,7 +121,7 @@ export default function PageAiActions() {
           aria-labelledby={triggerId}
           onKeyDown={(event) => {
             if (event.key === "Tab") {
-              setIsOpen(false);
+              if (status !== "failed" || event.shiftKey) setIsOpen(false);
               return;
             }
             if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
@@ -138,7 +138,7 @@ export default function PageAiActions() {
             onClick={async () => {
               let result = "copied";
               try {
-                await copyMarkdown(`${metadata.permalink.replace(/\/+$/, "")}.md`); // same-origin copy
+                await copyMarkdown(`${metadata.permalink.replace(/\/+$/, "")}.md`);
               } catch {
                 result = "failed";
               }
