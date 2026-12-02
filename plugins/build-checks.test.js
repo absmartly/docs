@@ -422,3 +422,39 @@ buildTest("sitemap URLs, canonical tags and internal page links are lowercase", 
   }
   assert.deepStrictEqual(bad.slice(0, 20), []);
 });
+
+// The API category labels come from the tracked _category_.json files, which `yarn clean:api`
+// must keep (the openapi plugin's own clean deleted them, so the sidebar showed the dir names).
+buildTest("sidebar labels the API reference categories 'SDK API' and 'Web Console API'", () => {
+  const html = read("docs/apis-and-sdks/overview/index.html");
+  const label = (dir) => {
+    const m = html.match(
+      new RegExp(`class="[^"]*menu__link--sublist[^"]*"[^>]*href="/docs/apis-and-sdks/${dir}/[^"]*"><span[^>]*>([^<]*)</span>`),
+    );
+    assert.ok(m, `no sidebar category linking into ${dir}`);
+    return m[1];
+  };
+  assert.strictEqual(label("sdk-api"), "SDK API");
+  assert.strictEqual(label("web-console-api"), "Web Console API");
+});
+
+// Source check (runs without build/): llms.txt, the meta description and og:description all
+// fall back to the page's first source line when a page has no `description:` front matter.
+test("every hand-written docs page has a one-sentence description", () => {
+  const { execFileSync } = require("child_process");
+  const yaml = require("js-yaml");
+  const root = path.resolve(__dirname, "..");
+  const pages = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard", "docs"], { cwd: root })
+    .toString().split("\0")
+    .filter((f) => /\.mdx?$/.test(f) && !path.basename(f).startsWith("_") && fs.existsSync(path.join(root, f)));
+  assert.ok(pages.length > 100, `${pages.length} pages`);
+  const problems = [];
+  for (const f of pages) {
+    const fm = fs.readFileSync(path.join(root, f), "utf8").match(/^---\r?\n([\s\S]*?)\r?\n---/);
+    const description = fm ? (yaml.load(fm[1]) || {}).description : undefined;
+    if (typeof description !== "string" || !description.trim()) problems.push(`${f}: no description`);
+    else if (!description.trim().endsWith(".")) problems.push(`${f}: description doesn't end in a full stop`);
+    else if (description.length > 200) problems.push(`${f}: description is ${description.length} characters (max 200)`);
+  }
+  assert.deepStrictEqual(problems, []);
+});

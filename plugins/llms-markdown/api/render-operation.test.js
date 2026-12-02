@@ -41,7 +41,7 @@ test("archive goal page", async () => {
   assert.match(md, /## Path parameters[\s\S]*\| `goalId` \|/);
   assert.ok(md.includes("Api-Key"));
   // Internal links in agent Markdown use the .md form, like every other page.
-  assert.ok(md.includes("(https://docs.absmartly.com/docs/apis-and-sdks/overview.md#platform-api)"));
+  assert.ok(md.includes("(https://docs.absmartly.com/docs/apis-and-sdks/overview.md#web-console-api)"));
   assert.ok(md.includes("(https://docs.absmartly.com/docs/apis-and-sdks/federated-authentication/federated-oidc-tokens.md)"));
   assert.ok(!/absmartly\.com\/docs\/[^)\s]*\/[#)]/.test(md), "HTML-form docs link in agent Markdown");
   assert.ok(md.includes("operationId `ArchiveGoal`"));
@@ -58,7 +58,7 @@ test("links use the given site URL", async () => {
   };
   const md = renderOperationMarkdown(e, { pageUrl: e.pageUrl, siteUrl: site });
   assert.ok(md.startsWith(pointerLine(e.pageUrl, site)));
-  assert.ok(md.includes(`(${site}/docs/apis-and-sdks/overview.md#platform-api)`));
+  assert.ok(md.includes(`(${site}/docs/apis-and-sdks/overview.md#web-console-api)`));
   assert.ok(md.includes(`(${site}/docs/apis-and-sdks/federated-authentication/federated-oidc-tokens.md)`));
   assert.ok(!md.includes("docs.absmartly.com"), md.slice(0, 600));
 });

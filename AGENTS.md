@@ -27,7 +27,7 @@ Two OpenAPI specs are consumed by `docusaurus-plugin-openapi-docs` (see `docusau
 - **Collector API** (`collector` config) — sourced from the local `api-spec.yaml` (ABsmartly Collector API). Output: `docs/APIs-and-SDKs/SDK-API/`.
 - **Web Console API** (`nodeapi` config) — sourced from the `@absmartly/api-mocks` npm package at `node_modules/@absmartly/api-mocks/openapi/openapi.bundle.yaml`. Output: `docs/APIs-and-SDKs/Web-Console-API/`.
 
-Generated API docs are gitignored (everything under the output dirs except `_category_.json` and the hand-authored `examples/` pages). Always run `yarn gen:api` after changing a spec or upgrading `@absmartly/api-mocks`, then `yarn build` to verify.
+Generated API docs are gitignored (everything under the output dirs except `_category_.json` and the hand-authored `examples/` pages). `yarn clean:api` is `git clean -fdX` on the two output dirs: it deletes only those gitignored generated files and keeps the tracked `_category_.json` files (which set the "SDK API" and "Web Console API" sidebar labels) and `examples/`. It needs a git checkout, and it isn't the plugin's `clean-api-docs`, which deletes every `*.json` in the output dirs, `_category_.json` included. Always run `yarn gen:api` after changing a spec or upgrading `@absmartly/api-mocks`, then `yarn build` to verify.
 
 ### Developing against the local `absmartly-api-mocks` repo
 
@@ -59,7 +59,10 @@ yarn gen:api
   describes API entries from the OpenAPI spec, percent-encodes link URLs, and drops Web Console
   endpoint pages and the per-page pointer lines from `/llms-full.txt`. Other entries keep the
   inner plugin's description (front-matter `description`, else the first source line of the first
-  paragraph), so every page needs a one-sentence `description:`.
+  paragraph), so every page needs a one-sentence `description:`. A test in
+  `plugins/build-checks.test.js` (it runs without `build/`) fails when a hand-written page under
+  `docs/` (partials starting with `_` excepted) has none, or when it doesn't end in a full stop or
+  is over 200 characters. It also becomes the page's meta description and `og:description`.
 - `plugins/llms-markdown/rehype-docusaurus-cleanup.js` rewrites tabs, code blocks, admonitions and
   `<details>` into plain HTML first so they survive the conversion.
 - `netlify/edge-functions/markdown-negotiation.js` serves the `.md` at the normal page URL when the
@@ -113,9 +116,7 @@ yarn gen:api
   Markdown, from the final URL when the `.md` fetch was redirected), and `netlify.toml` sets
   `X-Robots-Tag: noindex` on `/llms-full.txt`.
 - Known limits: the inner plugin's `docusaurus llms-txt` CLI command is not registered (the wrapper
-  drops its `extendCli`, as the API index is not loaded there; use `yarn build`). `yarn clean:api` also deletes the tracked
-  `_category_.json` files in both API dirs; restore them with `git checkout` and never commit the
-  deletion.
+  drops its `extendCli`, as the API index is not loaded there; use `yarn build`).
 
 ## SEO
 

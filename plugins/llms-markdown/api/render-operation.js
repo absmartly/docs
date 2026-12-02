@@ -18,7 +18,7 @@ const NOT_OK_LINE = "This endpoint can return HTTP 200 with `ok: false` on failu
 const authLines = (siteUrl) => ({
   webConsole:
     "**Authentication:** send `Authorization: Api-Key <key>`, with an API key from **Settings → API Keys**, " +
-    `or a federated OIDC access token. See [Platform API authentication](${siteUrl}/docs/apis-and-sdks/overview.md#platform-api) ` +
+    `or a federated OIDC access token. See [Web Console API authentication](${siteUrl}/docs/apis-and-sdks/overview.md#web-console-api) ` +
     `and [Federated Authentication](${siteUrl}/docs/apis-and-sdks/federated-authentication/federated-oidc-tokens.md).`,
   collector: "**Authentication:** send `X-API-Key: <SDK API key>`.",
 });
