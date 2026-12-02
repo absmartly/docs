@@ -1,7 +1,10 @@
 const treatment = context.treatment("homepage_banner_experiment");
+const banner = document.getElementById("homepage-banner");
 
 if (treatment === 1) {
-  showBanner("Check out our latest deals!");
+  // Variant B: render the new banner
+  banner.textContent = "Check out our latest deals!";
 } else {
-  showBanner("Welcome back!");
+  // Variant A (control), or any other variant: render the existing banner
+  banner.textContent = "Welcome back!";
 }

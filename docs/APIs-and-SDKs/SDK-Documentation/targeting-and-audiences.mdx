@@ -79,4 +79,13 @@ Use overrides when:
 - **QA is testing** each variant before the experiment goes live
 - **A stakeholder wants a demo** of a specific variant
 
+:::tip Always showing a variant to a group of users
+`override()` only applies to the context where your code calls it. To always show a
+specific variant to a whole group, such as your QA team, employees or test accounts, use
+[override rules](../../web-console-docs/experiments/unit-assignment.mdx#override-rules)
+in the Web Console instead: they match units on their attributes and are excluded from
+the analysis too. Override rules need a recent SDK, for example Javascript SDK 1.14.1 or
+later: see [SDK Feature Support](./feature-support.mdx).
+:::
+
 <Overriding />
