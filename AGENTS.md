@@ -27,7 +27,7 @@ Two OpenAPI specs are consumed by `docusaurus-plugin-openapi-docs` (see `docusau
 - **Collector API** (`collector` config) — sourced from the local `api-spec.yaml` (ABsmartly Collector API). Output: `docs/APIs-and-SDKs/SDK-API/`.
 - **Web Console API** (`nodeapi` config) — sourced from the `@absmartly/api-mocks` npm package at `node_modules/@absmartly/api-mocks/openapi/openapi.bundle.yaml`. Output: `docs/APIs-and-SDKs/Web-Console-API/`.
 
-Generated API docs are gitignored (everything under the output dirs except `_category_.json` and the hand-authored `examples/` pages). Always run `yarn gen:api` after changing a spec or upgrading `@absmartly/api-mocks`, then `yarn build` to verify.
+Generated API docs are gitignored (everything under the output dirs except `_category_.json` and the hand-authored `examples/` pages). `yarn clean:api` is `git clean -fdX` on the two output dirs: it deletes only those gitignored generated files and keeps the tracked `_category_.json` files (which set the "SDK API" and "Web Console API" sidebar labels) and `examples/`. It needs a git checkout, and it isn't the plugin's `clean-api-docs`, which deletes every `*.json` in the output dirs, `_category_.json` included. Always run `yarn gen:api` after changing a spec or upgrading `@absmartly/api-mocks`, then `yarn build` to verify.
 
 ### Developing against the local `absmartly-api-mocks` repo
 
@@ -115,9 +115,7 @@ yarn gen:api
   Markdown, from the final URL when the `.md` fetch was redirected), and `netlify.toml` sets
   `X-Robots-Tag: noindex` on `/llms-full.txt`.
 - Known limits: the inner plugin's `docusaurus llms-txt` CLI command is not registered (the wrapper
-  drops its `extendCli`, as the API index is not loaded there; use `yarn build`). `yarn clean:api` also deletes the tracked
-  `_category_.json` files in both API dirs; restore them with `git checkout` and never commit the
-  deletion.
+  drops its `extendCli`, as the API index is not loaded there; use `yarn build`).
 
 ## SEO
 
