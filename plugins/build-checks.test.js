@@ -1,16 +1,19 @@
-// Checks on the built site (yarn build). Each check is skipped when build/ is absent.
+// Checks on the built site (yarn build), at the origin site-url.js gives for this environment. Skipped when build/ is absent.
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("fs");
 const path = require("path");
 const { OK_FALSE_NOTE } = require("./llms-markdown/postprocess-llms");
+const { pointerLine } = require("./llms-markdown/pointer");
+const { siteUrl, PRODUCTION_URL } = require("./site-url");
 
 const buildDir = path.resolve(__dirname, "../build");
 const read = (rel) => fs.readFileSync(path.join(buildDir, rel), "utf8");
 const API_INDEX = "docs/APIs-and-SDKs/Web-Console-API/llms.txt";
 const RESOURCE_DIR = "docs/APIs-and-SDKs/Web-Console-API/llms/";
-const WC_URL = "https://docs.absmartly.com/docs/APIs-and-SDKs/Web-Console-API/";
-const PRODUCTION_URL = "https://docs.absmartly.com";
+const SITE = siteUrl();
+const SITE_PATTERN = SITE.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const WC_URL = `${SITE}/docs/APIs-and-SDKs/Web-Console-API/`;
 const LONGEST_PREVIEW_URL = "https://deploy-preview-99999--absmartly-docs.netlify.app";
 
 const resourceFiles = () =>
@@ -24,7 +27,8 @@ const linkLines = (text) => text.split("\n").filter((l) => l.startsWith("- ["));
 
 function buildTest(name, fn) {
   test(name, (t) => {
-    if (!fs.existsSync(path.join(buildDir, "llms.txt"))) return t.skip("build/ absent");
+    if (!fs.existsSync(buildDir)) return t.skip("build/ absent");
+    assert.ok(fs.existsSync(path.join(buildDir, "llms.txt")), "build/ exists but llms.txt is missing");
     return fn(t);
   });
 }
@@ -88,10 +92,10 @@ buildTest("the Web Console API index links each resource file once", () => {
   assert.ok(index.includes(OK_FALSE_NOTE));
   const linked = linkLines(index.split("\n## Resources\n")[1]).map((l) => l.match(/\]\(([^)]*)\)/)[1]);
   assert.deepStrictEqual(linked, [...new Set(linked)]);
-  assert.deepStrictEqual(linked.sort(), resourceFiles().map((rel) => `${PRODUCTION_URL}/${rel}`).sort());
+  assert.deepStrictEqual(linked.sort(), resourceFiles().map((rel) => `${SITE}/${rel}`).sort());
   for (const line of linkLines(index.split("\n## Resources\n")[1])) {
     assert.match(line, /\): \d+ endpoints?: \S/);
-    assert.ok(line.length <= 300, `${line.length} chars: ${line}`);
+    assert.ok(line.replaceAll(SITE, PRODUCTION_URL).length <= 300, `${line.length} chars: ${line}`);
   }
 });
 
@@ -159,9 +163,6 @@ buildTest("every generated .md page is under 50,000 characters", () => {
   }
 });
 
-const { pointerLine } = require("./llms-markdown/pointer");
-const SITE = "https://docs.absmartly.com";
-
 buildTest("page Markdown starts with the agent pointer line (before the H1) and the HTML carries it", () => {
   const md = read("docs/glossary.md");
   const lines = md.split("\n");
@@ -186,7 +187,7 @@ buildTest("the SSO page's Markdown URLs are percent-encoded and match the llms.t
   assert.ok(fs.existsSync(path.join(buildDir, decodeURI(new URL(encoded).pathname))), "encoded .md URL does not resolve");
   const pointer = read(`${rel}.md`).split("\n")[0];
   assert.ok(pointer.includes(`<${encoded}>`), pointer);
-  assert.ok(!/\.absmartly\.com\/[^ >)]* /.test(pointer), `raw space in pointer URL: ${pointer}`);
+  assert.ok(!new RegExp(`${SITE_PATTERN}/[^ >)]* `).test(pointer), `raw space in pointer URL: ${pointer}`);
   const html = read(`${rel}/index.html`);
   assert.ok(html.includes(`type="text/markdown" href="${encoded}"`), "alternate link not encoded");
   // (The "Edit this page" link to the .mdx source on GitHub is Docusaurus's own.)
@@ -218,9 +219,9 @@ buildTest("doc and API pages render the Copy page menu; it stays out of the Mark
 
 buildTest("canonical URLs and sitemap entries use the trailing-slash form", () => {
   const html = read("docs/glossary/index.html");
-  assert.match(html, /<link[^>]*rel="canonical"[^>]*href="https:\/\/docs\.absmartly\.com\/docs\/glossary\/"/);
+  assert.match(html, new RegExp(`<link[^>]*rel="canonical"[^>]*href="${SITE_PATTERN}/docs/glossary/"`));
   const locs = [...read("sitemap.xml").matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => m[1]);
-  const docs = locs.filter((u) => u.startsWith("https://docs.absmartly.com/docs/"));
+  const docs = locs.filter((u) => u.startsWith(`${SITE}/docs/`));
   assert.ok(docs.length > 100, `only ${docs.length} docs URLs in sitemap`);
   assert.deepStrictEqual(docs.filter((u) => !u.endsWith("/")), []);
 });
@@ -229,7 +230,7 @@ buildTest("config-api's SDK Guide overview link points at the SDK docs index, no
   const html = read("docs/APIs-and-SDKs/SDK-Documentation/config-api/index.html");
   assert.match(html, /<a [^>]*href="\/docs\/APIs-and-SDKs\/SDK-Documentation\/">SDK Guide overview<\/a>/);
   const md = read("docs/APIs-and-SDKs/SDK-Documentation/config-api.md");
-  assert.ok(md.includes("[SDK Guide overview](https://docs.absmartly.com/docs/APIs-and-SDKs/SDK-Documentation.md)"));
+  assert.ok(md.includes(`[SDK Guide overview](${SITE}/docs/APIs-and-SDKs/SDK-Documentation.md)`));
 });
 
 buildTest("Markdown copies stay at <route>.md and link to <route>.md", () => {
@@ -238,7 +239,7 @@ buildTest("Markdown copies stay at <route>.md and link to <route>.md", () => {
   assert.ok(!fs.existsSync(path.join(buildDir, "docs/glossary/index.md")));
   const md = read("docs/APIs-and-SDKs/SDK-Documentation/getting-started.md");
   assert.ok(!/\/\.md(?=[)?#\s])/.test(md), "found a /.md link");
-  assert.match(md, /\(https:\/\/docs\.absmartly\.com\/docs\/[^)\s]*\.md(?:#[^)\s]*)?\)/);
+  assert.match(md, new RegExp(`\\(${SITE_PATTERN}/docs/[^)\\s]*\\.md(?:#[^)\\s]*)?\\)`));
 });
 
 buildTest("robots.txt allows crawling, blocks /search and points at the sitemap", () => {
