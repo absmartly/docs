@@ -20,6 +20,7 @@ function apiDescriptionFor(operation) {
   const endpoint = `${operation.method} ${operation.path}.`;
   const prose = (operation.description || "")
     .replace(/^:::[^\n]*\n[\s\S]*?^:::[ \t]*$/gm, "")
+    .replace(/^(\x60{3,}|~{3,})[^\n]*\n[\s\S]*?^\1[\x60~]*[ \t]*$/gm, "")
     .replace(PERMISSIONS, "")
     .split(/\n\s*\n/)
     .map((p) => p.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/\*\*/g, "").replace(/\s+/g, " ").trim())

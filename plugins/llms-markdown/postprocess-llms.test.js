@@ -17,6 +17,13 @@ const pointer = (url) =>
 
 // --- apiDescriptionFor ----------------------------------------------------------
 
+test("apiDescriptionFor skips fenced code blocks, blank lines inside them included", () => {
+  for (const fence of ["```", "~~~~"]) {
+    const description = `${fence}json\n{"a": 1}\n\n{"b": 2}\n${fence}\n\nReal prose here.`;
+    assert.strictEqual(apiDescriptionFor({ method: "GET", path: "/x", description }), "GET /x. Real prose here.", fence);
+  }
+});
+
 test("apiDescriptionFor is the endpoint and a prose sentence, without permissions", () => {
   assert.strictEqual(
     apiDescriptionFor({
