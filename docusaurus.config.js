@@ -102,12 +102,8 @@ const config = {
       "classic",
       /** @type {import('@docusaurus/preset-classic').Options} */
       ({
-        docs: {
-          sidebarPath: require.resolve("./sidebars.js"),
-          editUrl: "https://github.com/absmartly/docs/edit/master",
-          docItemComponent: "@theme/ApiItem",
-          showLastUpdateTime: gitDates,
-        },
+        // Docs are loaded by ./plugins/lowercase-docs (see `plugins` below).
+        docs: false,
         theme: {
           customCss: require.resolve("./src/scss/custom.scss"),
         },
@@ -123,6 +119,15 @@ const config = {
   ],
 
   plugins: [
+    [
+      require.resolve("./plugins/lowercase-docs"),
+      {
+        sidebarPath: require.resolve("./sidebars.js"),
+        editUrl: "https://github.com/absmartly/docs/edit/master",
+        docItemComponent: "@theme/ApiItem",
+        showLastUpdateTime: gitDates,
+      },
+    ],
     "docusaurus-plugin-sass",
     [
       require.resolve("./plugins/llms-markdown/llms-txt-wrapper"),
@@ -133,23 +138,23 @@ const config = {
           `(e.g. ${SITE_URL}/docs/glossary.md), or request the normal URL ` +
           "with `Accept: text/markdown`. /llms-full.txt has the guides and the Collector API " +
           "pages in one file; the Web Console API endpoints have their own index at " +
-          "/docs/APIs-and-SDKs/Web-Console-API/llms.txt.",
+          "/docs/apis-and-sdks/web-console-api/llms.txt.",
         depth: 2,
         postProcess: {
           startHere: [
             {
               title: "SDK getting started",
-              url: `${SITE_URL}/docs/APIs-and-SDKs/SDK-Documentation/getting-started.md`,
+              url: `${SITE_URL}/docs/apis-and-sdks/sdk-documentation/getting-started.md`,
               description: "Install an ABsmartly SDK, create a context and run your first experiment.",
             },
             {
               title: "SDK guide",
-              url: `${SITE_URL}/docs/APIs-and-SDKs/SDK-Documentation.md`,
+              url: `${SITE_URL}/docs/apis-and-sdks/sdk-documentation.md`,
               description: "How the SDKs assign variants, track exposures and goals, and handle feature flags.",
             },
             {
               title: "Web Console API endpoint index",
-              url: `${SITE_URL}/docs/APIs-and-SDKs/Web-Console-API/llms.txt`,
+              url: `${SITE_URL}/docs/apis-and-sdks/web-console-api/llms.txt`,
               description: "Web Console API resources (experiments, metrics, goals, teams, settings…), each linking to its REST endpoints.",
             },
             {
@@ -159,7 +164,7 @@ const config = {
             },
             {
               title: "Collector API",
-              url: `${SITE_URL}/docs/APIs-and-SDKs/SDK-API/absmartly-collector-api.md`,
+              url: `${SITE_URL}/docs/apis-and-sdks/sdk-api/absmartly-collector-api.md`,
               description: "The API the SDKs use to fetch assignments and publish events, for languages without an SDK.",
             },
             {
@@ -169,12 +174,12 @@ const config = {
             },
             {
               title: "MCP server",
-              url: `${SITE_URL}/docs/APIs-and-SDKs/MCP-Server/overview.md`,
+              url: `${SITE_URL}/docs/apis-and-sdks/mcp-server/overview.md`,
               description: "Connect AI assistants to ABsmartly through the Model Context Protocol.",
             },
             {
               title: "CLI",
-              url: `${SITE_URL}/docs/APIs-and-SDKs/CLI-Documentation.md`,
+              url: `${SITE_URL}/docs/apis-and-sdks/cli-documentation.md`,
               description: "Manage experiments and feature flags from a terminal or script.",
             },
             {
@@ -194,7 +199,7 @@ const config = {
             `The main documentation index is at ${SITE_URL}/llms.txt.\n`,
           fullNote:
             "This file has the guides and the Collector API pages. Web Console API endpoint pages are not " +
-            `included: see the endpoint index at ${SITE_URL}/docs/APIs-and-SDKs/Web-Console-API/llms.txt ` +
+            `included: see the endpoint index at ${SITE_URL}/docs/apis-and-sdks/web-console-api/llms.txt ` +
             `and the OpenAPI specs at ${SITE_URL}/openapi/web-console-api.yaml and ` +
             `${SITE_URL}/openapi/collector-api.yaml.`,
         },
@@ -252,7 +257,8 @@ const config = {
       "docusaurus-plugin-openapi-docs",
       {
         id: "apiDocs",
-        docsPluginId: "classic",
+        docsPlugin: require.resolve("./plugins/lowercase-docs"),
+        docsPluginId: "default",
         config: {
           collector: {
             specPath: "api-spec.yaml", // Path to designated spec file
@@ -312,7 +318,7 @@ const config = {
             label: "Product Documentation",
           },
           {
-            to: "docs/APIs-and-SDKs/overview",
+            to: "docs/apis-and-sdks/overview",
             position: "left",
             label: "Developer Tools",
           },
@@ -340,15 +346,15 @@ const config = {
               },
               {
                 label: "SDK Docs",
-                to: "/docs/APIs-and-SDKs/SDK-Documentation",
+                to: "/docs/apis-and-sdks/sdk-documentation",
               },
               {
                 label: "API Docs",
-                to: "/docs/APIs-and-SDKs/SDK-API/absmartly-collector-api",
+                to: "/docs/apis-and-sdks/sdk-api/absmartly-collector-api",
               },
               {
                 label: "MCP Server",
-                to: "/docs/APIs-and-SDKs/MCP-Server/overview",
+                to: "/docs/apis-and-sdks/mcp-server/overview",
               },
             ],
           },

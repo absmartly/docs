@@ -3,9 +3,9 @@ const path = require("path");
 const { encodeUrlPath, POINTER_LEAD } = require("./pointer");
 const { PRODUCTION_URL } = require("../site-url");
 
-const WEB_CONSOLE_API_DIR = "/docs/APIs-and-SDKs/Web-Console-API/";
-const API_INDEX_PATH = "docs/APIs-and-SDKs/Web-Console-API/llms.txt";
-const RESOURCE_DIR = "docs/APIs-and-SDKs/Web-Console-API/llms/";
+const WEB_CONSOLE_API_DIR = "/docs/apis-and-sdks/web-console-api/";
+const API_INDEX_PATH = "docs/apis-and-sdks/web-console-api/llms.txt";
+const RESOURCE_DIR = "docs/apis-and-sdks/web-console-api/llms/";
 const ACRONYMS = new Set(["api", "cors"]);
 const ACTION_ORDER = ["list", "get", "create", "update", "delete", "archive"];
 const MAX_RESOURCE_LINE = 300;

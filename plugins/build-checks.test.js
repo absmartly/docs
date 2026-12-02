@@ -9,11 +9,11 @@ const { siteUrl, PRODUCTION_URL } = require("./site-url");
 
 const buildDir = path.resolve(__dirname, "../build");
 const read = (rel) => fs.readFileSync(path.join(buildDir, rel), "utf8");
-const API_INDEX = "docs/APIs-and-SDKs/Web-Console-API/llms.txt";
-const RESOURCE_DIR = "docs/APIs-and-SDKs/Web-Console-API/llms/";
+const API_INDEX = "docs/apis-and-sdks/web-console-api/llms.txt";
+const RESOURCE_DIR = "docs/apis-and-sdks/web-console-api/llms/";
 const SITE = siteUrl();
 const SITE_PATTERN = SITE.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const WC_URL = `${SITE}/docs/APIs-and-SDKs/Web-Console-API/`;
+const WC_URL = `${SITE}/docs/apis-and-sdks/web-console-api/`;
 const LONGEST_PREVIEW_URL = "https://deploy-preview-99999--absmartly-docs.netlify.app";
 
 const resourceFiles = () =>
@@ -67,14 +67,14 @@ buildTest("the search page stays out of the agent files", () => {
 });
 
 buildTest("every API endpoint .md has the spec-derived reference and no admonition markers", () => {
-  const api = path.join(buildDir, "docs/APIs-and-SDKs");
+  const api = path.join(buildDir, "docs/apis-and-sdks");
   let endpoints = 0;
-  for (const dir of ["Web-Console-API", "SDK-API"]) {
+  for (const dir of ["web-console-api", "sdk-api"]) {
     for (const f of fs.readdirSync(path.join(api, dir), { recursive: true }).map(String)) {
       if (!f.endsWith(".md")) continue;
       const md = fs.readFileSync(path.join(api, dir, f), "utf8");
       assert.ok(!md.includes(":::"), `${dir}/${f}: contains :::`);
-      if (dir === "Web-Console-API") assert.ok(!md.includes("absmartly.io/v1"), `${dir}/${f}: Collector base URL`);
+      if (dir === "web-console-api") assert.ok(!md.includes("absmartly.io/v1"), `${dir}/${f}: Collector base URL`);
       if (f.endsWith("-api.md") || f.startsWith("examples")) continue;
       assert.match(md, /^Source: <https?:.*> \(operationId `/m, `${dir}/${f}: not rendered from the spec`);
       const glued = md.match(/^( *)[*-] [^\n]*One of:\n\1[*-] Option /m);
@@ -100,7 +100,7 @@ buildTest("the Web Console API index links each resource file once", () => {
 });
 
 buildTest("the resource files list every Web Console endpoint page exactly once", () => {
-  const dir = path.join(buildDir, "docs/APIs-and-SDKs/Web-Console-API");
+  const dir = path.join(buildDir, "docs/apis-and-sdks/web-console-api");
   const pages = fs
     .readdirSync(dir)
     .filter((f) => f.endsWith(".md") && /^Source: <[^>]*web-console-api\.yaml>/m.test(fs.readFileSync(path.join(dir, f), "utf8")))
@@ -139,8 +139,8 @@ buildTest("llms-full.txt excludes Web Console endpoint pages but keeps Collector
   assert.ok(sources.some((u) => u.includes("collector")), "Collector endpoint pages missing");
   assert.ok(full.includes("# Check Service Health"));
   const withoutPointer = (md) => md.replace(/^> For AI agents:.*\n\n/, "");
-  const overview = withoutPointer(read("docs/APIs-and-SDKs/Web-Console-API/absmartly-web-console-api.md"));
-  const collectorOverview = withoutPointer(read("docs/APIs-and-SDKs/SDK-API/absmartly-collector-api.md"));
+  const overview = withoutPointer(read("docs/apis-and-sdks/web-console-api/absmartly-web-console-api.md"));
+  const collectorOverview = withoutPointer(read("docs/apis-and-sdks/sdk-api/absmartly-collector-api.md"));
   assert.ok(full.includes(`${overview}\n\n---\n\n`), "Web Console API overview page missing");
   assert.ok(full.includes(`${collectorOverview}\n\n---\n\n`), "Collector API overview page missing");
   assert.ok(full.includes(`${WC_URL}llms.txt`), "note pointing to the API index");
@@ -178,24 +178,21 @@ buildTest("page Markdown starts with the agent pointer line (before the H1) and 
   assert.match(html, /<div[^>]*class="agent-pointer[^"]*"[^>]*aria-hidden="true"|<div[^>]*aria-hidden="true"[^>]*class="agent-pointer/, "pointer must be aria-hidden");
 });
 
-buildTest("the SSO page's Markdown URLs are percent-encoded and match the llms.txt entry", () => {
-  const rel = "docs/Third-party-integrations/SSO/Okta SAML Setup";
+buildTest("the SSO page's Markdown URL matches the llms.txt entry, the pointer and the alternate link", () => {
+  const rel = "docs/third-party-integrations/sso/okta-saml-setup";
   const listed = read("llms.txt").match(/\[SAML SSO - Okta\]\((https:[^)]*)\)/);
   assert.ok(listed, "Okta page listed in llms.txt");
-  const encoded = `${SITE}/${rel.replace(/ /g, "%20")}.md`;
-  assert.strictEqual(listed[1], encoded);
-  assert.ok(fs.existsSync(path.join(buildDir, decodeURI(new URL(encoded).pathname))), "encoded .md URL does not resolve");
+  const mdUrl = `${SITE}/${rel}.md`;
+  assert.strictEqual(listed[1], mdUrl);
+  assert.ok(fs.existsSync(path.join(buildDir, `${rel}.md`)), ".md URL does not resolve");
   const pointer = read(`${rel}.md`).split("\n")[0];
-  assert.ok(pointer.includes(`<${encoded}>`), pointer);
-  assert.ok(!new RegExp(`${SITE_PATTERN}/[^ >)]* `).test(pointer), `raw space in pointer URL: ${pointer}`);
+  assert.ok(pointer.includes(`<${mdUrl}>`), pointer);
   const html = read(`${rel}/index.html`);
-  assert.ok(html.includes(`type="text/markdown" href="${encoded}"`), "alternate link not encoded");
-  // (The "Edit this page" link to the .mdx source on GitHub is Docusaurus's own.)
-  assert.ok(!/SAML Setup\.md(?!x)/.test(html), "raw-space .md URL in the HTML");
+  assert.ok(html.includes(`type="text/markdown" href="${mdUrl}"`), "alternate link");
 });
 
 buildTest("an API endpoint .md has exactly one pointer line", () => {
-  const md = read("docs/APIs-and-SDKs/SDK-API/collector-health-check.md");
+  const md = read("docs/apis-and-sdks/sdk-api/collector-health-check.md");
   assert.strictEqual(md.split("For AI agents:").length - 1, 1);
 });
 
@@ -204,14 +201,14 @@ buildTest("llms.txt descriptions never start with the pointer", () => {
 });
 
 buildTest("doc and API pages render the Copy page menu; it stays out of the Markdown", () => {
-  for (const rel of ["docs/glossary/index.html", "docs/APIs-and-SDKs/SDK-API/collector-health-check/index.html"]) {
+  for (const rel of ["docs/glossary/index.html", "docs/apis-and-sdks/sdk-api/collector-health-check/index.html"]) {
     const html = read(rel);
     assert.ok(html.includes("page-ai-actions"), `${rel}: menu wrapper`);
     assert.ok(/<button[^>]*aria-haspopup="menu"[^>]*aria-expanded="false"/.test(html), `${rel}: trigger`);
     assert.ok(html.includes("Copy page"), `${rel}: label`);
     assert.ok(!/<li[^>]*>[^<]*Copy page/.test(html), `${rel}: must not be an li (Algolia)`);
   }
-  for (const rel of ["docs/glossary.md", "docs/APIs-and-SDKs/SDK-API/collector-health-check.md"]) {
+  for (const rel of ["docs/glossary.md", "docs/apis-and-sdks/sdk-api/collector-health-check.md"]) {
     const md = read(rel);
     assert.ok(!md.includes("Copy page") && !md.includes("Open in Claude"), `${rel}: menu leaked into Markdown`);
   }
@@ -227,17 +224,17 @@ buildTest("canonical URLs and sitemap entries use the trailing-slash form", () =
 });
 
 buildTest("config-api's SDK Guide overview link points at the SDK docs index, not itself", () => {
-  const html = read("docs/APIs-and-SDKs/SDK-Documentation/config-api/index.html");
-  assert.match(html, /<a [^>]*href="\/docs\/APIs-and-SDKs\/SDK-Documentation\/">SDK Guide overview<\/a>/);
-  const md = read("docs/APIs-and-SDKs/SDK-Documentation/config-api.md");
-  assert.ok(md.includes(`[SDK Guide overview](${SITE}/docs/APIs-and-SDKs/SDK-Documentation.md)`));
+  const html = read("docs/apis-and-sdks/sdk-documentation/config-api/index.html");
+  assert.match(html, /<a [^>]*href="\/docs\/apis-and-sdks\/sdk-documentation\/">SDK Guide overview<\/a>/);
+  const md = read("docs/apis-and-sdks/sdk-documentation/config-api.md");
+  assert.ok(md.includes(`[SDK Guide overview](${SITE}/docs/apis-and-sdks/sdk-documentation.md)`));
 });
 
 buildTest("Markdown copies stay at <route>.md and link to <route>.md", () => {
   assert.ok(fs.existsSync(path.join(buildDir, "docs/glossary.md")));
   assert.ok(!fs.existsSync(path.join(buildDir, "docs/glossary/.md")));
   assert.ok(!fs.existsSync(path.join(buildDir, "docs/glossary/index.md")));
-  const md = read("docs/APIs-and-SDKs/SDK-Documentation/getting-started.md");
+  const md = read("docs/apis-and-sdks/sdk-documentation/getting-started.md");
   assert.ok(!/\/\.md(?=[)?#\s])/.test(md), "found a /.md link");
   assert.match(md, new RegExp(`\\(${SITE_PATTERN}/docs/[^)\\s]*\\.md(?:#[^)\\s]*)?\\)`));
 });
@@ -270,10 +267,10 @@ buildTest("hand-written docs have lastmod and generated API pages do not (full h
   const loc = (e) => e.match(/<loc>([^<]+)/)[1];
   const glossary = entries.find((e) => loc(e).endsWith("/docs/glossary/"));
   assert.ok(glossary && hasLastmod(glossary), "glossary has no lastmod");
-  const api = entries.filter((e) => /\/APIs-and-SDKs\/(Web-Console-API|SDK-API)\/[^/]+\/$/.test(loc(e)));
+  const api = entries.filter((e) => /\/apis-and-sdks\/(web-console-api|sdk-api)\/[^/]+\/$/.test(loc(e)));
   assert.ok(api.length > 50, `${api.length} API entries`);
   assert.deepStrictEqual(api.filter(hasLastmod).map(loc), []);
-  const html = read("docs/APIs-and-SDKs/Web-Console-API/0100-000-list-experiments/index.html");
+  const html = read("docs/apis-and-sdks/web-console-api/0100-000-list-experiments/index.html");
   assert.ok(!html.includes("Last updated"));
   assert.ok(read("docs/glossary/index.html").includes("Last updated"));
 });
@@ -290,7 +287,7 @@ buildTest("hand-written page titles are unique", () => {
 });
 
 buildTest("Web Console API page titles are the readable spec summaries, unique", () => {
-  const dir = path.join(buildDir, "docs/APIs-and-SDKs/Web-Console-API");
+  const dir = path.join(buildDir, "docs/apis-and-sdks/web-console-api");
   const titles = fs.readdirSync(dir, { withFileTypes: true })
     .filter((d) => d.isDirectory() && fs.existsSync(path.join(dir, d.name, "index.html")))
     .map((d) => fs.readFileSync(path.join(dir, d.name, "index.html"), "utf8").match(/<title[^>]*>([^<]*)/)[1]);
@@ -302,7 +299,7 @@ buildTest("Web Console API page titles are the readable spec summaries, unique",
 buildTest("redirects of renamed API pages point from a missing page to a built one", () => {
   const rules = read("_redirects").split("\n")
     .map((l) => l.trim().split(/\s+/))
-    .filter(([from]) => from && from.startsWith("/docs/APIs-and-SDKs/Web-Console-API/0"));
+    .filter(([from]) => from && from.startsWith("/docs/apis-and-sdks/web-console-api/0"));
   assert.ok(rules.length >= 2, "no API rename redirects");
   const built = (p) => fs.existsSync(path.join(buildDir, p.endsWith("/") ? `${p}index.html` : p));
   for (const [from, to] of rules) {
@@ -369,6 +366,13 @@ buildTest("every _redirects target under /docs/ is a built page, and none is its
   assert.deepStrictEqual(chained, [], "redirect targets that are themselves redirected");
 });
 
+// Page routes are lowercase, and Netlify would 301 a mixed-case target again.
+buildTest("every _redirects target under /docs/ is lowercase", () => {
+  const mixed = redirectRules().map(([, to]) => to)
+    .filter((to) => to.startsWith("/docs/") && /[A-Z]/.test(to.split("#")[0]));
+  assert.deepStrictEqual(mixed, []);
+});
+
 // Netlify 301s a mixed-case page URL to its lowercase form, but matches _redirects sources
 // case-sensitively, so a rule with a mixed-case source also needs a lowercase twin.
 buildTest("every _redirects source with uppercase letters has a lowercase twin", () => {
@@ -390,26 +394,67 @@ buildTest("no all-lowercase _redirects source is a built page or a splat over bu
 
 buildTest("no hand-written page's H1 is a bare generic heading", () => {
   const generic = new Set(["# Overview", "# Authentication", "# Experiment Templates"]);
-  const apiDir = /^APIs-and-SDKs\/(Web-Console-API|SDK-API)\//;
+  const apiDir = /^apis-and-sdks\/(web-console-api|sdk-api)\//;
   const bare = fs.readdirSync(path.join(buildDir, "docs"), { recursive: true }).map(String)
     .filter((f) => f.endsWith(".md") && !apiDir.test(f))
     .filter((f) => generic.has(read(path.join("docs", f)).split("\n").find((l) => l.startsWith("# "))));
   assert.deepStrictEqual(bare, []);
 });
 
+// Spaces in a URL are percent-encoded as %20, which is easy to break when a link is copied.
+buildTest("no sitemap URL or internal /docs/ link contains a space", () => {
+  const locs = [...read("sitemap.xml").matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+  assert.deepStrictEqual(locs.filter((u) => /%20| /.test(u)), []);
+  const bad = [];
+  for (const rel of fs.readdirSync(buildDir, { recursive: true }).map(String).filter((f) => f.endsWith("index.html"))) {
+    for (const m of read(rel).matchAll(/href="(\/docs\/[^"#]*)/g)) {
+      if (/%20| /.test(m[1])) bad.push(`${rel}: ${m[1]}`);
+    }
+  }
+  assert.deepStrictEqual(bad.slice(0, 20), []);
+});
+
+// Source check (runs without build/): a file name with a space gives its page a %20 URL.
+test("no tracked file under docs/ has a space in its name", () => {
+  const { execFileSync } = require("child_process");
+  const files = execFileSync("git", ["ls-files", "-z", "docs"], { cwd: path.resolve(__dirname, "..") })
+    .toString().split("\0").filter(Boolean);
+  assert.ok(files.length > 100, `${files.length} files`);
+  assert.deepStrictEqual(files.filter((f) => f.includes(" ")), []);
+});
+
+// Netlify 301-redirects any HTML URL with an uppercase letter to its lowercase form.
+buildTest("sitemap URLs, canonical tags and internal page links are lowercase", () => {
+  const locs = [...read("sitemap.xml").matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]).pathname);
+  assert.ok(locs.length > 300, `${locs.length} sitemap URLs`);
+  assert.deepStrictEqual(locs.filter((p) => /[A-Z]/.test(p)), []);
+  const pages = fs.readdirSync(buildDir, { recursive: true }).map(String).filter((f) => f.endsWith("index.html"));
+  const bad = [];
+  for (const rel of pages) {
+    const html = read(rel);
+    for (const m of html.matchAll(/<link[^>]*rel="canonical"[^>]*href="([^"]+)"/g)) {
+      if (/[A-Z]/.test(new URL(m[1]).pathname)) bad.push(`${rel}: canonical ${m[1]}`);
+    }
+    for (const m of html.matchAll(/href="(\/docs\/[^"#]*)/g)) {
+      if (/[A-Z]/.test(m[1])) bad.push(`${rel}: link ${m[1]}`);
+    }
+  }
+  assert.deepStrictEqual(bad.slice(0, 20), []);
+});
+
 // The API category labels come from the tracked _category_.json files, which `yarn clean:api`
 // must keep (the openapi plugin's own clean deleted them, so the sidebar showed the dir names).
 buildTest("sidebar labels the API reference categories 'SDK API' and 'Web Console API'", () => {
-  const html = read("docs/APIs-and-SDKs/overview/index.html");
+  const html = read("docs/apis-and-sdks/overview/index.html");
   const label = (dir) => {
     const m = html.match(
-      new RegExp(`class="[^"]*menu__link--sublist[^"]*"[^>]*href="/docs/APIs-and-SDKs/${dir}/[^"]*"><span[^>]*>([^<]*)</span>`),
+      new RegExp(`class="[^"]*menu__link--sublist[^"]*"[^>]*href="/docs/apis-and-sdks/${dir}/[^"]*"><span[^>]*>([^<]*)</span>`),
     );
     assert.ok(m, `no sidebar category linking into ${dir}`);
     return m[1];
   };
-  assert.strictEqual(label("SDK-API"), "SDK API");
-  assert.strictEqual(label("Web-Console-API"), "Web Console API");
+  assert.strictEqual(label("sdk-api"), "SDK API");
+  assert.strictEqual(label("web-console-api"), "Web Console API");
 });
 
 // Source check (runs without build/): llms.txt, the meta description and og:description all

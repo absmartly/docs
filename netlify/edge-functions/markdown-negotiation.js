@@ -68,8 +68,10 @@ export function htmlPathForMarkdown(mdPath) {
   return mdPath.replace(/\.md$/, "/");
 }
 
+// Page routes are lowercase (Netlify 301s mixed-case HTML URLs to lowercase) but
+// Netlify serves .md files case-insensitively, so the request path may not be.
 function setCanonicalLink(headers, mdPath, origin) {
-  headers.append("Link", `<${origin}${htmlPathForMarkdown(mdPath)}>; rel="canonical"`);
+  headers.append("Link", `<${origin}${htmlPathForMarkdown(mdPath).toLowerCase()}>; rel="canonical"`);
 }
 
 function withHeaders(response, edit) {
