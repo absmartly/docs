@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import clsx from "clsx";
 import useDocusaurusContext from "@docusaurus/useDocusaurusContext";
 import { useDoc } from "@docusaurus/plugin-content-docs/client";
@@ -19,13 +20,26 @@ export default function PageAiActions() {
   const mdUrl = markdownUrlFor(metadata.permalink, siteConfig.url);
   const prompt = encodeURIComponent(`Read ${mdUrl} and help me with questions about it.`);
   const [isOpen, setIsOpen] = useState(false);
-  const [status, setStatus] = useState("idle");
+  const [copyStatus, setCopyStatus] = useState("idle");
+  // A closed menu shows no result, so a stale one never lingers in the live region.
+  const status = isOpen ? copyStatus : "idle";
   const rootRef = useRef(null);
   const triggerRef = useRef(null);
   const closeTimer = useRef(null);
-  const shouldFocusFirstItem = useRef(false);
   const triggerId = useId();
   const firstItem = () => rootRef.current.querySelector('[role="menuitem"]');
+
+  function openMenu({ focusFirstItem }) {
+    clearTimeout(closeTimer.current);
+    setCopyStatus("idle");
+    if (!focusFirstItem) {
+      setIsOpen(true);
+      return;
+    }
+    // Commit the open menu now, so its first item can take focus in this same handler.
+    flushSync(() => setIsOpen(true));
+    firstItem()?.focus();
+  }
 
   useEffect(
     function closeOnOutsidePointerOrEscape() {
@@ -53,17 +67,6 @@ export default function PageAiActions() {
     },
     [isOpen],
   );
-
-  useEffect(function focusFirstItemAfterKeyboardOpen() {
-    if (isOpen && shouldFocusFirstItem.current) {
-      firstItem()?.focus();
-    }
-    shouldFocusFirstItem.current = false;
-  }, [isOpen]);
-
-  useEffect(function clearStatusOnClose() {
-    if (!isOpen) setStatus("idle");
-  }, [isOpen]);
 
   useEffect(() => () => clearTimeout(closeTimer.current), []);
 
@@ -95,19 +98,15 @@ export default function PageAiActions() {
           } else if (isOpen) {
             firstItem()?.focus();
           } else {
-            clearTimeout(closeTimer.current);
-            shouldFocusFirstItem.current = true;
-            setStatus("idle");
-            setIsOpen(true);
+            openMenu({ focusFirstItem: true });
           }
         }}
         onKeyUp={(event) => {
           if (event.key === " ") event.preventDefault();
         }}
         onClick={() => {
-          clearTimeout(closeTimer.current);
-          setStatus("idle");
-          setIsOpen((wasOpen) => !wasOpen);
+          if (isOpen) setIsOpen(false);
+          else openMenu({ focusFirstItem: false });
         }}
       >
         Copy page
@@ -142,11 +141,10 @@ export default function PageAiActions() {
               } catch {
                 result = "failed";
               }
-              setStatus(result);
+              setCopyStatus(result);
               clearTimeout(closeTimer.current);
               if (result === "copied") {
                 closeTimer.current = setTimeout(() => {
-                  setStatus("idle");
                   if (rootRef.current?.contains(document.activeElement)) triggerRef.current?.focus();
                   setIsOpen(false);
                 }, 2000);
