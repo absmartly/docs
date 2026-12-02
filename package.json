@@ -16,7 +16,7 @@
     "write-heading-ids": "docusaurus write-heading-ids",
     "typecheck": "tsc",
     "test": "node --import ./test-support/register.mjs --test --test-concurrency=4 \"plugins/**/*.test.js\" \"src/**/*.test.js\" \"scripts/**/*.test.js\"",
-    "gen:api": "docusaurus gen-api-docs all",
+    "gen:api": "docusaurus gen-api-docs all && node scripts/lowercase-api-info-paths.js",
     "clean:api": "git clean -fdX -- docs/APIs-and-SDKs/SDK-API docs/APIs-and-SDKs/Web-Console-API"
   },
   "dependencies": {

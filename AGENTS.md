@@ -135,7 +135,10 @@ yarn gen:api
   depends on the shape of the docs plugin's loaded content: re-check it when upgrading Docusaurus.
   Hard-coded URLs (config, plugins, tests, `netlify.toml`) must be lowercase; filesystem paths keep
   their case (`outputDir`, `SPECS[].docsDir` vs `routeDir`). The edge function lowercases the
-  canonical `Link` it sets on `.md` responses.
+  canonical `Link` it sets on `.md` responses. The openapi plugin writes the generated pages'
+  `info_path` (the API explorer's client-side "Authentication" link, which the build's link checks
+  never see) from its mixed-case `outputDir`; `scripts/lowercase-api-info-paths.js` lowercases it
+  after `yarn gen:api` and in `prebuild`/`prestart`.
 - `static/_redirects`: sources are matched case-sensitively, so every rule whose source has uppercase
   letters needs a lowercase twin, and targets under `/docs/` must be lowercase (a mixed-case target
   costs a second 301). `plugins/build-checks.test.js` enforces both, and that sitemap URLs,
