@@ -1,5 +1,6 @@
 ---
 sidebar_position: 2
+description: "Units are the identifiers, such as user_id or anonymous_id, used to track visitors and assign them to variants: the same unit always gets the same variant of an experiment."
 ---
 
 import Image from "../../../src/components/Image";
@@ -28,6 +29,29 @@ section of the **Creating an Experiment** docs for more information.
   maxWidth="50rem"
   centered
 />
+
+## Assignment is deterministic
+
+The variant a unit sees isn't looked up from a stored assignment: the SDK computes it from a hash of the
+unit's identifier and the experiment's random seed. As a result, **the same unit identifier
+always gets the same variant of a given experiment**, in every session, on every device and
+in every SDK, without any server round trip.
+
+The variant only changes when the inputs change:
+
+- **The experiment is restarted with reshuffling.** Restarting with the reshuffle option
+  (selected by default) gives the experiment new seeds, so units are randomised again.
+  Restarting without reshuffling keeps the seeds, and every unit keeps its variant.
+- **The variant split or the traffic allocation changes.** Changing the variant split
+  (for example from 50/50 to 80/20) moves some units to another variant. Traffic
+  allocation uses its own seed: raising it only brings new units into the experiment, and
+  lowering it moves some units out of the experiment, to the control variant.
+- **The unit identifier is different.** A visitor with a new `anonymous_id` (another
+  device, cleared cookies) is a different unit for ABsmartly, and can get another variant.
+
+[Custom assignments and overrides](../../APIs-and-SDKs/SDK-Documentation/targeting-and-audiences.mdx#custom-assignments)
+in code, and [override rules](../experiments/unit-assignment.mdx#override-rules) can also set a
+unit's variant explicitly.
 
 :::info
 Not all units are equal, some, like `user_id`, allow for tracking visitors across sessions and even platforms. 
