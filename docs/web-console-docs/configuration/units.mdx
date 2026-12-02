@@ -32,10 +32,11 @@ section of the **Creating an Experiment** docs for more information.
 
 ## Assignment is deterministic
 
-The variant a unit sees isn't looked up from a stored assignment: the SDK computes it from a hash of the
-unit's identifier and the experiment's random seed. As a result, **the same unit identifier
-always gets the same variant of a given experiment**, in every session, on every device and
-in every SDK, without any server round trip.
+The variant a unit sees isn't looked up from a stored per-unit assignment. The SDK fetches
+the experiment data, which includes each experiment's random seeds, and computes the
+variant locally from a hash of the unit's identifier and the seed. As a result, **the same
+unit identifier always gets the same variant of a given experiment**, in every session, on
+every device and in every SDK.
 
 The variant only changes when the inputs change:
 
@@ -45,7 +46,9 @@ The variant only changes when the inputs change:
 - **The variant split or the traffic allocation changes.** Changing the variant split
   (for example from 50/50 to 80/20) moves some units to another variant. Traffic
   allocation uses its own seed: raising it only brings new units into the experiment, and
-  lowering it moves some units out of the experiment, to the control variant.
+  lowering it moves some units outside the allocation. Those units see the control
+  experience, and their exposures are recorded as not eligible, so they aren't counted
+  as participants in the analysis.
 - **The unit identifier is different.** A visitor with a new `anonymous_id` (another
   device, cleared cookies) is a different unit for ABsmartly, and can get another variant.
 
