@@ -59,7 +59,10 @@ yarn gen:api
   describes API entries from the OpenAPI spec, percent-encodes link URLs, and drops Web Console
   endpoint pages and the per-page pointer lines from `/llms-full.txt`. Other entries keep the
   inner plugin's description (front-matter `description`, else the first source line of the first
-  paragraph), so every page needs a one-sentence `description:`.
+  paragraph), so every page needs a one-sentence `description:`. A test in
+  `plugins/build-checks.test.js` (it runs without `build/`) fails when a hand-written page under
+  `docs/` (partials starting with `_` excepted) has none, or when it doesn't end in a full stop or
+  is over 200 characters. It also becomes the page's meta description and `og:description`.
 - `plugins/llms-markdown/rehype-docusaurus-cleanup.js` rewrites tabs, code blocks, admonitions and
   `<details>` into plain HTML first so they survive the conversion.
 - `netlify/edge-functions/markdown-negotiation.js` serves the `.md` at the normal page URL when the

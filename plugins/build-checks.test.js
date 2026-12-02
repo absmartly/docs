@@ -319,3 +319,24 @@ buildTest("no hand-written page's H1 is a bare generic heading", () => {
     .filter((f) => generic.has(read(path.join("docs", f)).split("\n").find((l) => l.startsWith("# "))));
   assert.deepStrictEqual(bare, []);
 });
+
+// Source check (runs without build/): llms.txt, the meta description and og:description all
+// fall back to the page's first source line when a page has no `description:` front matter.
+test("every hand-written docs page has a one-sentence description", () => {
+  const { execFileSync } = require("child_process");
+  const yaml = require("js-yaml");
+  const root = path.resolve(__dirname, "..");
+  const pages = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard", "docs"], { cwd: root })
+    .toString().split("\n")
+    .filter((f) => /\.mdx?$/.test(f) && !path.basename(f).startsWith("_") && fs.existsSync(path.join(root, f)));
+  assert.ok(pages.length > 100, `${pages.length} pages`);
+  const problems = [];
+  for (const f of pages) {
+    const fm = fs.readFileSync(path.join(root, f), "utf8").match(/^---\r?\n([\s\S]*?)\r?\n---/);
+    const description = fm ? (yaml.load(fm[1]) || {}).description : undefined;
+    if (typeof description !== "string" || !description.trim()) problems.push(`${f}: no description`);
+    else if (!description.trim().endsWith(".")) problems.push(`${f}: description doesn't end in a full stop`);
+    else if (description.length > 200) problems.push(`${f}: description is ${description.length} characters (max 200)`);
+  }
+  assert.deepStrictEqual(problems, []);
+});
