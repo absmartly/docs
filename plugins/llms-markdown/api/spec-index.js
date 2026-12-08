@@ -10,12 +10,14 @@ const SPECS = [
     source: "api-spec.yaml",
     publishedPath: "/openapi/collector-api.yaml",
     docsDir: "/docs/APIs-and-SDKs/SDK-API",
+    routeDir: "/docs/apis-and-sdks/sdk-api",
   },
   {
     key: "webConsole",
     source: "node_modules/@absmartly/api-mocks/openapi/openapi.bundle.yaml",
     publishedPath: "/openapi/web-console-api.yaml",
     docsDir: "/docs/APIs-and-SDKs/Web-Console-API",
+    routeDir: "/docs/apis-and-sdks/web-console-api",
   },
 ];
 
@@ -79,7 +81,7 @@ function readApiPages(siteDir) {
       const method = (text.match(/method=\{"([a-z]+)"\}/) || [])[1];
       const p = (text.match(/path=\{"([^"]+)"\}/) || [])[1];
       if (!id || !method || !p) continue;
-      pages.set(`${method.toUpperCase()} ${p}`, `${spec.docsDir}/${id}`);
+      pages.set(`${method.toUpperCase()} ${p}`, `${spec.routeDir}/${id.toLowerCase()}`);
     }
   }
   return pages;

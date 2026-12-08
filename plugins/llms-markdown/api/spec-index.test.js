@@ -91,9 +91,9 @@ function generatedPagesPresent() {
 test("readApiPages finds a generated page for every operation", async (t) => {
   if (!generatedPagesPresent()) return t.skip("generated API pages absent: run yarn gen:api");
   const pages = si.readApiPages(siteDir);
-  assert.strictEqual(pages.get("PUT /goals/{goalId}/archive"), "/docs/APIs-and-SDKs/Web-Console-API/archive-goal");
+  assert.strictEqual(pages.get("PUT /goals/{goalId}/archive"), "/docs/apis-and-sdks/web-console-api/archive-goal");
   for (const o of si.listOperations(si.loadRawSpecsSync(siteDir))) {
-    const docsDir = si.SPECS.find((s) => s.key === o.specKey).docsDir;
-    assert.ok(pages.get(keyOf(o))?.startsWith(`${docsDir}/`), keyOf(o));
+    const routeDir = si.SPECS.find((s) => s.key === o.specKey).routeDir;
+    assert.ok(pages.get(keyOf(o))?.startsWith(`${routeDir}/`), keyOf(o));
   }
 });

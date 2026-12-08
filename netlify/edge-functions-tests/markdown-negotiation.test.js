@@ -13,10 +13,10 @@ const BUILD = new URL("../../build", import.meta.url).pathname;
 
 // Minimal _redirects emulation: first match wins, as on Netlify.
 const REDIRECTS = [
-  [/^\/docs\/SDK-Documentation$/, "/docs/APIs-and-SDKs/SDK-Documentation/", 302],
-  [/^\/docs\/SDK-Documentation\/(.*)$/, "/docs/APIs-and-SDKs/SDK-Documentation/$1", 302],
-  [/^\/docs\/web-console-api\/get-api-key$/, "/docs/APIs-and-SDKs/Web-Console-API/api-key-get/", 302],
-  [/^\/docs\/web-console-api\/(.*)$/, "/docs/APIs-and-SDKs/Web-Console-API/$1", 302],
+  [/^\/docs\/SDK-Documentation$/, "/docs/apis-and-sdks/sdk-documentation/", 302],
+  [/^\/docs\/SDK-Documentation\/(.*)$/, "/docs/apis-and-sdks/sdk-documentation/$1", 302],
+  [/^\/docs\/web-console-api\/get-api-key$/, "/docs/apis-and-sdks/web-console-api/api-key-get/", 302],
+  [/^\/docs\/web-console-api\/(.*)$/, "/docs/apis-and-sdks/web-console-api/$1", 302],
 ];
 
 async function serve(pathname) {
@@ -120,7 +120,7 @@ Deno.test("appendVary matches whole tokens", () => {
   eq(vary("*"), "*");
 });
 
-const PAGE = "/docs/APIs-and-SDKs/SDK-Documentation/getting-started/";
+const PAGE = "/docs/apis-and-sdks/sdk-documentation/getting-started/";
 const SITE = "https://docs.absmartly.com";
 const canonicalLink = (path) => `<${SITE}${path}>; rel="canonical"`;
 // Markdown starts with the agent pointer line, then the page heading.
@@ -219,12 +219,12 @@ Deno.test(".md URLs", async () => {
 
 Deno.test(".md URLs of redirected pages follow the page's redirect", async () => {
   let r = await call("/docs/SDK-Documentation.md");
-  eq(loc(r), "/docs/APIs-and-SDKs/SDK-Documentation.md");
+  eq(loc(r), "/docs/apis-and-sdks/sdk-documentation.md");
   r = await call("/docs/SDK-Documentation/getting-started.md");
-  eq(loc(r), "/docs/APIs-and-SDKs/SDK-Documentation/getting-started.md");
+  eq(loc(r), "/docs/apis-and-sdks/sdk-documentation/getting-started.md");
   // The broad splat matches the .md URL itself, but the specific page rule wins.
   r = await call("/docs/web-console-api/get-api-key.md");
-  eq(loc(r), "/docs/APIs-and-SDKs/Web-Console-API/api-key-get.md");
+  eq(loc(r), "/docs/apis-and-sdks/web-console-api/api-key-get.md");
 });
 
 Deno.test("negotiation after a redirect: canonical and Content-Location name the final page", async () => {

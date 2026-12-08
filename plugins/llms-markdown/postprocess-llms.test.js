@@ -11,7 +11,7 @@ const {
 } = require("./postprocess-llms");
 
 const SITE = "https://docs.absmartly.com";
-const WC = `${SITE}/docs/APIs-and-SDKs/Web-Console-API`;
+const WC = `${SITE}/docs/apis-and-sdks/web-console-api`;
 const pointer = (url) =>
   `> For AI agents: this page is available as Markdown at <${url}.md>. The full documentation index is at <${SITE}/llms.txt>.`;
 
@@ -123,20 +123,20 @@ Every page is available as Markdown.
 ## docs
 
 
-### APIs-and-SDKs
+### apis-and-sdks
 
-- [Authentication](${SITE}/docs/APIs-and-SDKs/MCP-Server/authentication.md): The ABsmartly MCP server supports two authentication methods. Both are
-- [Global Options & Configuration](${SITE}/docs/APIs-and-SDKs/CLI-Documentation/configuration.md): Global options
+- [Authentication](${SITE}/docs/apis-and-sdks/mcp-server/authentication.md): The ABsmartly MCP server supports two authentication methods. Both are
+- [Global Options & Configuration](${SITE}/docs/apis-and-sdks/cli-documentation/configuration.md): Global options
 - [Good page](${SITE}/docs/a/good.md): Connect ABsmartly to Snowflake.
 - [Experiment development start](${WC}/003-set-experiment-to-development.md): **Required Permissions**: \`Experiment Development\` or \`Experiment Admin\`
 - [ABsmartly Web Console API](${WC}/absmartly-web-console-api.md): An OpenAPI Specification that describes the ABsmartly API for working wit
 - [Experiment list](${WC}/0100-000-list-experiments.md): **Required Permissions**: \`Experiment List\` or \`Experiment Admin\`
 - [Goal list](${WC}/0200-000-list-goals.md): **Required Permissions**: \`Goal List\`
-- [Check Service Health](${SITE}/docs/APIs-and-SDKs/SDK-API/collector-health-check.md): A GET request to check that the service is running as expected.
+- [Check Service Health](${SITE}/docs/apis-and-sdks/sdk-api/collector-health-check.md): A GET request to check that the service is running as expected.
 
 ### glossary
 
-- [SAML SSO - Okta](${SITE}/docs/SSO/Okta SAML Setup.md): The ABsmartly Web Console supports SAML SSO with Okta.
+- [SAML SSO - Okta](${SITE}/docs/sso/okta saml setup.md): The ABsmartly Web Console supports SAML SSO with Okta.
 - [Already encoded](${SITE}/docs/SSO/Azure%20SAML%20Setup.md): Encoded once.
 
 ## Optional
@@ -154,7 +154,7 @@ const API = {
   },
   [`${WC}/0100-000-list-experiments.md`]: { method: "GET", path: "/experiments", publishedUrl: WC_SPEC },
   [`${WC}/0200-000-list-goals.md`]: { method: "GET", path: "/goals", description: "Lists goals.", publishedUrl: WC_SPEC },
-  [`${SITE}/docs/APIs-and-SDKs/SDK-API/collector-health-check.md`]: {
+  [`${SITE}/docs/apis-and-sdks/sdk-api/collector-health-check.md`]: {
     method: "GET",
     path: "/healthy",
     description: "A GET request to check that the service is running as expected.",
@@ -191,7 +191,7 @@ test("rewriteLlmsTxt percent-encodes URLs with spaces, without encoding twice", 
   const { main } = rewrite();
   assert.strictEqual(
     entryLine(main, "SAML SSO - Okta"),
-    `- [SAML SSO - Okta](${SITE}/docs/SSO/Okta%20SAML%20Setup.md): The ABsmartly Web Console supports SAML SSO with Okta.`,
+    `- [SAML SSO - Okta](${SITE}/docs/sso/okta%20saml%20setup.md): The ABsmartly Web Console supports SAML SSO with Okta.`,
   );
   assert.match(entryLine(main, "Already encoded"), /\/Azure%20SAML%20Setup\.md\)/);
   for (const line of main.split("\n")) assert.ok(!/\]\([^)]* /.test(line), line);
@@ -296,7 +296,7 @@ test("a resource entry ends in … only when the full action list would pass 300
 test("a resource entry lists the same actions whatever the site URL's length", () => {
   const actions = Array.from({ length: 40 }, (_, i) => `step${String(i).padStart(2, "0")} run`);
   const widgetsLine = (site) => {
-    const wc = `${site}/docs/APIs-and-SDKs/Web-Console-API`;
+    const wc = `${site}/docs/apis-and-sdks/web-console-api`;
     const ops = Object.fromEntries(
       actions.map((a, i) => [`${wc}/w-${i}.md`, { method: "GET", path: `/widgets/${i}`, publishedUrl: `${site}/openapi/x.yaml` }]),
     );
@@ -332,7 +332,7 @@ test("rewriteLlmsTxt inserts the Start here block before the first section", () 
   const startHere = main.indexOf("## Start here");
   assert.ok(startHere > main.indexOf("Every page is available as Markdown."));
   assert.ok(startHere < main.indexOf("## docs"));
-  assert.match(main, /## Start here\n\n- \[Web Console API index\]\(https:\/\/docs\.absmartly\.com\/docs\/APIs-and-SDKs\/Web-Console-API\/llms\.txt\): Every endpoint\.\n- \[Glossary\]/);
+  assert.match(main, /## Start here\n\n- \[Web Console API index\]\(https:\/\/docs\.absmartly\.com\/docs\/apis-and-sdks\/web-console-api\/llms\.txt\): Every endpoint\.\n- \[Glossary\]/);
 });
 
 // --- rewriteLlmsFull ----------------------------------------------------------------
@@ -342,8 +342,8 @@ test("rewriteLlmsTxt inserts the Start here block before the first section", () 
 const PAGES = new Map([
   [`${SITE}/docs/cli.md`, "# ABsmartly CLI\n\nCLI body."],
   [
-    `${SITE}/docs/APIs-and-SDKs/SDK-API/collector-health-check.md`,
-    `${pointer(`${SITE}/docs/APIs-and-SDKs/SDK-API/collector-health-check`)}\n\n# Check Service Health\n\nCollector body.`,
+    `${SITE}/docs/apis-and-sdks/sdk-api/collector-health-check.md`,
+    `${pointer(`${SITE}/docs/apis-and-sdks/sdk-api/collector-health-check`)}\n\n# Check Service Health\n\nCollector body.`,
   ],
   [
     `${WC}/archive-goal.md`,
