@@ -1,8 +1,11 @@
 ---
+title: "Developer Tools Overview"
+description: "A map of ABsmartly's developer tools, covering the SDKs, SDK API, Web Console API, MCP server, federated authentication and CLI, and which one to use when."
+sidebar_label: "Overview"
 sidebar_position: 0
 ---
 
-# Overview
+# Developer Tools Overview
 
 The **Developer Tools** section is the technical home of ABsmartly. It covers
 every way you can integrate, automate, extend or operate the platform from
@@ -19,30 +22,30 @@ is for you.
 
 ### SDK Guide
 
-The [SDK Guide](/docs/APIs-and-SDKs/SDK-Documentation/getting-started) is the
+The [SDK Guide](./SDK-Documentation/getting-started.mdx) is the
 starting point for any product integration. It explains how to install the
 client SDK, create a context, expose users to experiments and track goals — in
 all officially supported languages and frameworks.
 
 Topics covered:
 
-- [Getting started](/docs/APIs-and-SDKs/SDK-Documentation/getting-started) — install the SDK and create your first context
-- [Running your first experiment](/docs/APIs-and-SDKs/SDK-Documentation/running-your-first-experiment) — assign variants and use variant variables
-- [Targeting and audiences](/docs/APIs-and-SDKs/SDK-Documentation/targeting-and-audiences) — restrict experiments by attribute
-- [Managing the context lifecycle](/docs/APIs-and-SDKs/SDK-Documentation/managing-the-context-lifecycle) — initialise, publish, refresh and finalise
-- [Pre-fetching context data](/docs/APIs-and-SDKs/SDK-Documentation/pre-fetching-context-data) — speed up first paint with server-side prefetch
-- [Checking variants without exposures](/docs/APIs-and-SDKs/SDK-Documentation/checking-variants-without-exposures) — inspect treatments without logging an exposure
-- [Using variables as code](/docs/APIs-and-SDKs/SDK-Documentation/using-variables-as-code) — push HTML, CSS or JS from the Web Console
-- [Using custom fields](/docs/APIs-and-SDKs/SDK-Documentation/using-custom-fields) — read custom experiment metadata from your code
+- [Getting started](./SDK-Documentation/getting-started.mdx) — install the SDK and create your first context
+- [Running your first experiment](./SDK-Documentation/running-your-first-experiment.mdx) — assign variants and use variant variables
+- [Targeting and audiences](./SDK-Documentation/targeting-and-audiences.mdx) — restrict experiments by attribute
+- [Managing the context lifecycle](./SDK-Documentation/managing-the-context-lifecycle.mdx) — initialise, publish, refresh and finalise
+- [Pre-fetching context data](./SDK-Documentation/pre-fetching-context-data.mdx) — speed up first paint with server-side prefetch
+- [Checking variants without exposures](./SDK-Documentation/checking-variants-without-exposures.mdx) — inspect treatments without logging an exposure
+- [Using variables as code](./SDK-Documentation/using-variables-as-code.mdx) — push HTML, CSS or JS from the Web Console
+- [Using custom fields](./SDK-Documentation/using-custom-fields.mdx) — read custom experiment metadata from your code
 
 Full end-to-end examples — covering JavaScript, React, Vue, Vue 3,
 Python, Java, Go, PHP, Ruby, Swift, .NET and Flutter — are embedded as
 language tabs in
-[Running your first experiment](/docs/APIs-and-SDKs/SDK-Documentation/running-your-first-experiment).
+[Running your first experiment](./SDK-Documentation/running-your-first-experiment.mdx).
 
 ### SDK API
 
-The [SDK API](/docs/APIs-and-SDKs/SDK-API/absmartly-collector-api) reference
+The [SDK API](./SDK-API/absmartly-collector-api.info.mdx) reference
 documents the **ABsmartly Collector API** — the HTTP endpoints the SDKs talk
 to. Use this when you are building a custom integration in a language that
 doesn't have an official SDK, or when you need to inspect the raw protocol the
@@ -51,9 +54,9 @@ SDKs use to fetch contexts and publish exposures.
 It includes endpoints for context creation, exposure publishing (single and
 batch), experiment lookup and collector health checks.
 
-### Platform API
+### Web Console API
 
-The [Platform API](/docs/APIs-and-SDKs/Web-Console-API/absmartly-web-console-api) is the full
+The [Web Console API](./Web-Console-API/absmartly-web-console-api.info.mdx) is the full
 HTTP API behind the ABsmartly Web Console. Anything you can do in the UI you
 can do through the API: list and create experiments, manage metrics and goals,
 control teams and permissions, manage applications and unit types, post
@@ -66,7 +69,7 @@ This is the right surface for:
 - Bulk imports/exports
 - Programmatic governance — auditing experiments, metrics or permissions
 
-See the [API examples](/docs/APIs-and-SDKs/Web-Console-API/examples/slack-integration)
+See the [API examples](./Web-Console-API/examples/slack-integration/index.mdx)
 for end-to-end integrations such as a custom Slack notifier.
 
 **Authentication.** Requests are authenticated with an API key from
@@ -78,7 +81,7 @@ that user's permissions. See
 
 ### MCP Server
 
-The [MCP Server](/docs/APIs-and-SDKs/MCP-Server/overview) gives AI
+The [MCP Server](./MCP-Server/overview.mdx) gives AI
 assistants — Claude, Cursor, VS Code Copilot, Windsurf, Gemini, ChatGPT — full
 access to the ABsmartly platform through a single connector. Drive
 experiments, metrics, goals and teams conversationally instead of by writing
@@ -86,25 +89,25 @@ API calls.
 
 Common starting points:
 
-- [Quick Start](/docs/APIs-and-SDKs/MCP-Server/quick-start) — connect Claude Desktop with OAuth in under five minutes
-- [Setup](/docs/APIs-and-SDKs/MCP-Server/setup) — every supported MCP client
-- [Usage Examples](/docs/APIs-and-SDKs/MCP-Server/usage-examples) — natural-language prompts that work today
-- [Tools Reference](/docs/APIs-and-SDKs/MCP-Server/tools-reference) — the full surface: 230+ commands across 33 groups
+- [Quick Start](./MCP-Server/quick-start.mdx) — connect Claude Desktop with OAuth in under five minutes
+- [Setup](./MCP-Server/setup.mdx) — every supported MCP client
+- [Usage Examples](./MCP-Server/usage-examples.mdx) — natural-language prompts that work today
+- [Tools Reference](./MCP-Server/tools-reference.mdx) — the full surface: 230+ commands across 33 groups
 
 ### Federated Authentication
 
-[Federated Authentication](/docs/APIs-and-SDKs/Federated-Authentication/federated-oidc-tokens) lets your own backend
+[Federated Authentication](./Federated-Authentication/federated-oidc-tokens.mdx) lets your own backend
 call the Platform API and your instance's MCP server **on behalf of each of
 your users**, with access tokens issued by your own OpenID Connect identity
 provider, such as Microsoft Entra ID or Okta. Each call acts as the matching
 ABsmartly user, with exactly that user's permissions. It is enabled on request.
 
-- [Federated OIDC access tokens](/docs/APIs-and-SDKs/Federated-Authentication/federated-oidc-tokens) — how it works, token requirements, errors and security
-- [Microsoft Entra ID](/docs/APIs-and-SDKs/Federated-Authentication/microsoft-entra-id) — step-by-step setup with the On-Behalf-Of flow
+- [Federated OIDC access tokens](./Federated-Authentication/federated-oidc-tokens.mdx) — how it works, token requirements, errors and security
+- [Microsoft Entra ID](./Federated-Authentication/microsoft-entra-id.mdx) — step-by-step setup with the On-Behalf-Of flow
 
 ### CLI
 
-The [CLI](/docs/APIs-and-SDKs/CLI-Documentation/) is a command-line interface
+The [CLI](./CLI-Documentation/index.mdx) is a command-line interface
 for AI agents and humans to manage experiments, feature flags and A/B tests on
 the ABsmartly platform. It wraps the same Platform API used by the web
 console, so anything you can do in the dashboard, you can automate from a
@@ -112,10 +115,10 @@ terminal or a script.
 
 Common starting points:
 
-- [CLI Overview](/docs/APIs-and-SDKs/CLI-Documentation/) — installation and quick start
-- [Authentication](/docs/APIs-and-SDKs/CLI-Documentation/authentication) — the full login flow
-- [Experiments & Feature Flags](/docs/APIs-and-SDKs/CLI-Documentation/experiments-and-feature-flags) — the primary command reference
-- [Programmatic Usage](/docs/APIs-and-SDKs/CLI-Documentation/programmatic-usage) — call the CLI's core layer directly from TypeScript/JavaScript
+- [CLI Overview](./CLI-Documentation/index.mdx) — installation and quick start
+- [Authentication](./CLI-Documentation/authentication.mdx) — the full login flow
+- [Experiments & Feature Flags](./CLI-Documentation/experiments-and-feature-flags.mdx) — the primary command reference
+- [Programmatic Usage](./CLI-Documentation/programmatic-usage.mdx) — call the CLI's core layer directly from TypeScript/JavaScript
 
 ---
 
@@ -123,15 +126,15 @@ Common starting points:
 
 | If you want to… | Use |
 | --- | --- |
-| Assign variants and track goals in your application code | [SDK Guide](/docs/APIs-and-SDKs/SDK-Documentation/getting-started) |
-| Integrate ABsmartly in a language with no official SDK | [SDK API](/docs/APIs-and-SDKs/SDK-API/absmartly-collector-api) |
-| Create, manage or query experiments programmatically | [Platform API](/docs/APIs-and-SDKs/Web-Console-API/absmartly-web-console-api) |
-| Build automation, internal tools, or CI/CD integrations | [Platform API](/docs/APIs-and-SDKs/Web-Console-API/absmartly-web-console-api) |
-| Drive ABsmartly from Claude, Cursor or another AI assistant | [MCP Server](/docs/APIs-and-SDKs/MCP-Server/overview) |
-| Manage experiments from a terminal or CI/CD script | [CLI](/docs/APIs-and-SDKs/CLI-Documentation/) |
-| Call the API or MCP server from your own backend as each signed-in user | [Federated Authentication](/docs/APIs-and-SDKs/Federated-Authentication/federated-oidc-tokens) |
-| Visually edit pages for an A/B test without writing code | [LaunchPad browser extension](/docs/web-console-docs/launchpad-browser-extension/getting-started) |
-| Run experiments and configure the workspace from the UI | [Product Documentation](/docs/web-console-docs/overview) |
+| Assign variants and track goals in your application code | [SDK Guide](./SDK-Documentation/getting-started.mdx) |
+| Integrate ABsmartly in a language with no official SDK | [SDK API](./SDK-API/absmartly-collector-api.info.mdx) |
+| Create, manage or query experiments programmatically | [Web Console API](./Web-Console-API/absmartly-web-console-api.info.mdx) |
+| Build automation, internal tools, or CI/CD integrations | [Web Console API](./Web-Console-API/absmartly-web-console-api.info.mdx) |
+| Drive ABsmartly from Claude, Cursor or another AI assistant | [MCP Server](./MCP-Server/overview.mdx) |
+| Manage experiments from a terminal or CI/CD script | [CLI](./CLI-Documentation/index.mdx) |
+| Call the API or MCP server from your own backend as each signed-in user | [Federated Authentication](./Federated-Authentication/federated-oidc-tokens.mdx) |
+| Visually edit pages for an A/B test without writing code | [LaunchPad browser extension](../web-console-docs/launchpad-browser-extension/getting-started.mdx) |
+| Run experiments and configure the workspace from the UI | [Product Documentation](../web-console-docs/overview.mdx) |
 
 The SDK and the APIs solve different problems and are commonly used together
 in the same product: the **SDK** does the user-facing work (assignment,
@@ -146,10 +149,10 @@ operations.
 
 If you are integrating the platform for the first time, the recommended path is:
 
-1. Read [Get Started](/docs/get-started) to understand the core concepts
-2. Follow [Running your first experiment](/docs/APIs-and-SDKs/SDK-Documentation/running-your-first-experiment)
+1. Read [Get Started](../get-started.mdx) to understand the core concepts
+2. Follow [Running your first experiment](./SDK-Documentation/running-your-first-experiment.mdx)
    in the language of your choice
-3. Skim the [Platform API introduction](/docs/APIs-and-SDKs/Web-Console-API/absmartly-web-console-api)
+3. Skim the [Web Console API introduction](./Web-Console-API/absmartly-web-console-api.info.mdx)
    so you know what's available when you need it
-4. Try the [MCP Server Quick Start](/docs/APIs-and-SDKs/MCP-Server/quick-start)
+4. Try the [MCP Server Quick Start](./MCP-Server/quick-start.mdx)
    if you'd like to drive ABsmartly from your AI assistant

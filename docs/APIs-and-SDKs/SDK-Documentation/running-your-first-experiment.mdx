@@ -1,5 +1,6 @@
 ---
 sidebar_position: 3
+description: "Check a user's variant, use treatment variables, track goals and make sure events reach the collector, step by step for a first experiment in code."
 ---
 
 import SelectingATreatment from "./_selecting-a-treatment-basic.mdx";
@@ -42,7 +43,13 @@ Calling `treatment()` also records an **exposure**, which tells ABsmartly that t
 actually saw the experiment. This is how ABsmartly knows to include them in the
 statistical analysis.
 
-Use an `if/else` block to branch your code based on the variant:
+`treatment()` only tells you which variant the user is in: it doesn't change anything
+the user sees. Your code has to render a different experience for each variant, usually
+with an `if/else` on the returned number. If every variant renders the same thing, the
+experiment can't measure a difference.
+
+Branch on the variant where the experience is rendered, and render the control
+experience for `0` (and any variant you don't handle):
 
 <SelectingATreatment />
 
@@ -119,11 +126,11 @@ creation, treatment checking, variable usage, goal tracking, and cleanup.
 You now have everything you need to run a basic experiment. When you're ready to go
 deeper:
 
-- [Managing the Context Lifecycle](./managing-the-context-lifecycle) covers when to
+- [Managing the Context Lifecycle](./managing-the-context-lifecycle.mdx) covers when to
   close contexts, refresh experiment data, and flush events.
-- [Pre-Fetching Context Data](./pre-fetching-context-data) shows how to fetch
+- [Pre-Fetching Context Data](./pre-fetching-context-data.mdx) shows how to fetch
   experiment data on the server and pass it to the client to avoid flickering.
-- [Targeting Users and Controlling Assignments](./targeting-and-audiences) shows how
+- [Targeting Users and Controlling Assignments](./targeting-and-audiences.mdx) shows how
   to pass user attributes, use custom assignments, and override variants during QA.
-- [Checking Variants Without Triggering Exposures](./checking-variants-without-exposures)
+- [Checking Variants Without Triggering Exposures](./checking-variants-without-exposures.mdx)
   explains peeking, which is useful for pre-loading assets or debugging.

@@ -1,5 +1,6 @@
 ---
 sidebar_position: 6
+description: "How to create a personal API key from your user profile to authenticate the CLI and scripts as yourself, and how it differs from application SDK API keys."
 ---
 
 import Image from "../../../src/components/Image";
@@ -7,12 +8,12 @@ import Image from "../../../src/components/Image";
 # Personal API Keys
 
 Every user can create their own personal API keys from their user profile. A personal API key
-authenticates as that specific user and is commonly used for the [ABsmartly CLI](/docs/APIs-and-SDKs/CLI-Documentation/authentication),
+authenticates as that specific user and is commonly used for the [ABsmartly CLI](../../APIs-and-SDKs/CLI-Documentation/authentication.mdx),
 scripts, and other tools that need to act on a user's behalf.
 
 :::info Personal keys vs. application API keys
 Personal API keys are different from the application/SDK API keys managed under
-[Settings > API Keys](/docs/web-console-docs/configuration/settings#api-keys). Application API
+[Settings > API Keys](../configuration/settings.mdx#api-keys). Application API
 keys authenticate the ABsmartly SDKs and are scoped to specific permissions (SDK requests, SDK
 context endpoint, fetching experiment data). Personal API keys authenticate as a user and carry
 that user's own permissions — they don't have separate scopes to configure.

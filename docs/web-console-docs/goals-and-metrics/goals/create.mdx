@@ -1,5 +1,6 @@
 ---
 sidebar_position: 2
+description: "Create goals manually from Settings > Goals with names, descriptions and tags, or, when auto-create is enabled, have them created when a goal event with a new name arrives."
 ---
 
 import Image from "../../../../src/components/Image"
@@ -20,6 +21,7 @@ Goals can be created in the ABsmartly's console by navigating to `Settings` and 
 | Field | Description | 
 |-------|--------------|
 | **Goal Name** | The unique goal name. This is the name which needs to be used in when calling `track` |
+| **Goal type** | `Simple Goal` for a goal tracked with the SDK, or `Composite Goal` to combine several existing goals. See [Composite Goals](./composite-goals.mdx). |
 | **Description**| Describes what this goal tracks. |
 | **Owners**| The list of goal owners. Owners can be Teams or individuals. |
 | **Tags**| Tags used to better describe the goal and improve discoverability. |
@@ -31,7 +33,7 @@ We recommend prefixing each tag with the tag's type. For example, location:Heade
 
 ## Auto-create
 
-Goals can be created automatically when a [goal event](/docs/web-console-docs/events/goal-events) with a new goal name is processed by ABsmartly. 
+Goals can be created automatically when a [goal event](../../events/goal-events.mdx) with a new goal name is processed by ABsmartly. 
 
 :::info
 The feature must be enabled for your goals to be auto-created. When in doubt, reach out to ABsmartly Support.

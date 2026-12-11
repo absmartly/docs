@@ -4,20 +4,61 @@
 const { themes } = require("prism-react-renderer");
 const lightCodeTheme = themes.github;
 const darkCodeTheme = themes.dracula;
+const path = require("path");
+const { execFileSync } = require("child_process");
+const { getVcsPreset } = require("@docusaurus/utils");
+const { SPECS } = require("./plugins/llms-markdown/api/spec-index");
+const { siteUrl } = require("./plugins/site-url");
+const { OK_FALSE_NOTE } = require("./plugins/llms-markdown/postprocess-llms");
+
+const SITE_URL = siteUrl();
+
+const apiOutputDirs = SPECS.map((s) => path.join(__dirname, s.docsDir));
+
+function hasFullGitHistory() {
+  try {
+    const out = execFileSync("git", ["rev-parse", "--is-shallow-repository"], {
+      cwd: __dirname,
+      stdio: ["ignore", "pipe", "ignore"],
+    });
+    return out.toString().trim() === "false";
+  } catch {
+    return false;
+  }
+}
+const gitDates = hasFullGitHistory();
+if (!gitDates) {
+  console.warn(
+    "[docs] Git history is shallow or unavailable: 'Last updated' dates and sitemap lastmod are disabled " +
+      "(they would all show the checkout date). Use a full clone (git fetch --unshallow) to enable them."
+  );
+}
+
+const defaultVcs = getVcsPreset("default-v1");
+const isGeneratedApiPage = (filePath) =>
+  /\.(api|info)\.mdx$/.test(filePath) && apiOutputDirs.some((d) => filePath.startsWith(d + path.sep));
+const vcs = {
+  initialize: (params) => defaultVcs.initialize(params),
+  getFileCreationInfo: (filePath) => defaultVcs.getFileCreationInfo(filePath),
+  getFileLastUpdateInfo: (filePath) =>
+    isGeneratedApiPage(filePath) ? Promise.resolve(null) : defaultVcs.getFileLastUpdateInfo(filePath),
+};
 
 /** @type {import('@docusaurus/types').Config} */
 const config = {
   title: "The ABsmartly Docs",
   tagline:
     "Booking.com experimentation culture without the big investment.",
-  url: "https://docs.absmartly.com",
+  url: SITE_URL,
   baseUrl: "/",
+  trailingSlash: true,
+  future: { experimental_vcs: vcs },
   onBrokenLinks: "throw",
-  onBrokenMarkdownLinks: "warn",
   favicon: "img/favicon.ico",
 
   markdown: {
     mermaid: true,
+    hooks: { onBrokenMarkdownLinks: "throw" },
   },
 
   // Speeding up the build with swc - was 2m34s on M1 Macbook, now 1m29s
@@ -32,10 +73,7 @@ const config = {
           },
           target: "es2017",
           transform: {
-            // Must match Docusaurus's own Babel preset (runtime: 'automatic').
-            // Theme packages ship .js files containing JSX without a default
-            // React import, so SWC's classic runtime emits unbound
-            // React.createElement calls that throw during SSG.
+            // Theme packages ship JSX without a React import, so the classic runtime breaks SSG.
             react: {
               runtime: "automatic",
             },
@@ -64,11 +102,8 @@ const config = {
       "classic",
       /** @type {import('@docusaurus/preset-classic').Options} */
       ({
-        docs: {
-          sidebarPath: require.resolve("./sidebars.js"),
-          editUrl: "https://github.com/absmartly/docs/edit/master",
-          docItemComponent: "@theme/ApiItem",
-        },
+        // Docs are loaded by ./plugins/lowercase-docs (see `plugins` below).
+        docs: false,
         theme: {
           customCss: require.resolve("./src/scss/custom.scss"),
         },
@@ -76,37 +111,111 @@ const config = {
           changefreq: "weekly",
           priority: 0.5,
           filename: "sitemap.xml",
+          ignorePatterns: ["/search/**", "/search", "/blog/**", "/blog"],
+          lastmod: gitDates ? "date" : null,
         },
       }),
     ],
   ],
 
   plugins: [
+    [
+      require.resolve("./plugins/lowercase-docs"),
+      {
+        sidebarPath: require.resolve("./sidebars.js"),
+        editUrl: "https://github.com/absmartly/docs/edit/master",
+        docItemComponent: "@theme/ApiItem",
+        showLastUpdateTime: gitDates,
+      },
+    ],
     "docusaurus-plugin-sass",
     [
-      // .md per page + /llms.txt; see netlify/edge-functions/markdown-negotiation.js.
-      "@signalwire/docusaurus-plugin-llms-txt",
+      require.resolve("./plugins/llms-markdown/llms-txt-wrapper"),
       {
         siteDescription:
           "ABsmartly product documentation: experimentation platform, SDKs and APIs.\n\n" +
           "Every page is available as Markdown: append `.md` to the page URL " +
-          "(e.g. https://docs.absmartly.com/docs/glossary.md), or request the normal URL " +
-          "with `Accept: text/markdown`. /llms-full.txt contains all pages in one file.",
+          `(e.g. ${SITE_URL}/docs/glossary.md), or request the normal URL ` +
+          "with `Accept: text/markdown`. /llms-full.txt has the guides and the Collector API " +
+          "pages in one file; the Web Console API endpoints have their own index at " +
+          "/docs/apis-and-sdks/web-console-api/llms.txt.",
         depth: 2,
-        // A page that fails to convert would still advertise a .md that 404s.
+        postProcess: {
+          startHere: [
+            {
+              title: "SDK getting started",
+              url: `${SITE_URL}/docs/apis-and-sdks/sdk-documentation/getting-started.md`,
+              description: "Install an ABsmartly SDK, create a context and run your first experiment.",
+            },
+            {
+              title: "SDK guide",
+              url: `${SITE_URL}/docs/apis-and-sdks/sdk-documentation.md`,
+              description: "How the SDKs assign variants, track exposures and goals, and handle feature flags.",
+            },
+            {
+              title: "Web Console API endpoint index",
+              url: `${SITE_URL}/docs/apis-and-sdks/web-console-api/llms.txt`,
+              description: "Web Console API resources (experiments, metrics, goals, teams, settings…), each linking to its REST endpoints.",
+            },
+            {
+              title: "Web Console API OpenAPI spec",
+              url: `${SITE_URL}/openapi/web-console-api.yaml`,
+              description: "Full request/response schemas for the Web Console API.",
+            },
+            {
+              title: "Collector API",
+              url: `${SITE_URL}/docs/apis-and-sdks/sdk-api/absmartly-collector-api.md`,
+              description: "The API the SDKs use to fetch assignments and publish events, for languages without an SDK.",
+            },
+            {
+              title: "Collector API OpenAPI spec",
+              url: `${SITE_URL}/openapi/collector-api.yaml`,
+              description: "Full request/response schemas for the Collector API.",
+            },
+            {
+              title: "MCP server",
+              url: `${SITE_URL}/docs/apis-and-sdks/mcp-server/overview.md`,
+              description: "Connect AI assistants to ABsmartly through the Model Context Protocol.",
+            },
+            {
+              title: "CLI",
+              url: `${SITE_URL}/docs/apis-and-sdks/cli-documentation.md`,
+              description: "Manage experiments and feature flags from a terminal or script.",
+            },
+            {
+              title: "Glossary",
+              url: `${SITE_URL}/docs/glossary.md`,
+              description: "Key experimentation and ABsmartly concepts.",
+            },
+          ],
+          apiIndexHeader:
+            "# ABsmartly Web Console API\n\n" +
+            "> REST API for managing experiments, feature flags, metrics, goals, teams and settings in ABsmartly. " +
+            "Authenticate with `Authorization: Api-Key <key>` (API key from Settings → API Keys) or a federated OIDC access token. " +
+            `Full request/response schemas: ${SITE_URL}/openapi/web-console-api.yaml\n\n` +
+            `${OK_FALSE_NOTE}\n\n` +
+            `Each resource below links to a list of its endpoints; every endpoint page is Markdown. ` +
+            "Sub-resources such as experiment custom sections and action dialog fields have their own lists. " +
+            `The main documentation index is at ${SITE_URL}/llms.txt.\n`,
+          fullNote:
+            "This file has the guides and the Collector API pages. Web Console API endpoint pages are not " +
+            `included: see the endpoint index at ${SITE_URL}/docs/apis-and-sdks/web-console-api/llms.txt ` +
+            `and the OpenAPI specs at ${SITE_URL}/openapi/web-console-api.yaml and ` +
+            `${SITE_URL}/openapi/collector-api.yaml.`,
+        },
         onRouteError: "throw",
         optionalLinks: [
           {
             title: "Web Console API OpenAPI spec",
-            url: "https://docs.absmartly.com/openapi/web-console-api.yaml",
+            url: `${SITE_URL}/openapi/web-console-api.yaml`,
             description:
-              "Full request/response schemas for the Web Console API reference pages",
+              "Full request/response schemas for the Web Console API reference pages.",
           },
           {
             title: "Collector API OpenAPI spec",
-            url: "https://docs.absmartly.com/openapi/collector-api.yaml",
+            url: `${SITE_URL}/openapi/collector-api.yaml`,
             description:
-              "Full request/response schemas for the SDK Collector API reference pages",
+              "Full request/response schemas for the SDK Collector API reference pages.",
           },
         ],
         content: {
@@ -115,11 +224,12 @@ const config = {
           relativePaths: false,
           includeBlog: false,
           includePages: false,
-          excludeRoutes: ["/search"],
-          remarkPlugins: [require("./plugins/llms-markdown/remark-fix-md-links")],
-          beforeDefaultRehypePlugins: [
-            require("./plugins/llms-markdown/rehype-docusaurus-cleanup"),
+          excludeRoutes: ["/search", "/search/", "/search/**"],
+          remarkPlugins: [
+            require("./plugins/llms-markdown/remark-fix-md-links"),
+            require("./plugins/llms-markdown/remark-tight-lists"),
           ],
+          beforeDefaultRehypePlugins: [require("./plugins/llms-markdown/rehype-docusaurus-cleanup")],
         },
       },
     ],
@@ -147,7 +257,8 @@ const config = {
       "docusaurus-plugin-openapi-docs",
       {
         id: "apiDocs",
-        docsPluginId: "classic",
+        docsPlugin: require.resolve("./plugins/lowercase-docs"),
+        docsPluginId: "default",
         config: {
           collector: {
             specPath: "api-spec.yaml", // Path to designated spec file
@@ -175,6 +286,7 @@ const config = {
   themeConfig:
     /** @type {import('@docusaurus/preset-classic').ThemeConfig} */
     ({
+      image: "img/og-default.png",
       algolia: {
         appId: "A47TZVJSFX",
         apiKey: "3b31040c2db84765897ab2b3d77208b2",
@@ -206,7 +318,7 @@ const config = {
             label: "Product Documentation",
           },
           {
-            to: "docs/APIs-and-SDKs/overview",
+            to: "docs/apis-and-sdks/overview",
             position: "left",
             label: "Developer Tools",
           },
@@ -234,15 +346,15 @@ const config = {
               },
               {
                 label: "SDK Docs",
-                to: "/docs/APIs-and-SDKs/SDK-Documentation",
+                to: "/docs/apis-and-sdks/sdk-documentation",
               },
               {
                 label: "API Docs",
-                to: "/docs/APIs-and-SDKs/SDK-API/absmartly-collector-api",
+                to: "/docs/apis-and-sdks/sdk-api/absmartly-collector-api",
               },
               {
                 label: "MCP Server",
-                to: "/docs/APIs-and-SDKs/MCP-Server/overview",
+                to: "/docs/apis-and-sdks/mcp-server/overview",
               },
             ],
           },

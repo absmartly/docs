@@ -1,5 +1,6 @@
 ---
 sidebar_position: 3
+description: "Options available on every CLI command, how to debug API traffic, the config file format, profiles, environment variables and accepted date formats."
 ---
 
 # Global Options & Configuration
@@ -45,7 +46,7 @@ abs experiments update 123 --field "Hypothesis=Updated hypothesis" --show-reques
 
 `--curl` output redacts the `Authorization` header and known sensitive body fields by default. That makes it safer to share, but other headers, query parameters, paths or body fields can still contain credentials or user data, so check the output before sharing it. Redacted output won't authenticate if you paste it into a shell. Add `--show-secrets` to get a replayable, authenticated command; this prints your API key in plain text, so don't paste that output into tickets, chat or logs. `--headers-only` strips request bodies, so combining it with `--curl` won't give a complete, replayable command for requests that send a body (`POST`, `PUT`, `PATCH`).
 
-`--show-request` is the fastest way to see the exact payload shape the CLI sends for a given command — useful when integrating directly against the REST API and you want to confirm a field's wire format, such as [custom field values](./experiments-and-feature-flags#custom-field-options).
+`--show-request` is the fastest way to see the exact payload shape the CLI sends for a given command — useful when integrating directly against the REST API and you want to confirm a field's wire format, such as [custom field values](./experiments-and-feature-flags.mdx#custom-field-options).
 
 ## Configuration file
 
@@ -95,7 +96,7 @@ profiles:
 | `ABSMARTLY_API_KEY` | API key (overrides keychain and credentials file) |
 | `ABSMARTLY_API_ENDPOINT` | API endpoint URL (overrides profile config) |
 
-See [Authentication](./authentication) for the full credential resolution order and OAuth/API key login flows.
+See [Authentication](./authentication.mdx) for the full credential resolution order and OAuth/API key login flows.
 
 ## Date formats
 

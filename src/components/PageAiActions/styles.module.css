@@ -1,0 +1,83 @@
+/* Top-right of the content, beside the title on desktop; own line on mobile. */
+.root {
+  float: right;
+  margin: 0 0 0.5rem 1rem;
+}
+
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.25rem 0.7rem;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: var(--ifm-font-weight-semibold);
+  color: var(--ifm-font-color-base);
+  background: transparent;
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: var(--ifm-button-border-radius);
+  cursor: pointer;
+}
+
+.trigger:hover,
+.trigger[aria-expanded="true"] {
+  background: var(--ifm-color-emphasis-200);
+}
+
+.inline {
+  float: none;
+  margin: 0 0 1rem;
+}
+
+.inline .menu {
+  left: 0;
+  right: auto;
+}
+
+.caret {
+  flex: none;
+}
+
+.menu {
+  right: 0;
+  left: auto;
+  min-width: 14rem;
+}
+
+/* Infima transitions visibility, so the items can't take focus at the moment the menu opens. */
+.root:global(.dropdown--show) .menu {
+  transition-property: opacity, transform;
+}
+
+.item {
+  display: block;
+  width: 100%;
+  margin: 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.note {
+  padding: 0.25rem 0.75rem;
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+.note:empty {
+  padding: 0;
+}
+
+@media (max-width: 996px) {
+  .root {
+    float: none;
+    margin: 0 0 1rem;
+  }
+
+  .menu {
+    left: 0;
+    right: auto;
+  }
+}

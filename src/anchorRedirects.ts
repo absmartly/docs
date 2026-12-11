@@ -60,6 +60,9 @@ const ANCHOR_REDIRECTS: AnchorRedirects = {
     'proxy': 'functionality',
     'composite': 'functionality',
   },
+  '/docs/apis-and-sdks/overview': {
+    'platform-api': 'web-console-api',
+  },
 
   // =============================================================================
   // OLD paths (for local testing and fallback) - redirect to new structure

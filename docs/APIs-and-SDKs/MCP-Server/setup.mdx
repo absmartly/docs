@@ -1,5 +1,6 @@
 ---
 title: Setup
+description: "Connection steps for the ABsmartly MCP server in Claude, Cursor, Windsurf, VS Code, Gemini, ChatGPT, Goose and other clients, plus the available transports."
 sidebar_position: 3
 ---
 
@@ -34,8 +35,8 @@ covers Claude Desktop, Claude Code, Cursor, Windsurf, VS Code (Copilot), Gemini
 agent platforms and the DXT extension.
 
 For details on API keys and supported `Authorization` header formats, see
-[Authentication](./authentication). For how OAuth clients are registered and
-which ones are accepted, see [OAuth & Client Registration](./oauth-clients).
+[Authentication](./authentication.mdx). For how OAuth clients are registered and
+which ones are accepted, see [OAuth & Client Registration](./oauth-clients.mdx).
 
 ## Transports
 
@@ -62,7 +63,7 @@ login, or an API key sent as `Authorization: Api-Key YOUR_API_KEY`. Because the
 URL already identifies your instance, no `absmartly-endpoint` parameter or
 `x-absmartly-endpoint` header is needed. Use this URL in place of
 `https://mcp.absmartly.com/mcp` in any of the Streamable HTTP examples below.
-See [OAuth & Client Registration](./oauth-clients#two-ways-to-connect-with-oauth)
+See [OAuth & Client Registration](./oauth-clients.mdx#two-ways-to-connect-with-oauth)
 for how the two differ.
 
 :::info Availability
@@ -574,11 +575,11 @@ Streamable HTTP transport — use the `/mcp` endpoint:
 3. **Server URL:**
    `https://mcp.absmartly.com/mcp?absmartly-endpoint=https://your-instance.absmartly.com`
 4. **Authentication:** OAuth. The connector form asks for an existing OAuth
-   client. First [register a client manually](./oauth-clients#manual-registration)
+   client. First [register a client manually](./oauth-clients.mdx#manual-registration)
    with the redirect URI
    `https://vertexaisearch.cloud.google.com/oauth-redirect`, then enter its
    `client_id` and `client_secret`, the authorization and token URLs from the
-   [endpoint table](./oauth-clients#endpoints), and the `mcp:access` scope.
+   [endpoint table](./oauth-clients.mdx#endpoints), and the `mcp:access` scope.
    Select **Enable PKCE Support**: ABsmartly requires PKCE with `S256`. Keep
    **Use HTTP Basic Authentication** selected, to match the
    `client_secret_basic` method in the registration example.
@@ -680,12 +681,12 @@ https://mcp.absmartly.com/mcp?absmartly-endpoint=https://your-instance.absmartly
 
 [Gemini Enterprise](#gemini-enterprise-google-cloud-console) is covered above.
 Other platforms whose callbacks are on the
-[allowlist](./oauth-clients#allowed-redirect-uris) may work, but we haven't
+[allowlist](./oauth-clients.mdx#allowed-redirect-uris) may work, but we haven't
 tested them yet, so they have no setup guide here. ABsmartly requires the
 authorization-code flow with PKCE (`S256`). If a platform asks you for a client
 ID and secret instead of registering itself, see
-[Manual registration](./oauth-clients#manual-registration). If it can't connect,
-use an [API key](./authentication#api-key).
+[Manual registration](./oauth-clients.mdx#manual-registration). If it can't connect,
+use an [API key](./authentication.mdx#api-key).
 
 These platforms use callback URLs shared by all their customers, so the consent
 page shows an extra warning.
@@ -696,12 +697,12 @@ page shows an extra warning.
 
 Any MCP client that supports OAuth with dynamic client registration or a
 trusted client metadata document, and uses an
-[allowed redirect URI](./oauth-clients#allowed-redirect-uris), works with the
+[allowed redirect URI](./oauth-clients.mdx#allowed-redirect-uris), works with the
 same URL as above. Local clients that sign in through a `localhost` callback,
 such as Zed, Kiro, OpenCode or MCP Inspector, are accepted automatically.
 
 If your client is rejected, connect with an API key instead, or see
-[Your client isn't on the list?](./oauth-clients#your-client-isnt-on-the-list).
+[Your client isn't on the list?](./oauth-clients.mdx#your-client-isnt-on-the-list).
 
 ---
 

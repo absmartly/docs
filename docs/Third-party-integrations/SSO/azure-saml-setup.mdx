@@ -1,3 +1,7 @@
+---
+description: "Configure an Azure enterprise application for SAML single sign-on to the ABsmartly Web Console, including the claims to add and assigning users."
+---
+
 import Image from '../../../src/components/Image';
 
 # SAML SSO - Azure
@@ -93,7 +97,7 @@ Feel free to add [the ABsmartly logo](/img/logo.png) to the application in **Pro
 | `lastName` | `Attribute` | `user.surname` |
 | `department` | `Attribute` | `user.department` |
 
-To assign ABsmartly roles from Azure, also add a `roles` claim, see [Assigning Roles](./SAML%20Role%20Mapping).
+To assign ABsmartly roles from Azure, also add a `roles` claim, see [Assigning Roles](./saml-role-mapping.mdx).
 
 <Image
     img="azure/add_new_claim.png"
@@ -129,6 +133,6 @@ Don't forget to assign users to the application in the **Users and groups** sect
 
 ## See also
 
-- [Federated OIDC tokens with Microsoft Entra ID](/docs/APIs-and-SDKs/Federated-Authentication/microsoft-entra-id)
+- [Federated OIDC tokens with Microsoft Entra ID](../../APIs-and-SDKs/Federated-Authentication/microsoft-entra-id.mdx)
   — let your own backend call the ABsmartly REST API or MCP server on behalf
   of users signed in with this tenant.

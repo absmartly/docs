@@ -1,9 +1,11 @@
 ---
-title: Authentication
+title: "MCP Server Authentication"
+description: "How MCP clients authenticate to ABsmartly with an API key, OAuth, a federated OIDC token or local CLI credentials, and the security model behind each."
+sidebar_label: "Authentication"
 sidebar_position: 4
 ---
 
-# Authentication
+# MCP Server Authentication
 
 The ABsmartly MCP server supports two authentication methods. Both are
 configured per client — there are no server-side secrets, so credentials are
@@ -32,7 +34,7 @@ Depending on the client, the API key is supplied as either:
 - A query string parameter on the connection URL
   (`?api_key=YOUR_API_KEY&absmartly-endpoint=https://your-instance.absmartly.com`).
 
-See the [Setup](./setup) guide for the exact configuration per client.
+See the [Setup](./setup.mdx) guide for the exact configuration per client.
 
 ### Authorization header formats
 
@@ -81,7 +83,7 @@ There are two OAuth-enabled MCP URLs:
 
 Every OAuth connection uses the authorization code flow with PKCE (`S256`). For
 the full sequence, the endpoints involved and the ways an MCP client can be
-registered, see [OAuth & Client Registration](./oauth-clients).
+registered, see [OAuth & Client Registration](./oauth-clients.mdx).
 
 ### Specifying the instance URL
 
@@ -100,7 +102,7 @@ instance is implied by the URL.
 Most MCP clients are accepted automatically, either through a trusted client
 metadata document or through dynamic client registration with an allowlisted
 redirect URI. If your client is rejected, use an API key instead, or see
-[Your client isn't on the list?](./oauth-clients#your-client-isnt-on-the-list).
+[Your client isn't on the list?](./oauth-clients.mdx#your-client-isnt-on-the-list).
 
 ## Federated OIDC tokens (e.g. Microsoft Entra ID)
 
@@ -116,9 +118,9 @@ Federated tokens work only on your instance's own `/mcp` endpoint, not on the
 hosted server at `mcp.absmartly.com`. The same kind of token can also be
 enabled for direct REST API calls, with a separate scope.
 
-- [Federated OIDC access tokens](/docs/APIs-and-SDKs/Federated-Authentication/federated-oidc-tokens) — how it works, the
+- [Federated OIDC access tokens](../Federated-Authentication/federated-oidc-tokens.mdx) — how it works, the
   token requirements, calling `/mcp` and `/v1`, and the errors
-- [Microsoft Entra ID](/docs/APIs-and-SDKs/Federated-Authentication/microsoft-entra-id) — step-by-step setup for Entra ID
+- [Microsoft Entra ID](../Federated-Authentication/microsoft-entra-id.mdx) — step-by-step setup for Entra ID
 
 ## Local stdio (CLI credentials)
 
@@ -135,12 +137,12 @@ profile with `--profile=<name>` (for example, `--profile=production`).
   authentication-method confusion.
 - **Restricted OAuth clients** — only trusted clients and allowlisted redirect
   URIs can receive OAuth access, and every new client is shown on a consent
-  page first (see [OAuth & Client Registration](./oauth-clients)).
+  page first (see [OAuth & Client Registration](./oauth-clients.mdx)).
 - **PKCE required** — OAuth requests must use PKCE with `S256`.
 - **Destructive action confirmation** — destructive operations such as
   `start`, `stop`, `archive` and `delete` ask you to confirm before they run,
   on every transport (see the
-  [Tools Reference](./tools-reference#execute_command)).
+  [Tools Reference](./tools-reference.mdx#execute_command)).
 - **API error surfacing** — validation errors from the API are returned with
   full detail so the assistant can correct them.
 

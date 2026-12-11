@@ -1,5 +1,6 @@
 ---
 sidebar_position: 4
+description: "CLI commands for listing, creating, cloning, updating, starting, stopping and archiving experiments and feature flags, and reading their results and activity."
 ---
 
 # Experiments & Feature Flags
@@ -71,7 +72,7 @@ abs experiments search "onboarding"
 | `--show <fields...>` | Add extra columns |
 | `--exclude <fields...>` | Hide columns |
 
-All `--from`, `--to`, `--created-after`, and other date options accept the shared [date formats](./configuration#date-formats).
+All `--from`, `--to`, `--created-after`, and other date options accept the shared [date formats](./configuration.mdx#date-formats).
 
 ## Getting details
 
@@ -128,7 +129,7 @@ abs experiments restart 123 --hypothesis "New iteration"
 abs experiments create --name test --field "Hypothesis=We believe X"
 ```
 
-Custom field values are sent to the API as an object keyed by each field's numeric id (not an array) — the CLI builds this automatically. If you're integrating directly against the REST API and want to see the exact request the CLI sends for a given custom field update, use the global [`--show-request`](./configuration#debugging-api-traffic) flag:
+Custom field values are sent to the API as an object keyed by each field's numeric id (not an array) — the CLI builds this automatically. If you're integrating directly against the REST API and want to see the exact request the CLI sends for a given custom field update, use the global [`--show-request`](./configuration.mdx#debugging-api-traffic) flag:
 
 ```bash
 abs experiments update 123 --field "Hypothesis=Updated hypothesis" --show-request
@@ -207,7 +208,7 @@ abs experiments archive 123 --unarchive
 
 ## Metric results
 
-`--from`/`--to` accept all [date formats](./configuration#date-formats).
+`--from`/`--to` accept all [date formats](./configuration.mdx#date-formats).
 
 ```bash
 abs experiments metrics list 123                         # list assigned metrics
@@ -410,4 +411,4 @@ abs experiments estimate-participants --unit-type user_id --from 90d
 abs experiments estimate-participants --unit-type user_id -o json
 ```
 
-See [Experiment Templates](./experiment-templates) for the markdown+YAML round-trip format used by `--from-file` and `-o template`.
+See [Experiment Templates](./experiment-templates.mdx) for the markdown+YAML round-trip format used by `--from-file` and `-o template`.

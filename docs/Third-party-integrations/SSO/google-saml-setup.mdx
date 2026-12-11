@@ -1,3 +1,7 @@
+---
+description: "Create a custom SAML app in Google Workspace for Web Console sign-in, and why federated OIDC tokens from Google can't be used for API access."
+---
+
 import Image from '../../../src/components/Image';
 
 # SAML SSO - Google Workspace
@@ -76,7 +80,7 @@ You can use the ABsmartly logo by uploading [this image](/img/logo.png).
     - First Name -> firstName
     - Last Name -> lastName
 
-    To assign ABsmartly roles from Google Workspace, also map a `roles` attribute, see [Assigning Roles](./SAML%20Role%20Mapping).
+    To assign ABsmartly roles from Google Workspace, also map a `roles` attribute, see [Assigning Roles](./saml-role-mapping.mdx).
 
 <Image
     img="google/create_app_4.png"
@@ -91,7 +95,7 @@ You can use the ABsmartly logo by uploading [this image](/img/logo.png).
 
 :::info
 Google Workspace SAML SSO works for signing in to the Web Console, but
-[federated OIDC access tokens](/docs/APIs-and-SDKs/Federated-Authentication/federated-oidc-tokens#providers-that-arent-supported)
+[federated OIDC access tokens](../../APIs-and-SDKs/Federated-Authentication/federated-oidc-tokens.mdx#providers-that-arent-supported)
 aren't supported with Google: Google's access tokens are opaque, not JWTs, so
 ABsmartly can't verify them. Use an API key for programmatic access instead.
 :::

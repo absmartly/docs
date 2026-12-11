@@ -1,5 +1,6 @@
 ---
 sidebar_position: 6
+description: "Pass user attributes for audience targeting, set custom assignments that count as experiment data, and force variants with overrides for development and QA."
 ---
 
 import SetAttributes from "./_shared/context-attributes/_setting-context-attributes.mdx";
@@ -73,13 +74,22 @@ development or QA, use [overrides](#overriding-variants-for-development-and-qa) 
 
 During development and QA, you need to see specific variants without polluting your
 experiment data. Overrides solve this. They force a particular variant for a user, but
-the event is marked as **ineligible** and completely ignored by ABsmartly's statistics
-engine.
+the event is marked as **overridden** (and not assigned) and completely ignored by
+ABsmartly's statistics engine.
 
 Use overrides when:
 
 - **You're developing a new variant** and need to see it in your local environment
 - **QA is testing** each variant before the experiment goes live
 - **A stakeholder wants a demo** of a specific variant
+
+:::tip Always showing a variant to a group of users
+`override()` only applies to the context where your code calls it. To always show a
+specific variant to a whole group, such as your QA team, employees or test accounts, use
+[override rules](../../web-console-docs/experiments/unit-assignment.mdx#override-rules)
+in the Web Console instead: they match units on their attributes and are excluded from
+the analysis too. Override rules need a recent SDK, for example Javascript SDK 1.14.1 or
+later: see [SDK Feature Support](./feature-support.mdx).
+:::
 
 <Overriding />

@@ -1,7 +1,7 @@
 ---
 title: Federated OIDC access tokens
 sidebar_position: 1
-description: Let your own backend call the ABsmartly REST API and your instance's MCP endpoint on behalf of signed-in users, with access tokens issued by your own OpenID Connect identity provider such as Microsoft Entra ID.
+description: Let your own backend call the ABsmartly REST API and your instance's MCP endpoint for signed-in users, with access tokens from your own OpenID Connect identity provider.
 ---
 
 # Federated OIDC access tokens
@@ -19,15 +19,15 @@ sign-in is needed.
 Federated tokens can be enabled for two endpoints:
 
 - **The REST API** (`/v1`): your backend calls the
-  [Platform API](/docs/APIs-and-SDKs/Web-Console-API/absmartly-web-console-api)
+  [Platform API](../Web-Console-API/absmartly-web-console-api.info.mdx)
   directly.
 - **The MCP server** (`/mcp`): your backend agent calls your instance's own
-  [MCP server](/docs/APIs-and-SDKs/MCP-Server/overview).
+  [MCP server](../MCP-Server/overview.mdx).
 
 This page describes what works with any identity provider. For the
 step-by-step setup of a specific provider, see its guide:
 
-- [Microsoft Entra ID](./microsoft-entra-id)
+- [Microsoft Entra ID](./microsoft-entra-id.mdx)
 
 :::info Enabled on request
 Federated tokens are off by default. ABsmartly support turns them on for your
@@ -41,7 +41,7 @@ instance after you set up your identity provider and send the
 | --- | --- | --- |
 | **Federated OIDC token** (this page) | Your own backend app or agent that serves many users who are already signed in to your identity provider | The signed-in user, with that user's permissions |
 | **API key** | Scripts, CI/CD and headless agents that act as one account | The account that owns the key |
-| **[MCP OAuth](/docs/APIs-and-SDKs/MCP-Server/oauth-clients)** | Interactive MCP clients such as Claude, Cursor or VS Code | The person who approved the client in the browser |
+| **[MCP OAuth](../MCP-Server/oauth-clients.mdx)** | Interactive MCP clients such as Claude, Cursor or VS Code | The person who approved the client in the browser |
 
 Use federated tokens when your application already holds a user's token from
 your identity provider and you want ABsmartly to apply that user's own
@@ -137,7 +137,7 @@ providers often issue different identifiers to different applications, and
 some put a changeable login or email in `sub`. Configure a SAML assertion
 attribute that contains exactly the value your access tokens carry in the
 subject claim, and tell ABsmartly support its name. For Entra ID, see
-[the SAML attribute setup](./microsoft-entra-id#link-users-through-saml-sso).
+[the SAML attribute setup](./microsoft-entra-id.mdx#link-users-through-saml-sso).
 
 When a user signs in through that SAML provider, ABsmartly records the link,
 and the tenant from the assertion if it carries one. Every user must sign in
@@ -229,7 +229,7 @@ opaque access tokens, so use a custom authorization server.
 How your backend gets the token depends on your identity provider:
 
 - **Microsoft Entra ID** uses the On-Behalf-Of flow. See
-  [Request a token with the On-Behalf-Of flow](./microsoft-entra-id#request-a-token-with-the-on-behalf-of-flow).
+  [Request a token with the On-Behalf-Of flow](./microsoft-entra-id.mdx#request-a-token-with-the-on-behalf-of-flow).
 - **Providers that support OAuth 2.0 Token Exchange**
   ([RFC 8693](https://www.rfc-editor.org/rfc/rfc8693)) exchange the user's
   token at the token endpoint with
@@ -284,7 +284,7 @@ curl -i https://your-instance.absmartly.com/v1/experiments \
 
 The request runs as the matching user, so the response contains only what that
 user is allowed to see. See the
-[Platform API reference](/docs/APIs-and-SDKs/Web-Console-API/absmartly-web-console-api)
+[Platform API reference](../Web-Console-API/absmartly-web-console-api.info.mdx)
 for the available endpoints.
 
 A federated token can also read its own user with `GET /auth/current-user`,
@@ -498,15 +498,15 @@ with the [token requirements](#token-requirements).
 | An MCP tool call that runs for more than five minutes fails partway with `401` | The internal credential the MCP server uses for each request is valid for five minutes | Split the work into shorter tool calls |
 
 For provider-specific problems, see the provider guide, for example
-[Microsoft Entra ID troubleshooting](./microsoft-entra-id#troubleshooting).
+[Microsoft Entra ID troubleshooting](./microsoft-entra-id.mdx#troubleshooting).
 
 ## Related
 
-- [Microsoft Entra ID](./microsoft-entra-id) — step-by-step setup for Entra ID
-- [Platform API](/docs/APIs-and-SDKs/Web-Console-API/absmartly-web-console-api)
+- [Microsoft Entra ID](./microsoft-entra-id.mdx) — step-by-step setup for Entra ID
+- [Platform API](../Web-Console-API/absmartly-web-console-api.info.mdx)
   — the REST API reference
-- [MCP Server authentication](/docs/APIs-and-SDKs/MCP-Server/authentication)
+- [MCP Server authentication](../MCP-Server/authentication.mdx)
   — all ways to authenticate to the MCP server
-- [SAML SSO - Azure](/docs/Third-party-integrations/SSO/Azure%20SAML%20Setup)
-  and [SAML SSO - Okta](/docs/Third-party-integrations/SSO/Okta%20SAML%20Setup)
+- [SAML SSO - Azure](../../Third-party-integrations/SSO/azure-saml-setup.mdx)
+  and [SAML SSO - Okta](../../Third-party-integrations/SSO/okta-saml-setup.mdx)
   — set up the SAML sign-in that links users

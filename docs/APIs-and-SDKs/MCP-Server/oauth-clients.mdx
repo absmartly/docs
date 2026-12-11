@@ -10,7 +10,7 @@ This page explains what happens when an MCP client signs in to ABsmartly with
 OAuth: which endpoints it calls, how it gets registered, and why some clients
 are accepted while others are rejected. You don't need any of this to connect a
 supported client, because the client does it all for you. It is useful when you
-connect a client that isn't listed in [Setup](./setup), or when you need to
+connect a client that isn't listed in [Setup](./setup.mdx), or when you need to
 debug a failed connection.
 
 ## Two ways to connect with OAuth
@@ -217,7 +217,7 @@ with that URL, then update the connection with the new `client_id` and
 ### API key
 
 If your client can't use OAuth at all, or isn't on the allowlist, connect with
-an [API key](./authentication#api-key) instead. API key connections skip OAuth
+an [API key](./authentication.mdx#api-key) instead. API key connections skip OAuth
 entirely, so no registration is needed. This works with any client that can send
 an HTTP header or connect to a URL with a query string.
 
@@ -257,7 +257,7 @@ receive the access. The consent page shows a warning for these hosts. Only
 approve when you have just started the connection yourself.
 
 These platforms connect from their own cloud. Connect them to the hosted
-server URL, as shown in [Setup](./setup#cloud-agent-platforms).
+server URL, as shown in [Setup](./setup.mdx#cloud-agent-platforms).
 :::
 
 ### Your client isn't on the list?
@@ -265,7 +265,7 @@ server URL, as shown in [Setup](./setup#cloud-agent-platforms).
 If your MCP client is rejected and isn't covered above:
 
 1. **Use an API key.** It works with any client and needs no registration. See
-   [Authentication](./authentication#api-key).
+   [Authentication](./authentication.mdx#api-key).
 2. **Ask for the client to be added.** Contact ABsmartly support with the
    client's name and its redirect URI or metadata-document URL. You can also
    open an issue on
@@ -297,8 +297,8 @@ MCP client.
 
 ## Related
 
-- [Authentication](./authentication) — API keys, header formats and the
+- [Authentication](./authentication.mdx) — API keys, header formats and the
   security model
-- [Setup](./setup) — per-client configuration
-- [Troubleshooting](./troubleshooting#oauth-errors) — what each OAuth error
+- [Setup](./setup.mdx) — per-client configuration
+- [Troubleshooting](./troubleshooting.mdx#oauth-errors) — what each OAuth error
   means

@@ -1,5 +1,6 @@
 ---
 sidebar_position: 9
+description: "Read experiment custom fields defined in the Web Console from your code, with a worked example and the SDKs that support it."
 ---
 
 import Tabs from "@theme/Tabs";
@@ -8,7 +9,7 @@ import TabItem from "@theme/TabItem";
 # Using Custom Fields in Your Code
 
 Custom fields let you add your own metadata to experiments. You define them in the
-[Platform Settings on the Web Console](/docs/web-console-docs/configuration/settings#platform-settings),
+[Platform Settings on the Web Console](../../web-console-docs/configuration/settings.mdx#platform-settings),
 and they become available to the SDKs at runtime.
 
 This is useful when you need per-experiment configuration that goes beyond what ABsmartly
@@ -37,7 +38,7 @@ user is a member of your development team.
 
 ### Creating a Custom Field
 
-Check out the [docs on creating a custom field](/docs/web-console-docs/configuration/settings#custom-fields) for more information on
+Check out the [docs on creating a custom field](../../web-console-docs/configuration/settings.mdx#custom-fields) for more information on
 adding a field to your experiment creation form, but for this example, we'll create a field with
 the following properties:
 - **Name**: `Developers' variant`
@@ -50,7 +51,7 @@ the following properties:
 - **Section**: `Description`
 
 :::note
-You may wish to [create a custom section](/docs/web-console-docs/configuration/settings#custom-fields) for this field.
+You may wish to [create a custom section](../../web-console-docs/configuration/settings.mdx#custom-fields) for this field.
 :::
 
 ### Using the Custom Field
@@ -180,12 +181,12 @@ edited on the Web Console to change the variant that developers see.
 
 :::caution
 Overriding an experiment allocation will not count the user towards the experiment data.
-To learn more about overrides, have a look at the [overrides documentation](./targeting-and-audiences#overriding-variants-for-development-and-qa).
+To learn more about overrides, have a look at the [overrides documentation](./targeting-and-audiences.mdx#overriding-variants-for-development-and-qa).
 :::
 
 ## Next steps
 
-- [Targeting Users and Controlling Assignments](./targeting-and-audiences) covers
+- [Targeting Users and Controlling Assignments](./targeting-and-audiences.mdx) covers
   overrides and custom assignments in more detail.
-- [Config API](./config-api) shows another way to use experiment data without
+- [Config API](./config-api.mdx) shows another way to use experiment data without
   branching logic in your code.

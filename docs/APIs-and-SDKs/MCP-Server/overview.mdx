@@ -1,9 +1,11 @@
 ---
-title: Overview
+title: "MCP Server Overview"
+description: "What the ABsmartly MCP server lets AI assistants do, when to use it instead of the CLI or API, how it works, and where to connect."
+sidebar_label: "Overview"
 sidebar_position: 1
 ---
 
-# ABsmartly MCP Server
+# MCP Server Overview
 
 The ABsmartly [Model Context Protocol](https://modelcontextprotocol.io/) (MCP)
 server lets AI assistants — Claude, Cursor, VS Code, Windsurf, Gemini, ChatGPT
@@ -38,9 +40,9 @@ Typical workflows that get faster with MCP:
 | Use case | Best tool |
 | --- | --- |
 | Conversational, ad-hoc operations | **MCP server** |
-| Application code that assigns variants and tracks goals | [Client SDKs](/docs/APIs-and-SDKs/SDK-Documentation/getting-started) |
-| Programmatic automation, CI/CD, custom integrations | [Web Console API](/docs/APIs-and-SDKs/Web-Console-API/absmartly-web-console-api) |
-| Visual editing of pages for an A/B test | [LaunchPad browser extension](/docs/web-console-docs/launchpad-browser-extension/getting-started) |
+| Application code that assigns variants and tracks goals | [Client SDKs](../SDK-Documentation/getting-started.mdx) |
+| Programmatic automation, CI/CD, custom integrations | [Web Console API](../Web-Console-API/absmartly-web-console-api.info.mdx) |
+| Visual editing of pages for an A/B test | [LaunchPad browser extension](../../web-console-docs/launchpad-browser-extension/getting-started.mdx) |
 | Manual UI work | The ABsmartly Web Console |
 
 MCP isn't a replacement for the SDKs — application code still assigns variants
@@ -73,7 +75,7 @@ always ask you to confirm before they run — through an in-client prompt on the
 hosted server and local stdio server where the client supports it, or in the
 chat. Experiment creation from templates returns a preview first.
 
-See the [Tools Reference](./tools-reference) for the full surface.
+See the [Tools Reference](./tools-reference.mdx) for the full surface.
 
 ## Authentication at a glance
 
@@ -83,12 +85,12 @@ See the [Tools Reference](./tools-reference) for the full surface.
 | **API Key** | Programmatic access, CI/CD, headless, or clients that can't use OAuth | Pass the key in HTTP headers or via the URL |
 | **Federated OIDC token** | Your own backend agent acting for users signed in to your identity provider (e.g. Microsoft Entra ID) | Send an access token from your identity provider to your instance's `/mcp` (enabled on request) |
 
-All methods are documented in detail in [Authentication](./authentication).
-[OAuth & Client Registration](./oauth-clients) explains the OAuth flow, the
+All methods are documented in detail in [Authentication](./authentication.mdx).
+[OAuth & Client Registration](./oauth-clients.mdx) explains the OAuth flow, the
 endpoints involved and which clients are accepted.
-[Federated OIDC access tokens](/docs/APIs-and-SDKs/Federated-Authentication/federated-oidc-tokens) explains federated
+[Federated OIDC access tokens](../Federated-Authentication/federated-oidc-tokens.mdx) explains federated
 tokens, which also work on the REST API, with a step-by-step guide for
-[Microsoft Entra ID](/docs/APIs-and-SDKs/Federated-Authentication/microsoft-entra-id).
+[Microsoft Entra ID](../Federated-Authentication/microsoft-entra-id.mdx).
 
 ## Where to connect
 
@@ -101,18 +103,18 @@ tokens, which also work on the REST API, with a step-by-step guide for
 
 ## What's next
 
-- **[Quick Start](./quick-start)** — connect Claude Desktop with OAuth and run
+- **[Quick Start](./quick-start.mdx)** — connect Claude Desktop with OAuth and run
   your first command in under five minutes
-- **[Setup](./setup)** — per-client setup for every supported MCP client
-- **[Authentication](./authentication)** — API key formats, OAuth,
+- **[Setup](./setup.mdx)** — per-client setup for every supported MCP client
+- **[Authentication](./authentication.mdx)** — API key formats, OAuth,
   security model
-- **[OAuth & Client Registration](./oauth-clients)** — the OAuth flow with
+- **[OAuth & Client Registration](./oauth-clients.mdx)** — the OAuth flow with
   diagrams, endpoints, and how MCP clients are registered and accepted
-- **[Usage Examples](./usage-examples)** — natural-language prompts that work
+- **[Usage Examples](./usage-examples.mdx)** — natural-language prompts that work
   today
-- **[Tools Reference](./tools-reference)** — full list of tools, command groups,
+- **[Tools Reference](./tools-reference.mdx)** — full list of tools, command groups,
   resources and prompts
-- **[Troubleshooting](./troubleshooting)** — common errors and how to fix them
+- **[Troubleshooting](./troubleshooting.mdx)** — common errors and how to fix them
 
 ## Source code
 

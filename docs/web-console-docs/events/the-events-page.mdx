@@ -1,5 +1,6 @@
 ---
 sidebar_position: 5
+description: "Inspect individual exposure and goal events on the Explore tab, open their raw JSON, and filter by application, unit type, event type, name, environment or unit UID."
 ---
 
 import Image from "../../../src/components/Image"
@@ -25,13 +26,13 @@ two categories - `Exposures` and `Goals`.
 
 ### Exposure Events
 
-[Exposure events](exposure-events) are sent by the SDKs when the `treatment` function is called. 
+[Exposure events](exposure-events.mdx) are sent by the SDKs when the `treatment` function is called. 
 The treatment function asks our platform which variant a participant should 
 see and returns a number between `0` and `3`. 
 
 ### Goal Events
 
-[Goal events](goal-events) are sent by the SDKs when the `track` function is called, and they
+[Goal events](goal-events.mdx) are sent by the SDKs when the `track` function is called, and they
 include any properties that were passed along with it.
 
 ### Raw Event JSON
@@ -45,7 +46,7 @@ Clicking on a single event will bring up a dialog box with the event's raw JSON 
   centered
 />
 
-Check the [Exposure events](exposure-events) and [Goal events](goal-events) pages for more details on those events
+Check the [Exposure events](exposure-events.mdx) and [Goal events](goal-events.mdx) pages for more details on those events
 
 ## Events Filters
 
@@ -57,13 +58,13 @@ The available filters are as follows:
 ### Application
 
 Select the application(s) that you want to see events from. Applications are 
-created and edited in the [Dashboard Settings](/docs/web-console-docs/configuration/settings).
+created and edited in the [Dashboard Settings](../configuration/settings.mdx).
 
 ### Unit Type
 
 Select which unit types you want to see events from. Common unit types are `user_id`
 or `anonymous_id`, but they could be anything depending on your setup. Unit 
-Types can be created in the [Dashboard Settings](/docs/web-console-docs/configuration/units). 
+Types can be created in the [Dashboard Settings](../configuration/units.mdx). 
 
 ### Event Type
 
@@ -81,7 +82,7 @@ the event name will be the name of the goal that was tracked.
 
 Choose whether to see events from either only Development environments or only 
 Production environments. Both types of environment can be set up in the
-[Dashboard Settings](/docs/web-console-docs/configuration/settings#environments). 
+[Dashboard Settings](../configuration/settings.mdx#environments). 
 
 ### Unit UID
 
@@ -94,4 +95,4 @@ this box and only your own events will appear in the list.
 
 ## Downloading Events
 
-See the [downloading events page](downloading-events) for a complete guide to downloading raw events.
+See the [downloading events page](downloading-events.mdx) for a complete guide to downloading raw events.

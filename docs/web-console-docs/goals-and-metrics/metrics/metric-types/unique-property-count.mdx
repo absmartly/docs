@@ -1,5 +1,6 @@
 ---
 sidebar_position: 5
+description: "How the Goal Property Unique Count metric counts the distinct values of a goal property per user, such as different products viewed, and how values are compared."
 ---
 
 # Goal Property Unique Count
@@ -32,11 +33,11 @@ In the experiment results, this group would show a **Value** of 4 (3 + 1 + 0) an
 
 Values are distinct per user, not across the whole experiment. Ana and Ben both viewed P1, so it counts once for each of them. The group viewed only three different products, but the Value is 4.
 
-Compare that with a [`Goal Count`](./goal-count) on the same goal, which counts every event: Ana 4, Ben 5 and Cara 0, so a **Value** of 9 and a **Mean** of 3.0000. Ben's repeat views make him look like the more active user, while the unique count shows that Ana looked at more products.
+Compare that with a [`Goal Count`](./goal-count.mdx) on the same goal, which counts every event: Ana 4, Ben 5 and Cara 0, so a **Value** of 9 and a **Mean** of 3.0000. Ben's repeat views make him look like the more active user, while the unique count shows that Ana looked at more products.
 
 ## Creating the metric
 
-When [creating a metric](../create), choose `Goal Property Unique Count` as the metric type, then:
+When [creating a metric](../create.mdx), choose `Goal Property Unique Count` as the metric type, then:
 
 1. Select the **Goal** you want to measure, for example `product_view`.
 2. In **Property**, type the event property whose distinct values you want to count, for example `product_id`. This field is required.
@@ -52,7 +53,7 @@ Under **Goal relations**, you can **Add cancellation**. Unlike `Goal Property`, 
 
 ## Reading the results
 
-In the [metric results table](../../../experiments/interpreting-metrics-in-experiment-results), **Value** is the sum of every participant's distinct count in the variant, and **Mean** is that total divided by the number of participants. The impact is calculated on the Mean, as with other continuous metrics such as `Goal Count`.
+In the [metric results table](../../../experiments/interpreting-metrics-in-experiment-results.mdx), **Value** is the sum of every participant's distinct count in the variant, and **Mean** is that total divided by the number of participants. The impact is calculated on the Mean, as with other continuous metrics such as `Goal Count`.
 
 Because each user's values are counted separately, Value is not the number of different values seen in the variant. If every user viewed the same single product, the Value would equal the number of users who viewed it.
 
@@ -61,7 +62,7 @@ Because each user's values are counted separately, Value is not the number of di
 - `Products viewed`: goal `product_view`, property `product_id`. How many different products users looked at.
 - `Categories purchased from`: goal `purchase`, property `category_id`. How many different categories users bought from.
 - `Articles read`: goal `article_read`, property `article_id`. How many different articles users opened.
-- `Products per purchaser`: a [Ratio](./ratio) metric with a `Goal Property Unique Count` of `purchase` on `product_id` as the numerator and a [`Goal Unique Count`](./goal-unique-count) of `purchase` as the denominator. How many different products buyers bought, on average.
+- `Products per purchaser`: a [Ratio](./ratio.mdx) metric with a `Goal Property Unique Count` of `purchase` on `product_id` as the numerator and a [`Goal Unique Count`](./goal-unique-count.mdx) of `purchase` as the denominator. How many different products buyers bought, on average.
 
 ## Good to know
 

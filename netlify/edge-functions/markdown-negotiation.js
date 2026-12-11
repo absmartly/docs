@@ -1,5 +1,17 @@
-// Serves the build-time `<route>.md` at the page URL when the Accept header
-// prefers text/markdown (browsers never send it), and handles `.md` URLs.
+const PRODUCTION_URL = "https://docs.absmartly.com";
+const PREVIEW_CONTEXTS = ["deploy-preview", "branch-deploy"];
+
+// Netlify does not always expose CONTEXT/DEPLOY_PRIME_URL to edge functions, hence the deploy-context fallback.
+export function siteOrigin(context, requestOrigin) {
+  if (typeof Netlify !== "undefined") {
+    const prime = Netlify.env.get("DEPLOY_PRIME_URL");
+    if (PREVIEW_CONTEXTS.includes(Netlify.env.get("CONTEXT")) && prime) {
+      return prime.replace(/\/+$/, "");
+    }
+  }
+  if (requestOrigin && PREVIEW_CONTEXTS.includes(context?.deploy?.context)) return requestOrigin;
+  return PRODUCTION_URL;
+}
 
 export function parseAccept(header) {
   return (header || "")
@@ -15,8 +27,6 @@ export function parseAccept(header) {
     .filter((entry) => entry.type);
 }
 
-// True when text/markdown is explicitly accepted and preferred at least as much
-// as text/html. Wildcards alone never select Markdown.
 export function prefersMarkdown(acceptHeader) {
   const entries = parseAccept(acceptHeader);
   const qFor = (type) => {
@@ -47,9 +57,6 @@ export function appendVary(headers) {
   }
 }
 
-// Canonical Markdown path for a URL that already asks for Markdown by
-// extension: "/docs/foo/index.md", "/docs/foo/.md", "/docs/foo.md/" all map
-// to "/docs/foo.md". Returns null when the path is not a .md request.
 export function canonicalMarkdownPath(pathname) {
   const m = pathname.match(/^(.*?)(?:\/index)?\/?\.md\/?$/);
   if (!m) return null;
@@ -57,9 +64,26 @@ export function canonicalMarkdownPath(pathname) {
   return base ? `${base}.md` : null;
 }
 
-// Handles explicit `.md` URLs. The static file is served directly when it
-// exists; otherwise normalise odd spellings and follow page redirects (e.g.
-// renamed sections in _redirects) to the Markdown of the target page.
+export function htmlPathForMarkdown(mdPath) {
+  return mdPath.replace(/\.md$/, "/");
+}
+
+// Page routes are lowercase (Netlify 301s mixed-case HTML URLs to lowercase) but
+// Netlify serves .md files case-insensitively, so the request path may not be.
+function setCanonicalLink(headers, mdPath, origin) {
+  headers.append("Link", `<${origin}${htmlPathForMarkdown(mdPath).toLowerCase()}>; rel="canonical"`);
+}
+
+function withHeaders(response, edit) {
+  const headers = new Headers(response.headers);
+  edit(headers);
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
 async function handleMarkdownUrl(request, context, url) {
   const canonical = canonicalMarkdownPath(url.pathname);
   if (!canonical) {
@@ -71,10 +95,10 @@ async function handleMarkdownUrl(request, context, url) {
   }
 
   const response = await context.next();
-  if (response.ok) return response;
+  if (response.ok) {
+    return withHeaders(response, (h) => setCanonicalLink(h, canonical, siteOrigin(context, url.origin)));
+  }
 
-  // A splat in _redirects can match the .md URL before a page-specific rule,
-  // so follow the redirect of the HTML page URL instead.
   const pagePath = canonical.replace(/\.md$/, "");
   for (const candidate of [pagePath, `${pagePath}/`]) {
     let probe;
@@ -96,12 +120,13 @@ async function handleMarkdownUrl(request, context, url) {
   return response;
 }
 
-// Returns null on any failure so the caller falls back to HTML.
 async function fetchMarkdown(mdPath, origin) {
   try {
     const res = await fetch(new URL(mdPath, origin), { headers: { accept: "text/markdown" } });
-    if (res.ok) return res;
-    console.warn(`markdown-negotiation: ${mdPath} returned ${res.status}; serving HTML`);
+    const finalUrl = res.redirected ? new URL(res.url) : new URL(mdPath, origin);
+    const path = finalUrl.pathname;
+    if (res.ok && finalUrl.origin === origin && path.endsWith(".md")) return { response: res, path };
+    console.warn(`markdown-negotiation: ${mdPath} returned ${res.status} from ${finalUrl}; serving HTML`);
   } catch (err) {
     console.warn(`markdown-negotiation: fetching ${mdPath} failed: ${err}; serving HTML`);
   }
@@ -116,17 +141,17 @@ export default async function handler(request, context) {
   const mdPath = markdownPathFor(url.pathname);
 
   if (mdPath && prefersMarkdown(request.headers.get("accept"))) {
-    const mdResponse = await fetchMarkdown(mdPath, url.origin);
-    if (mdResponse) {
-      const headers = new Headers(mdResponse.headers);
-      // fetch() hands back a decoded body; the upstream encoding/length no
-      // longer describe it.
+    const markdown = await fetchMarkdown(mdPath, url.origin);
+    if (markdown) {
+      const headers = new Headers(markdown.response.headers);
       headers.delete("Content-Encoding");
       headers.delete("Content-Length");
       headers.set("Content-Type", "text/markdown; charset=utf-8");
-      headers.set("Content-Location", mdPath);
+      headers.set("Content-Location", markdown.path);
+      headers.delete("Link");
+      setCanonicalLink(headers, markdown.path, siteOrigin(context, url.origin));
       appendVary(headers);
-      return new Response(mdResponse.body, { status: 200, headers });
+      return new Response(markdown.response.body, { status: 200, headers });
     }
     // No Markdown version (e.g. landing page): fall through to HTML.
   }
@@ -134,15 +159,11 @@ export default async function handler(request, context) {
   const response = await context.next();
   const contentType = response.headers.get("content-type") || "";
   if (mdPath && contentType.includes("text/html")) {
-    const headers = new Headers(response.headers);
-    appendVary(headers);
-    if (response.ok) {
-      headers.append("Link", `<${mdPath}>; rel="alternate"; type="text/markdown"`);
-    }
-    return new Response(response.body, {
-      status: response.status,
-      statusText: response.statusText,
-      headers,
+    return withHeaders(response, (headers) => {
+      appendVary(headers);
+      if (response.ok) {
+        headers.append("Link", `<${mdPath}>; rel="alternate"; type="text/markdown"`);
+      }
     });
   }
   return response;
