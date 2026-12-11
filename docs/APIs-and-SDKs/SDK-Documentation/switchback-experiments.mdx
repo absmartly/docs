@@ -1,5 +1,6 @@
 ---
-sidebar_position: 11
+sidebar_position: 12
+description: "How the ABsmartly SDKs read cluster values from context attributes to assign variants in switchback experiments, and which values are valid."
 ---
 
 # Switchback Experiments
@@ -34,7 +35,7 @@ SDK version before you start the experiment.
 Nothing in the way you call the SDK. You still create a context with your units and call
 `getTreatment()` (or read a variable) with the experiment name. The difference is that
 the SDK also needs to know which cluster the unit is in, and it reads that from the
-context's [attributes](./targeting-and-audiences#passing-user-attributes-for-targeting).
+context's [attributes](./targeting-and-audiences.mdx#passing-user-attributes-for-targeting).
 
 ```java
 final ContextConfig contextConfig = ContextConfig.create()
@@ -86,7 +87,7 @@ When you call `getTreatment()`, the SDK works out the cluster like this:
 When the context is not eligible (no unit gives a value, the units disagree, or the value
 is not allowed), you get variant `0` (control) and **no exposure is recorded**, so the
 context does not count towards the experiment's results.
-[Overrides](./targeting-and-audiences#overriding-variants-for-development-and-qa) still
+[Overrides](./targeting-and-audiences.mdx#overriding-variants-for-development-and-qa) still
 apply.
 
 ### Attribute paths
@@ -165,6 +166,6 @@ variant.
   gets variant `0` and no exposure is recorded. Overrides, assignment rules and full-on
   are checked first, so they still apply before the start. Custom assignments only apply
   once the schedule has started.
-- [Overrides](./targeting-and-audiences#overriding-variants-for-development-and-qa),
-  [custom assignments](./targeting-and-audiences#custom-assignments) and full-on work
+- [Overrides](./targeting-and-audiences.mdx#overriding-variants-for-development-and-qa),
+  [custom assignments](./targeting-and-audiences.mdx#custom-assignments) and full-on work
   as they do for regular experiments. Holdouts never apply to switchbacks.
