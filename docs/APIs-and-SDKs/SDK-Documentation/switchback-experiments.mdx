@@ -21,14 +21,14 @@ which cluster a unit belongs to, and which values it accepts as a cluster.
 
 ## Supported SDKs
 
-Switchback experiments are supported by the following SDKs:
+Switchback experiments need a minimum SDK version. See the Switchbacks column of
+[SDK Feature Support](./feature-support.mdx) for the first release of each SDK that
+supports them.
 
-- [Java](https://www.github.com/absmartly/java-sdk), from the first release after 1.8.0.
-
-Support in the other SDKs is coming. An SDK without switchback support still receives
-switchback experiments, but it ignores the cluster configuration and does not follow the
-schedule. Upgrade every application that serves a switchback experiment to a supported
-SDK version before you start the experiment.
+An SDK version without switchback support still receives switchback experiments, but it
+ignores the cluster configuration and does not follow the schedule. Upgrade every
+application that serves a switchback experiment to a supported SDK version before you
+start the experiment.
 
 ## What changes in your code
 
@@ -111,29 +111,19 @@ A cluster value is always text. The SDK converts the attribute it reads as follo
 
 - **Strings** are used exactly as they are. The string `"3.0"` is the cluster `"3.0"`,
   not `"3"`. An empty string gives no value.
-- **Whole numbers** become their base-10 text, so `3` is the cluster `"3"`.
-- **Floating-point numbers with no fractional part**, such as `3.0`, `-3.0` or `1e20`,
-  become the same base-10 text as the equivalent whole number: `3.0` is the cluster `"3"`
-  and `1e20` is `"100000000000000000000"` (never exponent notation). Large values are
-  converted exactly, without losing precision.
-- **Floating-point numbers with a fractional part**, such as `3.7` or `-0.5`, give no
-  value. They are not rounded or truncated. `NaN` and infinity give no value either.
+- **Integers** (whole numbers of an integer type) become their base-10 text, so `3` is
+  the cluster `"3"` and `-3` is `"-3"`.
+- **Floating-point numbers** give no value, even when they have no fractional part:
+  `3.0` gives no value, just like `3.7`. They are not rounded or truncated. `NaN` and
+  infinity give no value either.
 - **Everything else** gives no value: `null`, booleans, objects and arrays.
-
-Because a whole floating-point number is the same cluster as the integer, `3` and `3.0`
-are the same cluster in every SDK, including in languages such as JavaScript and Dart
-where they are the same number.
 
 | Attribute value | Cluster value |
 | --- | --- |
-| `3` | `"3"` |
-| `3.0` | `"3"` |
-| `-3.0` | `"-3"` |
-| `-0.0` | `"0"` |
-| `1e20` | `"100000000000000000000"` |
-| `3.7` | No value |
-| `3.5` | No value |
-| `-0.5` | No value |
+| `3` (integer) | `"3"` |
+| `-3` (integer) | `"-3"` |
+| `3.0` (floating-point) | No value (JavaScript: `"3"`, see below) |
+| `3.7`, `-0.5` (floating-point) | No value |
 | `"3.0"` (string) | `"3.0"` |
 | `"lisbon"` (string) | `"lisbon"` |
 | `""` (empty string) | No value |
@@ -144,12 +134,20 @@ where they are the same number.
 | An array, such as `[3]` | No value |
 
 A unit whose attribute gives no value is skipped. If no linked unit gives a value, the
-context is not eligible: it gets variant `0` and no exposure is recorded.
+context is not eligible: it gets variant `0` and no exposure is recorded. For example, in
+the Java SDK an attribute set to `2.0f` or `2.0` gives no value, so a context whose only
+linked unit has it gets control with no exposure.
+
+**JavaScript exception.** JavaScript (and the React SDK, which uses it) has one number
+type and cannot tell `3.0` from `3`. A number with no fractional part is keyed like an
+integer, so `3.0` is the cluster `"3"`. Numbers with a fractional part, `NaN`, infinity
+and numbers of `1e21` or more give no value.
 
 :::tip
-If your cluster values are numeric identifiers, pass them as whole numbers or as strings,
-and use the same form everywhere. A string `"3.0"` and the number `3` are different
-clusters, and a number with a fractional part, such as `3.7`, is never a valid cluster.
+If your cluster values are numeric identifiers, pass them as integers or as strings, and
+use the same form everywhere. Don't pass them as floating-point numbers: most SDKs give
+them no value, so the context is not eligible. A string `"3.0"` and the integer `3` are
+different clusters.
 :::
 
 ## Assignment and exposures
