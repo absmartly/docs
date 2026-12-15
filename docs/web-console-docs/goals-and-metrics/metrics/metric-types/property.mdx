@@ -121,3 +121,4 @@ Because every participant counts in the Mean, including those who never bought a
 - Refunds and replacements only apply if they're recorded at or after the original event. If any refund or replacement with the same key was recorded before the event, none of them apply to it.
 - Refund and replacement events only count if they're tracked for a participant in the experiment, such as the user who placed the order. Check this if refunds are sent from your backend under a different ID.
 - A refund lowers the value when it arrives, so a variant's revenue can go down even if no new orders come in.
+- If refunds are tracked under several goal names, or only some refund events should count, use a [composite goal](../../goals/composite-goals.mdx#using-composite-goals-in-goal-relations) as the foreign goal.
