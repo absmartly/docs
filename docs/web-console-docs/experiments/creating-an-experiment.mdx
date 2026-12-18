@@ -1,6 +1,6 @@
 ---
 sidebar_position: 2
-description: "A walkthrough of the experiment form: traffic allocation, variants and variables, audiences, primary, secondary and guardrail metrics, analysis settings and metadata."
+description: "A walkthrough of the experiment form: choosing a template, variants, tracking, unit assignments, metrics, analysis settings, owners and tags."
 ---
 
 import Image from "../../../src/components/Image";
@@ -8,25 +8,55 @@ import Image from "../../../src/components/Image";
 # Create an experiment
 
 A step by step guide to creating a new experiment in ABsmartly.
+
 ## Getting started
 
-To get started with creating a new experiment, you can click **Experiments** on the left side menu and then choose **Create from Scratch**.
+To create a new experiment, click **Experiments** in the left-hand menu and then click **Create Experiment**.
 
-:::info
-Instead of creating an experiment from scratch you can also decide to use a pre-existing template. 
+### Choosing a template
+
+The **Create experiment** dialog asks you to choose a template:
+
+- **Blank** starts a new experiment from scratch.
+- Any other template pre-fills the form with its settings, for example its tracking unit, applications, metrics or analysis setup. You can still change any of them before creating the experiment.
+
+Use the search field to find a template by name, and **Manage templates** to create or edit your templates.
 To find out more about creating and using templates check our [template documentation](templates.mdx).
-:::
 
-## Basics
+<Image maxWidth="40rem" centered img="experiment-create/choose-template.png" alt="The Create experiment dialog, with a Blank option and a list of templates to choose from" />
 
-<Image maxWidth="40rem" centered img="experiment-create/step-1.png" alt="Step 1 of the experiment creation process" />
+Select a template and click **Continue** to open the experiment form.
 
-The Basics step is where you will define the experiment name, display name and set the traffic allocation. 
+### The experiment form
+
+The experiment form is a single page made of the following sections:
+
+- [General](#general): the experiment name and display name
+- [Variants](#variants): the number of variants, their names, screenshots and variables
+- [Tracking](#tracking): the tracking unit and the applications
+- [Unit assignments](#unit-assignments): who takes part in the experiment, how much traffic enters it and how it is split between variants
+- [Metrics](#metrics): the primary, secondary, guardrail and exploratory metrics
+- [Analysis](#analysis): the type of analysis and its parameters
+- [Metadata](#metadata): owners, teams, tags and descriptive fields
+
+Click a section to expand or collapse it. A warning icon next to a section's name means some of its required fields still need to be filled in.
+
+<Image maxWidth="50rem" centered img="experiment-create/new-experiment-form.png" alt="The New experiment form, with the General section expanded and the Variants, Tracking, Unit assignments, Metrics, Analysis and Metadata sections collapsed" />
+
+At the bottom of the page:
+
+- **Save draft** saves the experiment as a draft so you can come back to it later.
+- **Create** creates the experiment once all required fields are filled in.
+- **Cancel** leaves the form without saving. There is no confirmation, so any unsaved changes are lost.
+
+## General
+
+<Image maxWidth="50rem" centered img="experiment-create/general.png" alt="The General section, with the Experiment name and Display name fields" />
 
 ### Experiment Name
 
-The experiment name needs to be unique but it can be anything that you want! 
-As it will be used in your code, we recommend using camel case or snake case. 
+The experiment name needs to be unique but it can be anything that you want!
+As it will be used in your code, we recommend using camel case or snake case.
 
 :::tip
 Because experiment names are unique across the entire platform, it is usually good practice to use a naming convention.
@@ -34,57 +64,57 @@ A good experiment name could for example include a team name, a project name, et
 
 `<team-name>-<project-name>-<experiment-name>`
 :::
+
 ### Display Name
 
-The display name is how the experiment will appear in the ABsmartly interface. The display name does not need to be unique. 
+The display name is optional. It is how the experiment will appear in the ABsmartly interface and it does not need to be unique.
 As this name will be used to identify your experiment in ABsmartly, we recommend using a good human readable name.
 
-### Traffic Allocation
-
-The traffic allocation is the total number of eligible visitors who will be included in the experiment, including the control group. Usually, this is kept at 100% unless the change is considered dangerous. In which case, you could start it at 10%, move it up to 50% and eventually to 100% as you grow more confident in the
-change.
 ## Variants
 
-The variants section is where you will choose the number of variants for your experiment, the percentage of traffic that each variant will have, your variant names and set any variant variables which can be used in your code.
+The Variants section is where you define the number of variants of your experiment and describe each of them.
 
-<Image maxWidth="40rem" centered img="experiment-create/step-2.png" alt="Configuring the variants" />
+<Image maxWidth="50rem" centered img="experiment-create/variants.png" alt="The Variants section with 2 variants, Variant A as Control and Variant B as Treatment, showing the Name, Screenshots and Variables fields" />
 
-### Variant Split Manager
+### Number of Variants
 
-The Variant Split Manager is where you can select your number of variants and the percentage of traffic to assign to each one of them.
-
-Your experiment can be configured with up to 4 variants (control + 3). 
-The percentage of traffic for each variant can be set separately for each variant as long as the total adds up to 100%.
-
-:::caution
-The percentage of traffic in each variant cannot be changed once the experiment is started. Doing so would introduce bias into the results. If you wish to ramp up an experiment, it's better to use the [traffic allocation](#traffic-allocation) option instead.
-For a multi-variant experiment to be eligible for Group Sequential Testing, it requires an equal split between variants (excluding control).
-::: 
+Use **Number of variants** to choose how many variants your experiment has. Your experiment can be configured with up to 4 variants (control + 3).
+**Variant A** is always the **Control**, and the other variants are the **Treatments** you want to validate against it.
 
 :::note
 The more variants you have, the less traffic each variant will be exposed to and the longer it will take for the experiment to finish. The optimal set up is an A/B experiment with a 50/50 split in traffic.
 :::
+
+The percentage of traffic going to each variant is set in the [Unit assignments](#traffic-and-split) section.
+
+Expand a variant to edit its details:
+
+### Variant Name
+
+An optional name to describe the variant, for example `Red button`. By default variants are named `Variant A`, `Variant B`, etc.
+
+### Variant Screenshots
+
+Screenshots can be added to visualise the changes introduced in each variant of an experiment.
+Screenshots are useful to quickly understand what an experiment is changing.
+Drop or paste an image, or click **Browse...** to upload one.
+
 ### Variant Variables
 
 Variant variables can be used to automate your experiments. If you, for example, use a configuration file, you can pass a variant variable here and have it overwrite your code. See
 [treatment variables](../../APIs-and-SDKs/SDK-Documentation/running-your-first-experiment.mdx#step-2-use-variables-for-flexible-experiments) in the SDK Documentation for more information.
 
+Click **Add variable** to add a variable, or use the `{ }` button to edit the variables as JSON.
+
 :::caution
 We do not recommend changing variables on your control variant (**Variant A**).
 :::
-### Variant Screenshots
 
-Screenshots can be added to visualise the changes introduced in each variant of an experiment. 
-Screenshots are useful to quickly understand what an experiment is changing.
-## Audiences
+## Tracking
 
-The audiences’ step is where you will control where the experiment will run and who will be exposed to it.
+The Tracking section is where you choose the tracking unit and the applications the experiment will run on.
 
-:::info Redesigned experiment form
-In the redesigned experiment form, this step is split into the **Tracking** and **Unit assignments** sections, the targeting audience is called **eligibility rules**, and exclusion rules are called **override rules**. See [Unit Assignment](./unit-assignment.mdx) for details.
-:::
-
-<Image maxWidth="40rem" centered img="experiment-create/step-3.png" alt="Defining the audience" />
+<Image maxWidth="50rem" centered img="experiment-create/tracking.png" alt="The Tracking section, with the Tracking unit set to user_id and the Applications field" />
 
 ### Tracking Unit
 
@@ -98,79 +128,80 @@ Assignment is deterministic: a given value of the tracking unit always gets the 
 
 :::info
 ABsmartly does not create nor use any third-party cookie. It is the responsibility of the experimenters to provide a unique identifier for the visitors of the experiment and if needed to store it in a first-party cookie.
-::: 
+:::
 
-You can create new tracking units (there is no limit to the number of identifier you create) in your [dashboard settings](../configuration/units.mdx).
+You can create new tracking units (there is no limit to the number of identifiers you create) in your [dashboard settings](../configuration/units.mdx).
+
 ### Applications
 
-**Applications** defined where this experiment will run. An experiment can be running on several platforms at the same time.
+**Applications** define where this experiment will run. An experiment can run on several platforms at the same time.
 
 These could be `android`, `ios` and `web`, for example, and are also created in your [dashboard settings](../configuration/applications.mdx).
-### Targeting Audience
 
-In this section you can define which particular audience will be exposed to the experiment. For example, you could decide to only run the experiment for visitors on an `android` device or visitors whose language is set to `english`. 
+## Unit assignments
 
-In this case you might set the filter group to:
+The Unit assignments section decides which units take part in the experiment and which variant each of them sees.
+This section is only summarised below, see [Unit Assignment](./unit-assignment.mdx) for all the details.
 
-<Image maxWidth="40rem" centered img="experiment-create/step-3-audience.png" alt="Experiment targeting english speakers on Android" />
+<Image maxWidth="50rem" centered img="experiment-create/unit-assignments-eligibility.png" alt="The Experiment rules card with an eligibility rule on lang equal to en, Audience enforced turned on, a 100% experiment traffic and a 50/50 variant split, followed by the Assignment summary" />
 
-These audience parameters can then be passed to the SDK in your code using [context attributes](../../APIs-and-SDKs/SDK-Documentation/targeting-and-audiences.mdx#passing-user-attributes-for-targeting).
+### Eligibility
+
+Eligibility rules, previously called the **targeting audience**, define which units are eligible to take part in the experiment.
+For example, you could decide to only run the experiment for visitors on an `android` device or visitors whose language is set to `en`.
+If no eligibility rules are defined, all units are randomised into the experiment.
+
+Click **Add eligibility rule** to add a rule, then add one or more conditions to it.
+These attributes are passed to the SDK in your code using [context attributes](../../APIs-and-SDKs/SDK-Documentation/targeting-and-audiences.mdx#passing-user-attributes-for-targeting).
+
 #### Audience Enforced
 
-When audience enforced is **on**, only users in the filter groups will be exposed to the experiment. Others will be shown the control variant, but
-their data will not be tracked.
+When **Audience enforced** is **on**, only units matching the eligibility rules take part in the experiment. Others are shown the control variant, but their data is not tracked.
 
-When audience enforced is **off**, it is the responsibility of the experimenter to ensure that only eligible visitors are shown the experiments.
-ABsmartly will only warn you when visitors not matching the audience are exposed to your experiment. In this case you would see an **audience mismatch warning** in your experiment. This option makes it easier to full on when the experiment is completed as the audience filtering is not part of the experiment set up.
+When **Audience enforced** is **off**, it is the responsibility of the experimenter to ensure that only eligible visitors are shown the experiment.
+ABsmartly will only warn you when visitors not matching the eligibility rules are exposed to your experiment. In this case you would see an [audience mismatch warning](./experiment-health-checks.mdx#audience-mismatch) in your experiment. This option makes it easier to full on when the experiment is completed as the audience filtering is not part of the experiment set up.
 
-### Custom Assignments (Exclusion Rules)
+### Estimated Maximum Participants
 
-Exclusion rules let you define which visitors or groups of visitors should be **excluded from the experiment** and instead always see a specific variant.
+Click **Estimate** to estimate the maximum number of daily, weekly and monthly participants of your experiment.
+The estimate is based on the last two months of data for the selected applications, tracking unit and eligibility rules.
 
-<Image maxWidth="40rem" centered img="experiment-create/exclusion-rules.png" alt="Configuring exclusion rules for an experiment" />
+### Traffic and Split
 
-#### When to Use Custom Assignments
+**Experiment traffic** is the percentage of eligible units which enter the experiment, including the control group.
+Usually, this is kept at 100% unless the change is considered dangerous. In which case, you could start it at 10%, move it up to 50% and eventually to 100% as you grow more confident in the change.
 
-Exclusion rules are useful in two main scenarios:
+**Variant split** is how the units in the experiment are split between the variants. Click the split button to change the percentage of each variant, as long as the total adds up to 100%.
 
-- **Testing & QA** — Force yourself or your team into a specific variant to verify the experience before or during the experiment, without being counted as a participant.
-- **Internal or beta users** — Ensure that a specific group of users (e.g. internal employees, beta testers) always sees the new variant without polluting the experiment data.
-
-#### How It Works
-
-An exclusion rule defines:
-
-1. **Who to exclude** — A set of conditions that identify the visitors to exclude, based on [context attributes](../../APIs-and-SDKs/SDK-Documentation/targeting-and-audiences.mdx#passing-user-attributes-for-targeting) (e.g. `user_type = internal`, `email ends_with @yourcompany.com`).
-2. **Which variant to show** — The variant that excluded visitors will always be assigned to.
-
-Excluded visitors are **not part of the experiment**. They will see the assigned variant but their data will not be tracked or included in the experiment results.
-
-:::info
-You can add multiple exclusion rules to a single experiment. Rules are evaluated in order — a visitor matching any rule will be excluded.
+:::caution
+The variant split cannot be changed once the experiment is started. Doing so would introduce bias into the results. If you wish to ramp up an experiment, it's better to change the experiment traffic instead.
+For a multi-variant experiment to be eligible for Group Sequential Testing, it requires an equal split between variants (excluding control).
 :::
 
-#### Example
+### Override Rules
 
-To exclude internal users and always show them Variant B:
+Override rules, previously called **exclusion rules** or **custom assignments**, force specific units into a variant, for example to always show a variant to your QA team or to your employees.
+Units assigned by an override rule are excluded from the experiment results.
 
-| Condition | Variant |
-|---|---|
-| `user_type` equals `internal` | Variant B |
+To add override rules, turn on **Advanced** at the top of the Unit assignments section.
+Override rules are in beta and require an SDK update. See [Override rules](./unit-assignment.mdx#override-rules) for how they work and how to enable them.
 
-This ensures your team can experience the new variant in production while keeping the experiment data clean.
+### Assignment Summary
 
-:::caution Early Beta — JavaScript SDK Only
-Exclusion rules (also known as **Custom Assignments**) are currently in **early beta** and are **only available for the JavaScript SDK**. The feature is behind a flag and requires an **SDK update** before it can be used. 
-If you'd like to enable it for your account, please **[reach out to our team](mailto:support@absmartly.com)** and we'll help you get set up. 
-See the [SDK documentation](../../APIs-and-SDKs/SDK-Documentation/running-your-first-experiment.mdx) for details.
-:::
+The **Assignment summary** spells out, from top to bottom, how each unit will be assigned. It updates as you edit the rules, the experiment traffic and the variant split, so you can check the result before creating the experiment.
+See [Assignment summary](./unit-assignment.mdx#assignment-summary) for more details.
 
 ## Metrics
 
 In this section you can define the metrics to use to test your hypothesis and to measure the impact of your experiment.
 You can learn more about experimentation metrics in our [Understanding Experimentation Metrics](../goals-and-metrics/metrics/overview.mdx) article.
+
+<Image maxWidth="50rem" centered img="experiment-create/metrics.png" alt="The Metrics section with a primary metric, no secondary metrics, 2 guardrail metrics and no exploratory metrics" />
+
+Each type of metric has its own sub-section. Use the **Select** button of each sub-section to add metrics, the arrows to change their order and the bin icon to remove them.
+
 ### The Primary Metric
-The **Primary Metric** is the main metric you are trying to impact as a result of the change. 
+The **Primary Metric** is the main metric you are trying to impact as a result of the change. It is required and an experiment has only one primary metric.
 This is the metric which ABsmartly uses to compute the test statistics and it is the main metric which will be used to decide if the hypothesis is tested or not.
 Choosing the right **Primary Metric** is one of the most important parts of the experiment set up.
 
@@ -178,20 +209,20 @@ Choosing the right **Primary Metric** is one of the most important parts of the 
 Choosing the right metrics can be hard. Below are the main characteristics to consider when choosing your **Primary Metric**.
 
 **Aligned:**
-Does it reflect the hypothesis? 
-The metric should directly reflect the business objective or user outcome that the experiment is intended to improve. 
+Does it reflect the hypothesis?
+The metric should directly reflect the business objective or user outcome that the experiment is intended to improve.
 This alignment ensures that the experiment results drive meaningful business decisions.
 
-**Stable and Reliable:** 
-Can it be trusted? The metric should have low variability and provide consistent results over time. 
-This minimizes noise and ensures that observed differences are due to the treatment rather than random fluctuations.
+**Stable and Reliable:**
+Can it be trusted? The metric should have low variability and provide consistent results over time.
+This minimises noise and ensures that observed differences are due to the treatment rather than random fluctuations.
 
 **Sensitive:**
-Does it respond to the change being tested? A good metric should respond detectably to the changes being tested, even for small effects. 
+Does it respond to the change being tested? A good metric should respond detectably to the changes being tested, even for small effects.
 Sensitivity helps detect meaningful differences without requiring excessively large sample sizes.
 
-**Actionable:** 
-Does it provide clear & actionable insights? The metric should guide decisions. 
+**Actionable:**
+Does it provide clear & actionable insights? The metric should guide decisions.
 If the metric increases or decreases, it should provide a clear indication of whether the treatment should be implemented or iterated on.
 
 **Measurable:**
@@ -200,27 +231,28 @@ Can it be tracked reliably? The metric should be easy to measure accurately and 
 
 :::tip
 To ensure that experiments are aligned with overall strategic objectives it is good practice, when possible, for the primary metric to measure the impact of the change on a key business metric.
-To ensure consistency and alignment across all decisions, it is advised for all experimenting teams (within a reasonable scope) to agree on and to share the same primary metric. 
+To ensure consistency and alignment across all decisions, it is advised for all experimenting teams (within a reasonable scope) to agree on and to share the same primary metric.
 :::
 
 To understand how the primary metric is used to make good informed decisions, check our article on interpreting results and making decisions.
+
 ### The Secondary Metric(s)
 
-Beside the primary metric, it is possible in ABsmartly to add **secondary metrics** to your experiments.
-**Secondary Metrics**  are not the main criteria for decision-making but help ensure a comprehensive understanding of the experiment’s impact.
-They provide additional context and insights beyond the primary metric and can help to detect unintended side effects and support what was observed on the primary metric. 
+Beside the primary metric, it is possible in ABsmartly to add optional **secondary metrics** to your experiments.
+**Secondary Metrics** are not the main criteria for decision-making but help ensure a comprehensive understanding of the experiment's impact.
+They provide additional context and insights beyond the primary metric and can help to detect unintended side effects and support what was observed on the primary metric.
 
 While the primary metric usually measures the impact on the business, secondary metrics are more often (but not always) behavioural metrics, directly measuring the impact of the change on the visitors' behaviour.
 
 :::tip
-If you observe a significant impact on the primary metric but no significant differences on the secondary metrics then 
-the impact observed on the the primary metric is likely a false positive. For more information, check our article on interpreting results and making decisions.
+If you observe a significant impact on the primary metric but no significant differences on the secondary metrics then
+the impact observed on the primary metric is likely a false positive. For more information, check our article on interpreting results and making decisions.
 :::
 
 ### The Guardrail Metric(s)
 
-**Guardrail Metrics** are safeguards and they used to monitor and ensure the health, stability, and overall integrity of the system during an experiment. 
-They do not measure the success of the primary business objectives but are critical for detecting unintended negative impacts on the business, user experience and/or operational performance. They act as early warning systems, identifying potential risks such as degraded performance, increased errors, or adverse user behavior before they escalate into larger problems. ABsmartly allows you to monitor your **Guardrail Metrics** (and others) in real-time to ensure experiments are safe and do not unintentionally harm other parts of the business and/or some key system performance. (Learn more)
+**Guardrail Metrics** are optional safeguards, used to monitor and ensure the health, stability, and overall integrity of the system during an experiment.
+They do not measure the success of the primary business objectives but are critical for detecting unintended negative impacts on the business, user experience and/or operational performance. They act as early warning systems, identifying potential risks such as degraded performance, increased errors, or adverse user behaviour before they escalate into larger problems. ABsmartly allows you to monitor your **Guardrail Metrics** (and others) in real-time to ensure experiments are safe and do not unintentionally harm other parts of the business and/or some key system performance.
 
 :::info
 Characteristics of good **Guardrail Metrics**:
@@ -240,14 +272,14 @@ A breach in guardrail metrics often halts or reverses an experiment, even if the
 It is good practice to have a set of guardrail metrics agreed upon and shared by all experiment teams (within a reasonable scope) so all decisions are made with the same understanding of their overall impact.
 :::
 
-To improve their usefulness, it is possible to define on the metric’s page, a threshold at which an alert would be triggered so you don’t miss it.
-Depending on the severity of the issues they signal, **Guardrail Metrics** can be used both for early stopping of experiments and to assess their impact at decision time. 
+To improve their usefulness, it is possible to define on the metric's page, a threshold at which an alert would be triggered so you don't miss it.
+Depending on the severity of the issues they signal, **Guardrail Metrics** can be used both for early stopping of experiments and to assess their impact at decision time.
 
 For more information on early stopping of experiments using ABsmartly you can read our [**early stopping guide**](aborting-experiments.mdx).
 
 ### The Exploratory Metrics
 
-**Exploratory Metrics** are simply used for curiosity. They should have no impact on the decision making process. Exploratory metrics are mainly used for deep dives into an experiment's impact. **Exploratory Metrics** are mainly used for debugging but may be used to infer new hypotheses. 
+**Exploratory Metrics** are optional and simply used for curiosity. They should have no impact on the decision making process. Exploratory metrics are mainly used for deep dives into an experiment's impact. **Exploratory Metrics** are mainly used for debugging but may be used to infer new hypotheses.
 
 :::info
 Adding **Exploratory Metrics** to your experiment will make them visible on the experiment's dashboard but you can always look at more metrics from the metrics' explorer.
@@ -274,25 +306,44 @@ Cannot find your metric in the list? Make sure it is `active` as `draft` metrics
 
 ## Analysis
 
-In this step, you can choose and set up the analysis type you want to use.
+In this section, you can choose and set up the analysis type you want to use.
+The sample size estimates in this section are based on the primary metric selected in the [Metrics](#metrics) section.
+
+<Image maxWidth="50rem" centered img="experiment-create/analysis.png" alt="The Analysis section with Group sequential selected, the confidence and power levels, and the Group Sequential Testing setup" />
+
+### Type of Analysis
+
+Choose between:
+
+- **Group sequential**: your hypothesis can be evaluated several times (interim analyses) during the runtime of the experiment. On average this method leads to faster decisions.
+- **Fixed horizon**: your hypothesis can be evaluated only once, when the experiment has reached the pre-defined duration or sample size.
+
 To choose between a Group Sequential or Fixed Horizon analysis check our [analysis type article](overview.mdx#analysis-methods).
 
-To continue to properly set up your experiment refer to the relevant setup guide
+### Confidence and Power Levels
+
+Use the **Confidence level** and **Power level** fields to set the error control of your experiment.
+
+To continue to properly set up your experiment, including the confidence and power levels and the experiment duration, refer to the relevant setup guide:
 
 - [**Group Sequential setup guide**](setting-up-a-gst-experiment.mdx)
 - [**Fixed Horizon setup guide**](setting-up-a-fixed-horizon-experiment.mdx)
 
 ## Metadata
 
-The metadata step is where you can fill in details about your experiment that may help others to understand what you hope to achieve with it.
+The Metadata section is where you can fill in details about your experiment that help others understand what you hope to achieve with it.
 
-### Metadata
+Apart from **Owners** and **Tags**, the fields in this section are set up by your organisation, so they may differ from one company to another.
+They are managed as [Custom Fields](../configuration/settings.mdx#custom-fields) in the platform settings, where each field can also be made required, optional or hidden.
 
-The metadata section allows you to select the owners of this experiment, assign it to a particular team and add tags to help with searching and filtering later on. These fields may be required, optional or hidden depending on your company's [platform settings](../configuration/settings.mdx#platform-settings).
+### Owners
 
-#### Tags
+**Owners** define who owns the experiment. By default experiments are owned by teams, and the owning teams' members can view and manage the experiment depending on their team role.
+See [The Ownership Model](../users-teams-permissions/ownership-and-permissions.mdx) for more details.
 
-Tags can be named anything you like. Often it can be useful to prefix your tags with the meaning of that tag. Some examples of tags could be:
+### Tags
+
+Tags help with searching and filtering experiments later on. Tags can be named anything you like. Often it can be useful to prefix your tags with the meaning of that tag. Some examples of tags could be:
 
 - `stack:backend`
 - `theme:urgency`
@@ -300,65 +351,3 @@ Tags can be named anything you like. Often it can be useful to prefix your tags 
 - `psychological:trust`
 
 These allow for you to filter your experiments in the experiments list page, but they also give you an insight into why that experiment was tagged as such.
-
-### Description
-
-When creating a new experiment, the description section acts as your contract for the test. Allowing you to define for yourself and your team why you are running this experiment, what you hope for the result to be and what will be done after any of the experiment's possible outcomes. The following are our default fields, but they may be different depending on your company's [platform settings](../configuration/settings.mdx#platform-settings).
-
-#### Hypothesis
-
-Your hypothesis is the assumed answer to the question that the experiment is asking.
-
-For example:
-
-> Based on the fact that the color red is one of the most visible colors in
-> the color spectrum, we believe that red call-to-action buttons are more
-> noticeable on screen than blue ones.
-
-#### Prediction
-
-Your prediction states what will happen if your hypothesis proves to be true.
-
-For example:
-
-> Changing our call-to-action buttons to red will cause a higher
-> click-through-rate to our checkout page from our visitors.
-
-#### Purpose
-
-Your experiment's purpose is the reason for why this experiment should take
-place. What customer or business needs are being addressed.
-
-For example:
-
-> Optimizing the efficiency of our sales pipeline.
-
-#### Implementation Details
-
-In your implementation details, you can define the parameters of your
-experiment's implementation, like:
-
-- How long it will take to implement
-- What's the impact that we can expect from this implementation?
-- What is the minimum impact that we need to see in order to keep this experiment?
-
-For example:
-
-> This implementation will be completed by Friday 20th.
->
-> We can expect an increase of up to 25% in our homepage click-through-rate.
->
-> At a minimum, we should see a 5% increase if we are to keep the change.
-
-#### Action Points
-
-Action Points are a list of actions that will be taken depending on the experiment's outcome.
-
-For example:
-
-> If the primary metric is significantly positive we will keep the experiment.
->
-> If the primary metric is significantly negative we will drop the experiment.
->
-> If the primary metric is inconclusive we will drop the experiment.
-
