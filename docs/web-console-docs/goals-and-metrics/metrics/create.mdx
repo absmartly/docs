@@ -222,6 +222,8 @@ This identifier is provided through a property in both events (for example **ord
 Each relation type has its own behaviour and additional fields.
 Refund and replacement relations are only available for [`Goal Property`](metric-types/property.mdx#refunds-and-replacements) metrics, including a Goal Property numerator or denominator in a Ratio.
 
+The foreign goal can be a [composite goal](../goals/composite-goals.mdx#using-composite-goals-in-goal-relations). Relations have no property filter of their own, so use a composite goal when only some events of the foreign goal should apply, such as cancellations with a specific reason, or when the follow-up events are tracked under several goal names.
+
 #### Cancellation
 
 A cancellation relation ties a “current” goal to a cancellation event belonging to the same item. 
