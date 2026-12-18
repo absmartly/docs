@@ -1,0 +1,158 @@
+---
+sidebar_position: 6
+title: "Switchback Experiments"
+description: "Set up a switchback experiment, which alternates variants over time slots for clusters such as cities or countries when users can't be split."
+---
+
+import Image from "../../../src/components/Image";
+
+# Switchback Experiments
+
+:::warning Beta
+Switchback experiments are in **beta** and are only available to some customers. They also require
+an SDK version which supports them.
+:::
+
+## What is a switchback experiment
+
+In an A/B/n experiment, each unit, such as a user, is randomly assigned a variant and keeps it for
+the whole experiment. This works when units don't affect each other.
+
+Sometimes they do. For example, in a marketplace, riders and drivers in the same city share the same
+supply and demand. Giving a new pricing algorithm to half of them would also change what the other
+half experiences, and the comparison between the variants would be biased.
+
+A **switchback experiment** solves this by randomising **clusters** over **time** instead of
+randomising units:
+
+- A **cluster** is a group of units which affect each other, such as a city, a country or a zone.
+- Time is divided into fixed **time periods**, for example 1 hour.
+- In each time period, every unit in a cluster sees the same variant. When the next time period
+  starts, the cluster can switch to a different variant.
+
+Each cluster value switches variant independently, so at a given time some cities can see the
+control while others see the treatment.
+
+Use a switchback experiment when units can't be split between variants without affecting each
+other, for example in marketplaces, logistics or pricing.
+
+## Creating a switchback experiment
+
+A switchback experiment is created with the same form as an A/B/n experiment. Only the differences
+are described on this page. For everything else, see [Create an experiment](./creating-an-experiment.mdx).
+
+To create a switchback experiment:
+
+1. Click **Experiments** in the left-hand menu and then click **Create Experiment**.
+2. Under **Experiment type**, select **Switchback experiment**.
+3. Under **Choose a template**, select **Blank**. Switchback templates are not available yet.
+4. Click **Continue** to open the **New switchback** form.
+
+<Image maxWidth="40rem" centered img="switchback/create-switchback.png" alt="The Create experiment dialog with Switchback experiment selected as the experiment type and the Blank template selected" />
+
+## The switchback form
+
+The **New switchback** form has the following sections:
+
+- **General**: the experiment name and display name, as for an [A/B/n experiment](./creating-an-experiment.mdx#general)
+- **Variants**: the number of variants, their names, screenshots and variables, as for an [A/B/n experiment](./creating-an-experiment.mdx#variants)
+- [Switchback setup](#switchback-setup): the applications, the switching cluster and the schedule
+- [Metrics](#metrics): the primary metric and the guardrail metrics
+- **Analysis**: the type of analysis and its error control, see [Analysis](./creating-an-experiment.mdx#analysis)
+- **Metadata**: owners, tags and your organisation's custom fields, as for an [A/B/n experiment](./creating-an-experiment.mdx#metadata)
+
+<Image maxWidth="50rem" centered img="switchback/new-switchback-form.png" alt="The New switchback form with the SDK warning and the General, Variants, Switchback setup, Metrics, Analysis and Metadata sections" />
+
+There are no **Tracking** or **Unit assignments** sections. In a switchback experiment, units are
+not randomised: the variant they see depends on their cluster and on the time period, set in the
+**Switchback setup** section.
+
+:::caution Update your SDKs
+Switchback experiments are only supported by the latest versions of the SDKs. Update the SDK of every
+application which will run the switchback before starting it. See the **Switchbacks** column of
+[SDK Feature Support](../../APIs-and-SDKs/SDK-Documentation/feature-support.mdx) for the minimum
+version of each SDK.
+:::
+
+## Switchback setup
+
+The **Switchback setup** section defines where the switchback runs, which cluster switches variant,
+and how often it switches.
+
+<Image maxWidth="50rem" centered img="switchback/switchback-setup.png" alt="The Switchback setup section with the website application, the Country cluster with all values, a switching frequency of 1 hour and an experiment duration of 4 weeks" />
+
+### Applications
+
+The **Applications** the switchback runs on, for example `website`. See
+[Applications](../configuration/applications.mdx).
+
+### Switching clusters
+
+Pick one cluster type, then the values where the experiment runs.
+
+- **Cluster**: the type of cluster which switches variant, for example `Country`, `City` or `Zone`.
+- **Cluster values** (optional): the values of the cluster where the experiment runs, for example
+  only some countries. Leave it set to **All values** to run the experiment in every value of the
+  cluster.
+
+Each cluster value switches variant independently of the others.
+
+:::info
+Your application code tells the SDK which cluster each unit belongs to, using
+[context attributes](../../APIs-and-SDKs/SDK-Documentation/targeting-and-audiences.mdx#passing-user-attributes-for-targeting).
+Make sure the attribute used by the cluster is passed in every application running the switchback.
+:::
+
+### Switching frequency
+
+The **Switching frequency** is the length of each time period, for example **1 Hours**. At the end of
+each time period, every cluster value is randomised again and can switch to a different variant.
+
+Choose a frequency long enough for the change to take effect within a time period, but short enough
+to give you many time periods over the duration of the experiment.
+
+### Experiment duration
+
+The **Experiment duration** is how long the switchback runs, for example **4 Weeks**. The form shows
+how many time periods it gives for each cluster value, for example
+`672 time periods of 1 hour per cluster value`.
+
+If the duration is not a multiple of the switching frequency, the experiment runs a little longer so
+the last time period is complete. For example, with a switching frequency of 5 hours and a duration
+of 4 weeks, the experiment runs for 4 weeks and 3 hours.
+
+### Advanced settings
+
+Turn on **Advanced settings** to exclude the start and end of each time period from the analysis.
+
+<Image maxWidth="50rem" centered img="switchback/advanced-settings.png" alt="The Switching clusters settings with a switching frequency of 5 hours, and the Advanced settings turned on with a burn-in and a burn-out period of 10 minutes" />
+
+- **Burn-in period** (optional): the time excluded from the analysis at the **start** of each time
+  period. Use it when the change needs some time to take effect after a switch, for example while
+  prices or recommendations update.
+- **Burn-out period** (optional): the time excluded from the analysis at the **end** of each time
+  period. Use it when the end of a time period could be affected by the next switch.
+
+Burn-in and burn-out periods reduce the carry-over effect of one variant on the next, at the cost of
+excluding some data from the analysis.
+
+### Switchback summary
+
+The **Switchback summary**, at the bottom of the section, spells out how units are assigned over
+time:
+
+- how the cluster values are randomised, for example
+  `Each value of Country — randomised between Control and Variant B every 5 hours`
+- which part of each time period is excluded from the analysis, if burn-in or burn-out periods are
+  set
+
+<Image maxWidth="50rem" centered img="switchback/switchback-summary.png" alt="The Switchback summary showing each Country value randomised between Control and Variant B every 5 hours, 10 minute burn-in and burn-out periods excluded, and an example rotation for 5 countries over the first 30 hours" />
+
+The **Example rotation** shows an example of how a few cluster values could switch between the
+variants over the first time periods, with the burn-in and burn-out periods hatched. It is only an
+illustration: the actual variants are randomised when the experiment runs.
+
+## Metrics
+
+A switchback experiment is evaluated on a single **primary metric**, plus optional **guardrail
+metrics**. See [Metrics](./creating-an-experiment.mdx#metrics) for how to choose them.
