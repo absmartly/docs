@@ -1,6 +1,6 @@
 ---
 sidebar_position: 4
-description: "Global roles for platform settings and team-based roles for experiment assets, the built-in and custom roles available, and how to assign each."
+description: "Global roles for platform settings and team-based roles for experiment assets, the default and custom roles available, how to create custom team roles, and how to assign each."
 ---
 
 # Roles
@@ -15,7 +15,7 @@ ABsmartly supports two types of roles:
 
 :::info
 In ABsmartly Experiment Assets are assets created by teams on the day to day basis as part of their experimentation program.
-Those Experiment Assets include **Experiments**, **Feature Flag**, **Metrics**, **Goals** and **Templates**.
+Those Experiment Assets include **Experiments**, **Feature Flag**, **Metrics**, **Goals**, **Templates** and **Holdouts**.
 Access to those Assets can be defined and granted at the global or the team level.
 :::
 
@@ -33,7 +33,7 @@ They provide users with :
 
 :::info
 While  possible, it is not recommended to assign global read/write access to Experiment Assets like 
-**Experiments**, **Feature Flag**, **Metrics**, **Goals** and **Templates**.
+**Experiments**, **Feature Flag**, **Metrics**, **Goals**, **Templates** and **Holdouts**.
 It is easier and cleaner to set up proper governance when ownership and permissions of Experiment Assets is defined at the team level.
 :::
 
@@ -45,7 +45,7 @@ custom roles can be created to address specific needs or organisational structur
 #### The Base User role
 
 The `Base User` role grants users basic access to the platform. Those users can access the platform and have read-only access to all platform settings.
-By default, this role does not provide any permissions to view or edit Experiment Assets like **Experiments**, **Feature Flag**, **Metrics**, **Goals** and **Templates**.
+By default, this role does not provide any permissions to view or edit Experiment Assets like **Experiments**, **Feature Flag**, **Metrics**, **Goals**, **Templates** and **Holdouts**.
 Access to those Experiment Assets will be granted to users as part of their team membership.
 
 #### The FullAdmin role
@@ -60,6 +60,8 @@ In this case custom roles can be created and assigned to certain users as needed
 
 For example, custom roles could be created for allowing some users to create and manage [Units](../configuration/units.mdx), 
 [Applications](../configuration/applications.mdx), API Keys, etc which otherwise can only be managed by the `FullAdmin`.
+
+To create a custom global role, navigate to **Settings → Roles**, create a new role and select **Global** under **Scope**.
 
 ### Assigning Global Roles
 
@@ -94,27 +96,59 @@ This allows organisations to model their structure accurately, for example:
 
 Each team controls its assets, but visibility and editing rights can be extended when collaboration is needed.
 
-### Built-in Team roles
+### Default Team roles
+
+ABsmartly comes with 3 default team roles which cover the most common needs.
+`Team Viewer` and `Team Contributor` can be edited or deleted to match the way your organisation works.
+If they don't fit your needs, you can also [create your own team roles](#custom-team-roles).
 
 #### The Team Viewer role
 
-A user with the `Team Viewer` can view and comment on, any Experiment Assets in that team scope.
+By default, a user with the `Team Viewer` role can view and comment on any Experiment Assets in that team scope.
 
 #### The Team Contributor role
 
-A user with the `Team Contributor` role can view and comment on, create and manage, any Experiment Assets in that team scope.
+By default, a user with the `Team Contributor` role can view and comment on, create and manage any Experiment Assets in that team scope.
 
 :::caution
-Unless it was disabled, users with the `Team Contributor` role can start/stop/full on all experiments in that team's scope.
+Unless it was disabled, users with the `Team Contributor` role can start, stop and full on all experiments in that team's scope.
 :::
 
 #### The Team Admin role
 
-Same as `Team Contributor` but the `Team Admin` can also manage the users in that team.
+The `Team Admin` role is a special role. On top of managing the Experiment Assets in that team scope,
+a `Team Admin` can also manage the team itself, including adding and removing members and assigning their team roles.
+
+`Team Admin` is the only team role which cannot be deleted, so every team can always be managed.
+
+### Custom Team roles
+
+Custom team roles let you decide exactly what members of a team can do with the Experiment Assets in that team scope.
+For example, you could create a role which lets members create and edit metrics and goals but not experiments,
+or a role which lets members edit experiments without being able to start or stop them.
+
+To create a custom team role:
+
+1. Navigate to **Settings → Roles**.
+2. Create a new role and give it a name and a description.
+3. Under **Scope**, select **Team**.
+4. In the **Permissions** section, select the permissions this role grants for each type of Experiment Asset.
+5. Save the role.
+
+Once created, the role can be assigned to members of any team, just like the default team roles.
+
+:::info
+Team roles only cover Experiment Assets. Use global roles to manage access to the platform and to its settings
+(Applications, Units, API Keys, etc.).
+:::
+
+:::info
+Only `FullAdmin` users and users with a global role which grants permission to manage roles can create, edit or delete roles.
+:::
 
 ### Assigning Team roles
 
-Global `FullAdmin` or users with `Team Admin` on that team, can invite users to a team and grant them one of the team role.
+Global `FullAdmin` or users with `Team Admin` on that team, can invite users to a team and grant them one of the team roles.
 
 ---
 
