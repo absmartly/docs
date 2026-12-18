@@ -1,5 +1,6 @@
 ---
 sidebar_position: 5
+description: "CLI command reference for the activity feed, goals, segments, metrics, teams, users, tags, metric categories, applications and other platform configuration."
 ---
 
 # Other Entities
@@ -8,7 +9,7 @@ Command reference for every CLI entity outside of experiments and feature flags 
 
 ## Activity feed
 
-Global activity feed across all experiments. Scans recent experiments and aggregates their activity notes. `--since` accepts all [date formats](./configuration#date-formats).
+Global activity feed across all experiments. Scans recent experiments and aggregates their activity notes. `--since` accepts all [date formats](./configuration.mdx#date-formats).
 
 Aliases: `activity-feed`
 
@@ -35,7 +36,7 @@ abs experiments activity list checkout_redesign --notes --show-images
 abs experiments activity create checkout_redesign --note "Deployed to staging"
 ```
 
-See [Experiments & Feature Flags](./experiments-and-feature-flags#activity-log) for the full per-experiment activity command reference (edit, reply, etc.).
+See [Experiments & Feature Flags](./experiments-and-feature-flags.mdx#activity-log) for the full per-experiment activity command reference (edit, reply, etc.).
 
 ## Goals
 
@@ -335,7 +336,7 @@ abs custom-sections reorder --sections "1:0,2:1,3:2"
 
 ## Events
 
-View and manage event tracking data. `--from`/`--to` accept all [date formats](./configuration#date-formats).
+View and manage event tracking data. `--from`/`--to` accept all [date formats](./configuration.mdx#date-formats).
 
 Aliases: `events`, `event`
 
@@ -356,7 +357,7 @@ abs events json-layouts --source unit_attribute --phase after_enrichment
 
 ## Insights
 
-View experiment velocity and decision analytics. `--from`/`--to` accept ISO dates (see [date formats](./configuration#date-formats)).
+View experiment velocity and decision analytics. `--from`/`--to` accept ISO dates (see [date formats](./configuration.mdx#date-formats)).
 
 Aliases: `insights`, `insight`
 
@@ -407,7 +408,7 @@ abs action-dialog-fields update 1 --config '{"required": true}'
 
 ## Platform configuration
 
-Manage server-side platform settings (not local CLI config — see [Configuration](./configuration) for local config).
+Manage server-side platform settings (not local CLI config — see [Configuration](./configuration.mdx) for local config).
 
 Aliases: `platform-config`, `platformconfig`, `platform-configs`
 

@@ -1,5 +1,6 @@
 ---
 sidebar_position: 6
+description: "Reference for the Web Console settings: API keys, CORS origins, environments, roles, segments, tags, users, webhooks and their payloads, metadata and custom fields."
 ---
 
 import Image from "../../../src/components/Image";
@@ -23,8 +24,8 @@ and `development` environments.
 
 :::info Looking for a personal API key?
 These application-level API keys are different from the personal API keys each user can create
-for themselves, for example to use with the [ABsmartly CLI](/docs/APIs-and-SDKs/CLI-Documentation/authentication).
-See [Personal API Keys](/docs/web-console-docs/users-teams-permissions/personal-api-keys) for how
+for themselves, for example to use with the [ABsmartly CLI](../../APIs-and-SDKs/CLI-Documentation/authentication.mdx).
+See [Personal API Keys](../users-teams-permissions/personal-api-keys.mdx) for how
 to create one from your user profile.
 :::
 
@@ -110,7 +111,7 @@ Webhooks can be used for custom integrations. For example:
 - Synchronizing the status of a Jira ticket with the status of the respective
   experiment.
 
-Have a look at our [Slack integration guide](/docs/APIs-and-SDKs/Web-Console-API/examples/slack-integration) for an example of how to use Webhooks,
+Have a look at our [Slack integration guide](../../APIs-and-SDKs/Web-Console-API/examples/slack-integration/index.mdx) for an example of how to use Webhooks,
 or checkout our [example Github repository](https://github.com/absmartly/examples/tree/main/Javascript/slack-integration)
 for a more comprehensive code example!
 
@@ -554,3 +555,24 @@ visible on the experiment form.
 - **Move Down**: Clicking this button will move the section or field down in the list of sections or fields.
 
 You can use these action buttons to edit, archive, or reorder your sections and fields.
+
+#### Setting Custom Field Values via the API
+
+When creating or updating an experiment through the API rather than the Web Console, `custom_section_field_values`
+must be sent as an object keyed by each field's numeric id, not as an array:
+
+```json
+{
+  "data": {
+    "custom_section_field_values": {
+      "75": { "type": "boolean", "value": "false" },
+      "79": { "type": "number", "value": "414" }
+    }
+  }
+}
+```
+
+The [ABSmartly CLI](../../APIs-and-SDKs/CLI-Documentation/index.mdx) builds this shape for you automatically — see
+[custom field options](../../APIs-and-SDKs/CLI-Documentation/experiments-and-feature-flags.mdx#custom-field-options) and
+[`--show-request`](../../APIs-and-SDKs/CLI-Documentation/configuration.mdx#debugging-api-traffic) if you want to inspect
+the exact payload for a working request.

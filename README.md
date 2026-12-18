@@ -16,7 +16,7 @@ $ yarn
 $ yarn start
 ```
 
-This command starts a local development server and opens up a browser window. Most changes are reflected live without having to restart the server.
+Like `yarn build`, it first generates the API reference pages if they are missing. This command starts a local development server and opens up a browser window. Most changes are reflected live without having to restart the server.
 
 ### API Docs
 
@@ -27,7 +27,9 @@ The Web Console API reference docs are generated from the bundled OpenAPI spec s
 specific version in `package.json` (currently `1.0.8`), so `yarn install` fetches that pinned
 spec — to pick up a newer spec, bump the `@absmartly/api-mocks` version in `package.json` first.
 
-To regenerate the API docs after upgrading the package or changing the spec:
+The generated pages are gitignored. `yarn build` and `yarn start` generate them first when they
+are missing (for example in a fresh clone), via `scripts/ensure-api-docs.js`. That only checks
+that they exist, so to regenerate the API docs after upgrading the package or changing the spec:
 
 ```
 $ yarn gen:api

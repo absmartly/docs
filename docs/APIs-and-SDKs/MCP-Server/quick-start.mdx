@@ -1,5 +1,6 @@
 ---
 title: Quick Start
+description: "Connect Claude Desktop to the ABsmartly MCP server with OAuth, verify the connection and run a first command in about five minutes."
 sidebar_position: 2
 ---
 
@@ -9,7 +10,7 @@ This guide gets you from zero to running your first ABsmartly command via the
 MCP server in under five minutes. We'll use **Claude Desktop** with **OAuth**
 — the fastest path with no API keys to manage.
 
-For other clients or API key setups, jump straight to [Setup](./setup).
+For other clients or API key setups, jump straight to [Setup](./setup.mdx).
 
 ## Prerequisites
 
@@ -31,7 +32,7 @@ In the dialog:
 - **Remote MCP server URL:**
 
 ```text
-https://mcp.absmartly.com/sse?absmartly-endpoint=https://your-instance.absmartly.com
+https://mcp.absmartly.com/mcp?absmartly-endpoint=https://your-instance.absmartly.com
 ```
 
 Replace `your-instance` with your ABsmartly subdomain.
@@ -42,9 +43,14 @@ Click **Add**, then **Connect**.
 
 ## 2. Sign in
 
-Claude Desktop opens your browser. Sign in with your normal ABsmartly
-credentials (SAML/SSO if your org uses it). When the browser confirms success,
-the connector is live.
+Claude Desktop opens your browser. Review the **Authorize Access** page, which
+shows that Claude is asking for access to your ABsmartly account, and click
+**Approve**. Then sign in with your normal ABsmartly credentials (SAML/SSO if
+your org uses it). When the browser confirms success, the connector is live.
+
+Your approval is remembered in that browser, so reconnecting later skips the
+consent page. See [OAuth & Client Registration](./oauth-clients.mdx) for what
+happens behind the scenes.
 
 :::tip
 If you didn't include `absmartly-endpoint` in the URL, the OAuth flow prompts
@@ -97,16 +103,15 @@ Show me the goals defined for the "checkout" application
 
 When you're ready to **create or change** something, the assistant will pause
 and show a preview / confirmation step — destructive actions like `start`,
-`stop`, `archive`, and `delete` always require explicit confirmation before
-they run.
+`stop`, `archive`, and `delete` always ask you to confirm before they run.
 
 ## Where to go next
 
-- **[Usage Examples](./usage-examples)** — more natural-language prompts that
+- **[Usage Examples](./usage-examples.mdx)** — more natural-language prompts that
   work today
-- **[Tools Reference](./tools-reference)** — the full set of commands, including
+- **[Tools Reference](./tools-reference.mdx)** — the full set of commands, including
   experiment creation from markdown templates
-- **[Authentication](./authentication)** — switch to API key auth (for CI or
+- **[Authentication](./authentication.mdx)** — switch to API key auth (for CI or
   headless use), or learn about the security model
-- **[Troubleshooting](./troubleshooting)** — if the connection isn't working,
+- **[Troubleshooting](./troubleshooting.mdx)** — if the connection isn't working,
   start here

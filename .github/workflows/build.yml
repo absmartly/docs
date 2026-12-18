@@ -11,6 +11,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          # Full history: "Last updated" dates and sitemap lastmod come from git log.
+          fetch-depth: 0
 
       - name: Set Node.js
         uses: actions/setup-node@v7
@@ -28,3 +31,15 @@ jobs:
           
       - name: Build production bundle
         run: yarn build
+
+      # Unit tests plus checks on the built site (plugins/build-checks.test.js).
+      - name: Plugin and build-output tests
+        run: yarn test
+
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Edge function tests
+        run: deno test --no-check --allow-read netlify/edge-functions-tests/
