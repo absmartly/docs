@@ -217,7 +217,7 @@ Once connected, save the data source and proceed to [map your tables](../get-sta
 
 ### Event tables
 
-ABsmartly can't create the exposures, goals or attributes tables on Athena. Create them in Glue yourself, then map each one with **Use an existing table**. The attributes table is optional, and in [Hybrid mode](../modes.mdx#hybrid-warehouse-native) you only map a goals table. Each table needs at least these columns, or columns mapped to them:
+ABsmartly can't create the exposures, goals or attributes tables on Athena. Create them in Glue yourself, then map each one with **Use an existing table**. The attributes table is optional, and in [Hybrid mode](../modes.mdx#hybrid-warehouse-native) you only map a goals table. Each table needs at least these columns. You can map columns with other names to them, except `variant` in the exposures table and `attributes` in the attributes table, which must have exactly these names. If yours are named differently, use the **SQL query** tab and rename them there, for example `SELECT variation AS variant, ...`:
 
 | Table | Required columns |
 |---|---|
