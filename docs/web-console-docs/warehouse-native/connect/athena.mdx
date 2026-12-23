@@ -211,7 +211,7 @@ If the test fails, check the region, database and query result location, then th
 **Test connection** doesn't read your tables' data. A missing S3 permission on a table shows up when you click **Test & fetch rows** while mapping it.
 :::
 
-Once connected, save the data source and proceed to [map your tables](../get-started.mdx#step-2-map-your-tables), keeping the differences below in mind.
+Once connected, stay in the form and [map your tables](../get-started.mdx#step-2-map-your-tables), keeping the differences below in mind. Outside [Hybrid mode](../modes.mdx#hybrid-warehouse-native), you need to configure at least one exposures or goals table before you can save.
 
 ## What's different about Athena
 
@@ -255,7 +255,7 @@ The setting applies to column mappings only, not to a **SQL query** source.
 
 ### JSON layouts
 
-To let ABsmartly create the [`json_layouts` table](../get-started.mdx#json-layouts-table), set **JSON layouts data location**, save the data source, then reopen it and click **Create json_layouts table**. The table's files are stored in `json_layouts/` under that location. With **Trust relationship**, JSON layouts are turned off until you set it.
+To let ABsmartly create the [`json_layouts` table](../get-started.mdx#json-layouts-table), set **JSON layouts data location**, map your exposures or goals table and save the data source, then reopen it and click **Create json_layouts table**. The table's files are stored in `json_layouts/` under that location. With **Trust relationship**, JSON layouts are turned off until you set it.
 
 You can also create the table yourself. In [Hybrid mode](../modes.mdx#hybrid-warehouse-native) you have to, because the form doesn't show the JSON layouts section. Create an unpartitioned Parquet table named `json_layouts` in the connection's database, with these exact column names. Athena doesn't support column mappings or SQL queries for this table:
 

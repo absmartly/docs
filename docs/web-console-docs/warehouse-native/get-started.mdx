@@ -49,7 +49,7 @@ Select your warehouse from the **Database type** dropdown. ABsmartly supports si
 
 Each guide walks you through the specific credentials needed and how to test the connection.
 
-Once connected, save the data source and move on to mapping your tables.
+Once connected, stay in the form and [map your tables](#step-2-map-your-tables). Outside [Hybrid mode](./modes.mdx#hybrid-warehouse-native), you need to configure at least one exposures or goals table before you can save.
 
 ---
 
@@ -131,7 +131,7 @@ ABsmartly looks for a `json_layouts` table with six columns (`key`, `source`, `s
 
 If the table doesn't exist yet, ABsmartly will show a warning and offer two options:
 
-- **Create the table** — ABsmartly creates a `json_layouts` table for you (save the data source first)
+- **Create the table** — ABsmartly creates a `json_layouts` table for you
 - **Use an existing table** — map your own table's columns to the expected schema
 
 <Image maxWidth="40rem" centered img="warehouse-native/json-layouts-table.png" alt="JSON layouts table not found warning" />
