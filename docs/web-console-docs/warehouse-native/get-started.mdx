@@ -38,13 +38,14 @@ Start by giving your data source a **name** and an optional **description**. The
 
 ### Choose your warehouse type
 
-Select your warehouse from the **Database type** dropdown. ABsmartly supports five warehouse types — follow the guide for yours:
+Select your warehouse from the **Database type** dropdown. ABsmartly supports six warehouse types — follow the guide for yours:
 
 - **[BigQuery](./connect/bigquery.mdx)**
 - **[Snowflake](./connect/snowflake.mdx)**
 - **[ClickHouse](./connect/clickhouse.mdx)**
 - **[Redshift](./connect/redshift.mdx)**
 - **[Databricks](./connect/databricks.mdx)**
+- **[Athena](./connect/athena.mdx)**
 
 Each guide walks you through the specific credentials needed and how to test the connection.
 
@@ -57,6 +58,8 @@ Once connected, save the data source and move on to mapping your tables.
 With your warehouse connected, the next step is to tell ABsmartly where your experiment data lives. You'll map three types of tables: **exposures**, **goals**, and optionally **attributes**.
 
 For each table, you can either use the **Column mapping** tab to select columns from a dropdown, or switch to the **SQL query** tab to write a custom query.
+
+On Athena, create these tables yourself first: ABsmartly can't create them for you. See [Event tables on Athena](./connect/athena.mdx#event-tables).
 
 :::note Which tables apply to your data source
 Exposures always come from the **[default data source](./modes.mdx#the-default-data-source)**, so the exposure mapping below matters most on whichever data source is your default. On an **external** (non-default) data source used in [Hybrid mode](./modes.mdx#hybrid-warehouse-native), you'll typically map only the **goals** table — exposures are brought in automatically through the [Exposures import](#step-4-configure-exposures-import-hybrid-only) setup rather than mapped here.
@@ -82,7 +85,7 @@ Map each field to the corresponding column in your table:
 | **attributes** | Attribute values as a JSON string | `STRING` |
 
 :::tip
-Column names don't have to match exactly — ABsmartly lets you map any column (or expression) to each field. For example, you could use `CAST(created_at AS INT64)` for the `exposed_at` field.
+Column names don't have to match exactly — ABsmartly lets you map any column (or expression) to each field. For example, you could use `CAST(created_at AS INT64)` for the `exposed_at` field. On Athena, use `BIGINT` instead of `INT64`.
 :::
 
 Once all fields are mapped, click **Test & fetch rows** to validate the mapping. ABsmartly will fetch a sample of 10 rows so you can verify the data looks right.
@@ -154,6 +157,10 @@ Without this table, experiments will still work — but JSON-property auto-compl
 On BigQuery with a **Staging dataset** set, the `json_layouts` table lives in the staging dataset instead. With **Trust relationship** authentication, JSON layouts are turned off until you set one. With **Service account key (JSON)** and no staging dataset, JSON layouts use the ABsmartly dataset. See [Create the staging dataset](./connect/bigquery.mdx#4-create-the-staging-dataset).
 :::
 
+:::note
+On Athena, ABsmartly can create the `json_layouts` table only after you set and save a **JSON layouts data location**, and an existing table must use the standard column names, because column mapping isn't available. See [JSON layouts on Athena](./connect/athena.mdx#json-layouts).
+:::
+
 ---
 
 ## Step 3: Configure data freshness
@@ -195,14 +202,16 @@ The **Exposures staging** section configures that storage location:
 
 | Field | Description |
 |---|---|
-| **Object store URL** | The bucket/prefix ABsmartly uses to stage exposures for your warehouse. The accepted scheme depends on your warehouse (for example, `gs://` for BigQuery, `s3://` for Redshift, and `s3://`, `gs://`, or `azure://` for Snowflake). |
-| **Credentials** | The access needed to read and write that location — an access key/secret for ClickHouse, a stage name for Snowflake, an IAM role ARN for Redshift. Databricks needs no extra credentials. For BigQuery, pick the method in the section's own **Authentication** dropdown: **Access key (HMAC)** (the default, an access key/secret) or **Trust relationship**. |
+| **Object store URL** | The bucket/prefix ABsmartly uses to stage exposures for your warehouse. The accepted scheme depends on your warehouse (for example, `gs://` for BigQuery, `s3://` for Redshift and Athena, and `s3://`, `gs://`, or `azure://` for Snowflake). |
+| **Credentials** | The access needed to read and write that location — an access key/secret for ClickHouse and for Athena with **Access key** authentication, a stage name for Snowflake, an IAM role ARN for Redshift. Databricks, and Athena with **Trust relationship** authentication, need no extra credentials. For BigQuery, pick the method in the section's own **Authentication** dropdown: **Access key (HMAC)** (the default, an access key/secret) or **Trust relationship**. |
 
 With **Trust relationship** on BigQuery, the access key and secret fields are replaced by ABsmartly's service account email: grant that service account **Storage Object User** (`roles/storage.objectUser`) on the staging bucket. The dropdown is independent of the data source's own **Authentication** setting, but BigQuery always reads the staged files with the data source's credentials. That service account needs access to the bucket too: **Storage Object User** for ABsmartly's service account under Trust relationship (see [Grant access to the exposures staging bucket](./connect/bigquery.mdx#5-grant-access-to-the-exposures-staging-bucket-hybrid-only)), or **Storage Object Viewer** (`roles/storage.objectViewer`) for your own service account under Service account key (JSON).
 
 With **Access key (HMAC)**, the `storage.restrictAuthTypes` organization policy on the bucket's project must allow HMAC authentication.
 
 On BigQuery, Hybrid exposures import requires a [staging dataset](./connect/bigquery.mdx#4-create-the-staging-dataset) with either **Service account key (JSON)** or **Trust relationship** as the data source's authentication, regardless of the exposures staging **Authentication** choice. The import creates its temporary external table there. ABsmartly won't save a data source with an exposures import, or run **Test exposures import**, until you set a **Staging dataset**. A data source saved earlier without a staging dataset keeps failing Hybrid metric queries until you add one, and its next save requires it. Put the bucket in the same location as the staging and source datasets, or, for a `US` or `EU` multi-region dataset, in a single region inside that multi-region (for example `europe-west1` for `EU`).
+
+On Athena, the import needs extra AWS permissions. See [Exposures import on Athena](./connect/athena.mdx#exposures-import-hybrid-only).
 
 :::note
 Staged files are cached and reused for a short window, then cleaned up automatically — no manual cleanup is required. For defense in depth, you can also add a bucket lifecycle rule (e.g. "delete objects older than 1 day") as a backstop.
