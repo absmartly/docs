@@ -3,6 +3,8 @@ sidebar_position: 9
 description: "How a Custom SQL metric computes one value per user from a query on your own warehouse: required columns, template variables, example queries, preview and limitations."
 ---
 
+import Image from "../../../../../src/components/Image";
+
 # Custom SQL
 
 ## Overview
@@ -45,7 +47,14 @@ Cara and Dan both have a value of 0, but they aren't treated the same. **Every r
 
 ## Creating the metric
 
-When [creating a metric](../create.mdx), choose `Custom SQL` as the **Metric type**, then:
+When [creating a metric](../create.mdx), choose `Custom SQL` as the **Metric type**, then follow the steps below.
+
+<Image
+  img="metrics/custom-sql-metric-type.png"
+  alt="Metric type list with Custom SQL highlighted"
+  maxWidth="40rem"
+  centered
+/>
 
 1. In **Datasource**, make sure your own warehouse is selected. The field starts on your [default data source](../../../warehouse-native/modes.mdx#the-default-data-source):
    - In **Hybrid** mode, that isn't your warehouse. Select the warehouse you connected.
@@ -55,6 +64,13 @@ When [creating a metric](../create.mdx), choose `Custom SQL` as the **Metric typ
 4. Open **Preview Configuration** to [preview the query](#previewing-the-query).
 5. Optionally, for a `Continuous` metric, set an **Outliers limit method**.
 6. In **Format, Scale & Precision**, choose how the Value and Mean are displayed.
+
+<Image
+  img="metrics/custom-sql-distribution-datasource.png"
+  alt="Metric distribution type set to Continuous and Datasource set to a connected warehouse"
+  maxWidth="40rem"
+  centered
+/>
 
 :::tip
 Set the **Datasource** first, even though it comes second in the form. The starter query is written for the data source selected at that moment, and changing the data source later doesn't rewrite your SQL.
@@ -178,6 +194,13 @@ WHERE g.goal_name = 'order_completed'
 GROUP BY 1{{#is_history}}, 2{{/is_history}}
 ```
 
+<Image
+  img="metrics/custom-sql-editor.png"
+  alt="The ClickHouse example query in the SQL query editor"
+  maxWidth="40rem"
+  centered
+/>
+
 Whatever you measure, keep these parts:
 
 - **The join with the participants table** limits the query to users in the experiment.
@@ -195,10 +218,17 @@ The preview runs your query on the selected data source and shows up to 10 rows,
 
 To see the exact SQL that runs, click **Show Generated SQL**.
 
+<Image
+  img="metrics/custom-sql-preview.png"
+  alt="Query preview with the bound tables and ten returned rows"
+  maxWidth="40rem"
+  centered
+/>
+
 Keep in mind that:
 
 - The preview covers the 24 hours up to the latest event in the goals table, not a real experiment period.
-- It needs an exposures table in the same warehouse. In Hybrid mode, your warehouse may not have one.
+- It needs an exposures table in the same warehouse, with the columns `unit_uid_uint`, `adjusted_exposed_at` and `variant`. In Hybrid mode, your warehouse may not have one.
 - It isn't available for queries that use `{{#unit_uid_from_raw}}`.
 - You need permission to create or edit data sources to run it.
 
@@ -207,6 +237,13 @@ A preview that works doesn't guarantee that the metric works in an experiment. A
 ## Outlier limits
 
 For `Continuous` metrics, the **Outliers limit method** caps each user's value, with the same [methods as other metric types](../create.mdx#outliers). It isn't available for `Binomial` metrics.
+
+<Image
+  img="metrics/custom-sql-outlier-limits.png"
+  alt="Outliers limit method set to Fixed with a lower and an upper limit value"
+  maxWidth="40rem"
+  centered
+/>
 
 Limits apply to every user your query returns a row for, including those with a value of 0. In the example above, a `Fixed` lower limit of 10 would raise Cara from 0 to 10, while Dan, who has no row, would stay at 0.
 
