@@ -30,6 +30,8 @@ Attach these permissions to the IAM user (**Access key**) or the IAM role (**Tru
 | `s3:GetObject`, and `s3:ListBucket` on the bucket | The S3 locations of your tables | Allows reading your experiment data |
 | `s3:PutObject`, `s3:GetObject`, and `s3:ListBucket` and `s3:GetBucketLocation` on the bucket | The query result location | Allows writing and reading query results |
 
+In this table and the ones below, `s3:ListBucket` is granted on the bucket. Limit it to the relevant prefix with an `s3:prefix` condition, as in the example policy.
+
 Some permissions depend on your setup:
 
 - `glue:GetPartitions`, if a table is partitioned and doesn't use partition projection.
@@ -131,7 +133,7 @@ Grant them to the same IAM user or role as the permissions above, for example wi
 }
 ```
 
-The key policy must also allow this access, either by naming the user or role, or by letting IAM policies in the key's account grant it. With a key in another AWS account, the key policy has to name the user or role.
+The key's policy must also allow this access, either for the specific user or role, or for IAM policies in your account to grant it. If the key is in another AWS account, its key policy must allow either your account or the specific user or role. The user or role also needs the IAM statement above.
 
 ## Access key
 
@@ -164,7 +166,7 @@ With **Trust relationship**, you create an IAM role that ABsmartly's AWS princip
 3. In the AWS IAM console, create a role with a custom trust policy and paste the policy you copied.
 4. Attach the [query permissions](#query-permissions) to the role as a permissions policy, separate from the trust policy.
 5. Copy the role's ARN into **Role ARN** in the form, for example `arn:aws:iam::123456789012:role/absmartly-athena`.
-6. [Test the connection](#test-the-connection) and save the data source within 24 hours. After that, an unsaved External ID expires and you need to regenerate it and update the trust policy.
+6. [Test the connection](#test-the-connection) and save the data source within 24 hours of the External ID appearing in the form. Outside [Hybrid mode](../modes.mdx#hybrid-warehouse-native), you can only save once at least one exposures or goals table is configured, so leave time to [map your tables](../get-started.mdx#step-2-map-your-tables). After 24 hours, an unsaved External ID expires: click **Regenerate External ID** and update the trust policy.
 
 The form also lists the role's permissions under **Permissions policy**. The **Event forwarding** group there isn't needed to connect or run queries.
 
@@ -178,7 +180,7 @@ Switching an existing data source from **Access key** to **Trust relationship** 
 
 ## Add the data source in ABsmartly
 
-Navigate to **Settings → Data Sources** and click **Add data source**. Give your data source a **name** and optional **description**, then select **Athena** from the **Database type** dropdown.
+Navigate to **Settings → Data Sources** and click **New data source**. Give your data source a **name** and optional **description**, then select **Athena** from the **Database type** dropdown.
 
 <Image maxWidth="40rem" centered img="warehouse-native/datasource-athena.png" alt="Athena data source configuration" />
 
@@ -214,7 +216,19 @@ Once connected, save the data source and proceed to [map your tables](../get-sta
 
 ### Event tables
 
-ABsmartly can't create the exposures, goals or attributes tables on Athena. Create them in Glue yourself, then map each one with **Use an existing table**. Tables named `unit_exposures`, `unit_goals` and `unit_attributes` are detected automatically. To use one without mapping its columns, it must also have ABsmartly's adjusted time column: `adjusted_exposed_at`, `adjusted_achieved_at` or `adjusted_set_at`.
+ABsmartly can't create the exposures, goals or attributes tables on Athena. Create them in Glue yourself, then map each one with **Use an existing table**. Each table needs at least these columns, or expressions mapped to them:
+
+| Table | Required columns |
+|---|---|
+| Exposures | `unit_uid_uint`, `unit_uid`, `unit_type_id`, `experiment_id`, `variant`, `exposed_at` |
+| Goals | `unit_uid_uint`, `unit_uid`, `unit_type_id`, `goal_id`, `achieved_at` |
+| Attributes | `unit_uid_uint`, `unit_uid`, `unit_type_id`, `set_at`, `attributes` |
+
+Use these Athena types: `BIGINT` for `unit_uid_uint` and the timestamps (in milliseconds), `INT` for `unit_type_id`, `experiment_id`, `variant` and `goal_id`, and `STRING` for `unit_uid` and `attributes`. The full list of fields, including the optional ones, is in [Map your tables](../get-started.mdx#step-2-map-your-tables).
+
+`unit_uid_uint` is the numeric key ABsmartly uses to join a unit's exposures, goals and attributes. Map it to a `BIGINT` column that already holds that key, or to a text column with your unit IDs, exactly as your application passes them to the SDK: ABsmartly then derives the key from the text. A numeric column is used as it is.
+
+Tables named `unit_exposures`, `unit_goals` and `unit_attributes` are detected automatically. To use one without mapping its columns, it must also have ABsmartly's adjusted time column: `adjusted_exposed_at`, `adjusted_achieved_at` or `adjusted_set_at` (`BIGINT`).
 
 Where the mapping asks for `INT64`, use Athena's `BIGINT`. For example, `CAST(to_unixtime(created_at) * 1000 AS BIGINT)` turns a timestamp column into milliseconds.
 
@@ -262,7 +276,7 @@ For the [exposures import](../get-started.mdx#step-4-configure-exposures-import-
 
 ABsmartly creates those tables temporarily to read the staged exposures: `_ext_exposures_*` for metric queries and `_conntest_r_*` for **Test exposures import**.
 
-If the staging bucket uses a customer-managed KMS key by default, grant `kms:GenerateDataKey` and `kms:Decrypt` on that key to every identity in the table above. A bucket policy that requires each upload to specify an encryption header isn't supported, because the staged files are uploaded without one. See [KMS-encrypted data](#kms-encrypted-data).
+If the staging bucket uses a customer-managed KMS key by default, grant access to that key too. With **Access key**, the staging key's IAM user needs `kms:GenerateDataKey` and `kms:Decrypt`, and the connection's IAM user, which only reads the staged files, needs `kms:Decrypt`. With **Trust relationship**, the role needs both. A bucket policy that requires each upload to specify an encryption header isn't supported, because the staged files are uploaded without one. See [KMS-encrypted data](#kms-encrypted-data).
 
 :::note
 On a saved data source that uses **Trust relationship**, **Test exposures import** only runs against the saved **Object store URL**. If you add or change the URL, save the data source, reopen it, and then run the test.
