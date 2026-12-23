@@ -473,6 +473,9 @@
 /docs/web-console-docs/Understanding-experimentation-metrics /docs/web-console-docs/goals-and-metrics/metrics/overview/ 302
 /docs/web-console-docs/goals-and-metrics/Understanding-experimentation-metrics /docs/web-console-docs/goals-and-metrics/metrics/overview/ 302
 /docs/web-console-docs/goals-and-metrics/understanding-experimentation-metrics /docs/web-console-docs/goals-and-metrics/metrics/overview/ 302
+# Linked from the Custom SQL metric form.
+/docs/web-console-docs/goals-and-metrics/metrics/custom-sql.md /docs/web-console-docs/goals-and-metrics/metrics/metric-types/custom-sql.md 301
+/docs/web-console-docs/goals-and-metrics/metrics/custom-sql /docs/web-console-docs/goals-and-metrics/metrics/metric-types/custom-sql/ 301
 
 # =============================================================================
 # APIs-and-SDKs overview rename

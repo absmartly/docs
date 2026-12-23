@@ -46,7 +46,7 @@ When [creating a metric](../create.mdx), choose `Ratio` as the metric type, then
 3. Optionally, under **Unit level conditions**, set **Unit conditions** to `Require denominator` (see below).
 4. In **Format, Scale & Precision**, choose how the ratio is displayed (see below).
 
-Any metric type except `Ratio` and `Custom SQL` can be used as the numerator or denominator, and the two sides can be different types.
+Any metric type except `Ratio` and [`Custom SQL`](./custom-sql.mdx) can be used as the numerator or denominator, and the two sides can be different types.
 
 :::tip
 Both the Value and the Mean show the ratio, but a new metric starts with Value **Precision** set to `0` and the Mean shown as a percentage (Mean **Format** `{}%`, **Scale** `100`). With those defaults, the example above would show a Value of `0` and a Mean of `40.000%`. Set the Value precision, and the Mean format and scale, to match what your ratio measures: a percentage suits clicks per page view, but not revenue per order.
