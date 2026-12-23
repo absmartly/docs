@@ -124,7 +124,7 @@ Only inside `{{#is_history}}`. Most queries don't need them.
 
 What `unit_uid` holds in the participants table depends on where your exposures come from:
 
-- **Exposures managed by ABsmartly (Hybrid mode), or a text ID column in your own exposures table:** a number derived from the ID, not the ID itself. This includes numeric IDs in Hybrid mode.
+- **Exposures managed by ABsmartly (Hybrid mode), or a text ID column in your own exposures table:** a number derived from the ID, not the ID itself. This includes numeric IDs in Hybrid mode. It also applies to your own exposures table in ABsmartly's format: its `unit_uid_uint` column is numeric, but already holds the derived number, so don't join your own IDs to it.
 - **A column with your own numeric IDs in your own exposures table (Fully mode):** that number, unchanged. Join your numeric ID directly, and don't use `{{#unit_uid_from_raw}}`: it would match nobody and the metric would show 0 without an error.
 
 For a derived key, join on a goals column that already holds it, such as `unit_uid_uint` in tables that use ABsmartly's format. If you only have your own IDs, convert them where `{{#unit_uid_from_raw}}` is available:
@@ -217,6 +217,7 @@ Keep in mind that:
 - It covers the 24 hours up to the latest goal event, not a real experiment, so also check the first results in an experiment.
 - It needs an exposures table in the same warehouse, with `unit_uid_uint` and `adjusted_exposed_at` columns. In Hybrid mode, your warehouse may not have one.
 - It isn't available for queries that use `{{#unit_uid_from_raw}}`.
+- Long `unit_uid` values can appear rounded.
 - It needs permission to create or edit data sources.
 
 ## Outlier limits
