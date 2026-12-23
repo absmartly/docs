@@ -30,10 +30,15 @@ Attach these permissions to the IAM user (**Access key**) or the IAM role (**Tru
 | `s3:GetObject`, and `s3:ListBucket` on the bucket | The S3 locations of your tables | Allows reading your experiment data |
 | `s3:PutObject`, `s3:GetObject`, and `s3:ListBucket` and `s3:GetBucketLocation` on the bucket | The query result location | Allows writing and reading query results |
 
-Two more permissions depend on your setup:
+Some permissions depend on your setup:
 
 - `glue:GetPartitions`, if a table is partitioned and doesn't use partition projection.
-- `athena:GetQueryResultsStream` on the workgroup, if it encrypts query results with `CSE_KMS`.
+- `athena:GetQueryResultsStream` on the workgroup, if it encrypts query results with `CSE_KMS`. This only lets ABsmartly fetch the results. It doesn't grant access to the encryption key.
+- KMS permissions, if your data or query results are encrypted with a customer-managed AWS KMS key (`SSE_KMS` or `CSE_KMS`). See [KMS-encrypted data](#kms-encrypted-data).
+
+:::note Which query result location to use
+If the workgroup has **Override client-side settings** turned on, Athena writes query results to the workgroup's own query result location and ignores the one ABsmartly sends. Check this in the Athena console under **Workgroups**, in the workgroup's settings. If the override is on, enter the workgroup's location as **Query Result Location**, and grant the query result permissions, and any KMS permissions, on that location and its encryption key.
+:::
 
 This example policy covers the table above plus `glue:GetPartitions`. Replace the region, account ID, workgroup, database, buckets and prefixes with your own:
 
@@ -105,6 +110,29 @@ This example policy covers the table above plus `glue:GetPartitions`. Replace th
 
 [JSON layouts](#json-layouts) and the Hybrid [exposures import](#exposures-import-hybrid-only) need additional permissions.
 
+### KMS-encrypted data
+
+The example policy has no KMS permissions, which is enough for unencrypted buckets and for `SSE_S3`. If a bucket or the query results use a customer-managed AWS KMS key, also allow these actions on that key:
+
+| Encrypted with a customer-managed key | Allow on the key |
+|---|---|
+| Your tables' data | `kms:Decrypt` |
+| The query results (`SSE_KMS` or `CSE_KMS`) | `kms:GenerateDataKey`, `kms:Decrypt` |
+| The JSON layouts or Hybrid staging location | `kms:GenerateDataKey`, `kms:Decrypt` |
+
+Grant them to the same IAM user or role as the permissions above, for example with this statement:
+
+```json
+{
+  "Sid": "UseEncryptionKeys",
+  "Effect": "Allow",
+  "Action": ["kms:GenerateDataKey", "kms:Decrypt"],
+  "Resource": "arn:aws:kms:us-east-1:123456789012:key/1234abcd-12ab-34cd-56ef-1234567890ab"
+}
+```
+
+The key policy must also allow this access, either by naming the user or role, or by letting IAM policies in the key's account grant it. With a key in another AWS account, the key policy has to name the user or role.
+
 ## Access key
 
 1. In the AWS IAM console, create a user for ABsmartly and attach the [query permissions](#query-permissions).
@@ -160,7 +188,7 @@ Navigate to **Settings → Data Sources** and click **Add data source**. Give yo
 |---|---|
 | **AWS Region** | The region your Athena workgroup runs in (e.g., `us-east-1`) |
 | **Database** | The Glue/Athena database containing your experiment tables |
-| **Query Result Location** | The S3 location where Athena writes query results (e.g., `s3://example-athena-results/absmartly/`) |
+| **Query Result Location** | The S3 location where Athena writes query results (e.g., `s3://example-athena-results/absmartly/`). If the workgroup overrides client-side settings, use the workgroup's location. See [Which query result location to use](#query-permissions) |
 | **JSON layouts data location** _(optional)_ | An S3 prefix, ending in `/`, where ABsmartly can create the `json_layouts` table. Required for JSON layouts under **Trust relationship**. See [JSON layouts](#json-layouts). |
 | **Workgroup** _(optional)_ | The Athena workgroup. Defaults to `primary` if not specified |
 | **Catalog** _(optional)_ | The data catalog. Defaults to `AwsDataCatalog` if not specified. Keep the default if you use [JSON layouts](#json-layouts) or the Hybrid [exposures import](#exposures-import-hybrid-only) |
@@ -175,7 +203,7 @@ Navigate to **Settings → Data Sources** and click **Add data source**. Give yo
 Click **Test connection** at the bottom of the form. If everything is configured correctly, you'll see a green **"Connection successful"** confirmation.
 
 :::note
-If the test fails, check the region, database and query result location, then the [query permissions](#query-permissions). With **Trust relationship**, also check that the role's trust policy has the **Principal ARN** and **External ID** shown in the form.
+If the test fails, check the region, database and query result location, then the [query permissions](#query-permissions). An access denied error on S3 or KMS often means that the workgroup writes results to its own location, or that the results are encrypted with a key ABsmartly can't use. See [Query permissions](#query-permissions) and [KMS-encrypted data](#kms-encrypted-data). With **Trust relationship**, also check that the role's trust policy has the **Principal ARN** and **External ID** shown in the form.
 
 **Test connection** doesn't read your tables' data. A missing S3 permission on a table shows up when you click **Test & fetch rows** while mapping it.
 :::
@@ -217,6 +245,8 @@ JSON layouts need these permissions in addition to the [query permissions](#quer
 | `glue:GetTable`, and `glue:CreateTable` if ABsmartly creates the table | The Glue catalog, your database and the `json_layouts` table |
 | `s3:PutObject`, `s3:GetObject`, and `s3:ListBucket` on the bucket | The table's S3 location |
 
+If that location uses a customer-managed KMS key, also see [KMS-encrypted data](#kms-encrypted-data).
+
 ### Exposures import _(Hybrid only)_
 
 For the [exposures import](../get-started.mdx#step-4-configure-exposures-import-hybrid-only), the **Object store URL** must be an `s3://` location. The credentials depend on your authentication method:
@@ -231,6 +261,8 @@ For the [exposures import](../get-started.mdx#step-4-configure-exposures-import-
 | `glue:CreateTable`, `glue:DeleteTable`, `glue:GetDatabase`, `glue:GetTable` | The Glue catalog, your database, and the tables `_ext_exposures_*` and `_conntest_r_*` in it | The connection's IAM user | The role |
 
 ABsmartly creates those tables temporarily to read the staged exposures: `_ext_exposures_*` for metric queries and `_conntest_r_*` for **Test exposures import**.
+
+If the staging bucket uses a customer-managed KMS key by default, grant `kms:GenerateDataKey` and `kms:Decrypt` on that key to every identity in the table above. A bucket policy that requires each upload to specify an encryption header isn't supported, because the staged files are uploaded without one. See [KMS-encrypted data](#kms-encrypted-data).
 
 :::note
 On a saved data source that uses **Trust relationship**, **Test exposures import** only runs against the saved **Object store URL**. If you add or change the URL, save the data source, reopen it, and then run the test.
