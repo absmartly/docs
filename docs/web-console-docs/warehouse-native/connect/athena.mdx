@@ -188,7 +188,7 @@ Navigate to **Settings → Data Sources** and click **Add data source**. Give yo
 |---|---|
 | **AWS Region** | The region your Athena workgroup runs in (e.g., `us-east-1`) |
 | **Database** | The Glue/Athena database containing your experiment tables |
-| **Query Result Location** | The S3 location where Athena writes query results (e.g., `s3://example-athena-results/absmartly/`). If the workgroup overrides client-side settings, use the workgroup's location. See [Which query result location to use](#query-permissions) |
+| **Query Result Location** | The S3 location where Athena writes query results (e.g., `s3://example-athena-results/absmartly/`). If the workgroup overrides client-side settings, use the workgroup's location. See [Query permissions](#query-permissions) |
 | **JSON layouts data location** _(optional)_ | An S3 prefix, ending in `/`, where ABsmartly can create the `json_layouts` table. Required for JSON layouts under **Trust relationship**. See [JSON layouts](#json-layouts). |
 | **Workgroup** _(optional)_ | The Athena workgroup. Defaults to `primary` if not specified |
 | **Catalog** _(optional)_ | The data catalog. Defaults to `AwsDataCatalog` if not specified. Keep the default if you use [JSON layouts](#json-layouts) or the Hybrid [exposures import](#exposures-import-hybrid-only) |
