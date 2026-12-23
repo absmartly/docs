@@ -120,7 +120,8 @@ The example policy has no KMS permissions, which is enough for unencrypted bucke
 |---|---|
 | Your tables' data | `kms:Decrypt` |
 | The query results (`SSE_KMS` or `CSE_KMS`) | `kms:GenerateDataKey`, `kms:Decrypt` |
-| The JSON layouts or Hybrid staging location | `kms:GenerateDataKey`, `kms:Decrypt` |
+| The JSON layouts location | `kms:GenerateDataKey`, `kms:Decrypt` |
+| The Hybrid staging location | See [Exposures import](#exposures-import-hybrid-only) for which identity needs which action |
 
 Grant them to the same IAM user or role as the permissions above, for example with this statement:
 
@@ -133,7 +134,7 @@ Grant them to the same IAM user or role as the permissions above, for example wi
 }
 ```
 
-The key's policy must also allow this access, either for the specific user or role, or for IAM policies in your account to grant it. If the key is in another AWS account, its key policy must allow either your account or the specific user or role. The user or role also needs the IAM statement above.
+The key's policy must also allow this access: either name the user or role, or let IAM policies in your account grant it. If the key is in another AWS account, its key policy must allow either your account or the specific user or role. The user or role also needs the IAM statement above.
 
 ## Access key
 
@@ -216,7 +217,7 @@ Once connected, save the data source and proceed to [map your tables](../get-sta
 
 ### Event tables
 
-ABsmartly can't create the exposures, goals or attributes tables on Athena. Create them in Glue yourself, then map each one with **Use an existing table**. Each table needs at least these columns, or expressions mapped to them:
+ABsmartly can't create the exposures, goals or attributes tables on Athena. Create them in Glue yourself, then map each one with **Use an existing table**. The attributes table is optional, and in [Hybrid mode](../modes.mdx#hybrid-warehouse-native) you only map a goals table. Each table needs at least these columns, or columns mapped to them:
 
 | Table | Required columns |
 |---|---|
@@ -224,9 +225,21 @@ ABsmartly can't create the exposures, goals or attributes tables on Athena. Crea
 | Goals | `unit_uid_uint`, `unit_uid`, `unit_type_id`, `goal_id`, `achieved_at` |
 | Attributes | `unit_uid_uint`, `unit_uid`, `unit_type_id`, `set_at`, `attributes` |
 
-Use these Athena types: `BIGINT` for `unit_uid_uint` and the timestamps (in milliseconds), `INT` for `unit_type_id`, `experiment_id`, `variant` and `goal_id`, and `STRING` for `unit_uid` and `attributes`. The full list of fields, including the optional ones, is in [Map your tables](../get-started.mdx#step-2-map-your-tables).
+Use these Athena types:
 
-`unit_uid_uint` is the numeric key ABsmartly uses to join a unit's exposures, goals and attributes. Map it to a `BIGINT` column that already holds that key, or to a text column with your unit IDs, exactly as your application passes them to the SDK: ABsmartly then derives the key from the text. A numeric column is used as it is.
+- `BIGINT` for `unit_uid_uint` and the timestamps, in milliseconds.
+- `INT` (for ABsmartly IDs) or `STRING` (for names) for `unit_type_id`, `experiment_id` and `goal_id`.
+- `INT` or `STRING` for `variant`: the variant's number, starting at `0`, or as text its name, its letter (`A`, `B`, ...) or its number.
+- `STRING` for `unit_uid` and `attributes`.
+
+The other fields, including the optional ones, are described in [Map your tables](../get-started.mdx#step-2-map-your-tables).
+
+`unit_uid_uint` is the numeric key ABsmartly uses to join a unit's exposures, goals and attributes. Map it to one of these:
+
+- A `BIGINT` column that already holds ABsmartly's key.
+- A text column with your unit IDs, exactly as your application passes them to the SDK. ABsmartly derives the key from the text. Map the column itself, not an expression such as `CAST(user_id AS VARCHAR)`. Don't use ABsmartly's own `unit_uid` values, which are already hashed.
+
+ABsmartly uses a numeric column as the key, unchanged. If your goals table holds your own numeric IDs, select **Unit column holds raw user ids (hash them like the SDK)** in the goals mapping. In Hybrid mode, such a column always needs this option: without it, no goals match and metrics show 0 without an error. In Fully Warehouse Native mode, leave it unselected if your exposures table uses the same numeric IDs. The exposures and attributes tables don't have this option, so all your tables must end up with the same form of key.
 
 Tables named `unit_exposures`, `unit_goals` and `unit_attributes` are detected automatically. To use one without mapping its columns, it must also have ABsmartly's adjusted time column: `adjusted_exposed_at`, `adjusted_achieved_at` or `adjusted_set_at` (`BIGINT`).
 
