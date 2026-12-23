@@ -80,7 +80,7 @@ A [goal relation](../metrics/create.mdx#goal-relations) links the goal of a metr
 
 The foreign goal of a cancellation, refund or replacement can be a composite goal, on a metric's numerator and on its denominator. Each component goal of the composite is read with its own event filter and property mapping. This gives you two things that a relation on a single goal can't do:
 
-- **Relations on some events only.** A relation has no property filter of its own, but the event filter of a component goal does. Only the events that pass the filter cancel, refund or replace anything.
+- **Relations on some events only.** A relation has no property filter of its own, but the event filter of a component goal does. Only the events that pass the filter cancel, refund or replace anything. A composite goal needs at least two different component goals, so this works when the follow-up events come from two or more goals. You can't filter the events of a single foreign goal this way.
 - **Relations across several goals.** Cancellations or refunds tracked under different goal names all apply to the same metric.
 
 The **Foreign goal relation key property** and **Foreign goal relation value property** use the names of the composite goal. For each component goal, a mapped property is read under the name that goal uses. A property that isn't mapped is read under the same name from every component goal.
@@ -119,7 +119,7 @@ To measure **lots won net of unpaid cancellations**:
 
 `L-1001` and `L-1003` are cancelled. `L-1002` still counts as a win, because its cancellation doesn't pass the filter. A test that reminds winners to pay can then be judged on the wins that turn into sales, not only on the wins.
 
-The `lot_cancelled` and `lot_voided` events must be tracked for the same unit as the win, such as the winner's user ID, even when a back-office tool sends them.
+The `lot_cancelled` and `lot_voided` events only count if they're tracked for a participant in the experiment, even when a back-office tool sends them. Tracking them for the winner's user ID is the simplest way to make sure of this. A cancellation is matched to a win by `lot_id` alone, not by unit. So a lot ID must identify one win: if two participants win lots with the same ID, one cancellation applies to both.
 
 ### Example: net revenue with refunds from several systems
 
