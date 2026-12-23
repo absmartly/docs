@@ -58,8 +58,8 @@ When [creating a metric](../create.mdx), choose `Custom SQL` as the **Metric typ
 
 1. In **Datasource**, make sure your own warehouse is selected. The field starts on your [default data source](../../../warehouse-native/modes.mdx#the-default-data-source):
    - In **Hybrid** mode, that isn't your warehouse. Select the warehouse you connected.
-   - In **Fully** mode, that is already your warehouse. Change it only if the data is in another one.
-2. In **Metric distribution type**, choose `Binomial` or `Continuous` (see below). If the editor is empty, this adds a starter query for the selected data source.
+   - In **Fully** mode, that is already your warehouse. Leave it selected.
+2. In **Metric distribution type**, choose `Binomial` or `Continuous` (see below). If the editor is empty, this adds a starter query for the selected data source. If your query contains `1 as value` or `COUNT(*) as value`, changing the type later swaps one for the other.
 3. In **SQL query**, write your query. In the starter query, replace `<YOUR_GOAL_NAME>` with the name of your goal in single quotes, for example `'order_completed'`.
 4. Open **Preview Configuration** to [preview the query](#previewing-the-query).
 5. Optionally, for a `Continuous` metric, set an **Outliers limit method**.
@@ -125,8 +125,9 @@ Write variables as `{{variable_name}}`. ABsmartly replaces them with real values
 | `{{environment_type}}` | `production` or `development`. |
 | `{{#is_history}}…{{/is_history}}` | Its contents, only when computing results over time. |
 | `{{#millis_history_date}}…{{/millis_history_date}}` | The period that a timestamp in milliseconds falls in. Only inside `{{#is_history}}`. |
-| `{{history_interval}}`, `{{history_interval_seconds}}` | The length of a period, as an interval and in seconds. Only inside `{{#is_history}}`. |
-| `{{history_timezone_offset_seconds}}` | The time zone offset used for the periods, in seconds. Only inside `{{#is_history}}`. |
+| `{{history_interval_seconds}}` | The length of a period, in seconds. A month counts as 30 days. Only inside `{{#is_history}}`. |
+| `{{history_interval}}` | The length of a period as an SQL interval, such as `INTERVAL 1 DAY`. Not every warehouse accepts this format, and the preview uses the word `daily` instead. Only inside `{{#is_history}}`. |
+| `{{history_timezone_offset_seconds}}` | The time zone offset, in seconds, negative for time zones ahead of UTC: UTC+2 is `-7200`. The preview uses the opposite sign. `{{#millis_history_date}}` already applies it. Only inside `{{#is_history}}`. |
 | `{{#unit_uid_from_raw}}…{{/unit_uid_from_raw}}` | The key that matches `unit_uid` in the participants table, made from your own user ID. BigQuery and Athena only. |
 
 Text values are inserted without quotes, so add them yourself: `'{{unit_type}}'`.
@@ -135,20 +136,24 @@ Text values are inserted without quotes, so add them yourself: `'{{unit_type}}'`
 
 `unit_uid` in the participants table is a number that ABsmartly derives from the user's ID, not the ID itself. If your goals table has a `unit_uid_uint` column with that number, join on it, as in the examples below.
 
-If your table only has your own user IDs, on BigQuery and Athena you can convert them in the query:
+If your table only has your own user IDs, on BigQuery and Athena you can convert them in the join, and take `unit_uid` from the participants table:
 
 ```sql
+SELECT
+  p.unit_uid AS unit_uid,
+  ...
+FROM {{goals_table_name}} g
 INNER JOIN {{participants_table_name}} p
   ON p.unit_uid = {{#unit_uid_from_raw}}g.customer_id{{/unit_uid_from_raw}}
 ```
 
-Use it on a column with the original ID, exactly as your application passes it to the SDK. Don't use it on `unit_uid` or `unit_uid_uint` columns, which are already converted.
+Use it on a column with the original ID, exactly as your application passes it to the SDK. Don't use it on `unit_uid` or `unit_uid_uint` columns, which are already converted. On other warehouses, the table needs a column that already holds the number.
 
 ## Example queries
 
 Write the SQL in **your warehouse's own dialect**. ABsmartly fills in the template variables but doesn't translate the query.
 
-Both examples compute the order margin per user. They assume an `orders` table with one row per order, and a goals table with the columns `goal_name`, `unit_uid_uint`, `achieved_at`, `adjusted_achieved_at` and `properties`. The column mapping on your data source isn't applied to your SQL, so use the column names of your own table.
+Both examples compute the order margin per user. They assume an `orders` table with one row per order and a text `order_id`, and a goals table with the columns `goal_name`, `environment_type`, `unit_uid_uint`, `achieved_at`, `adjusted_achieved_at` and `properties`. The column mapping on your data source isn't applied to your SQL, so use the column names of your own table.
 
 ### BigQuery
 
@@ -166,6 +171,7 @@ INNER JOIN {{participants_table_name}} p
 INNER JOIN `my-project.shop_analytics.orders` o
   ON o.order_id = JSON_VALUE(g.properties, '$.order_id')
 WHERE g.goal_name = 'order_completed'
+  AND g.environment_type = '{{environment_type}}'
   AND g.adjusted_achieved_at >= {{start_at}}
   AND g.adjusted_achieved_at < {{end_at}}
   AND g.adjusted_achieved_at >= p.exposed_at
@@ -173,6 +179,8 @@ GROUP BY 1{{#is_history}}, 2{{/is_history}}
 ```
 
 ### ClickHouse
+
+Here, `properties` is a `JSON` column. If yours is a `String`, use `JSONExtractString(g.properties, 'order_id')` instead.
 
 ```sql
 SELECT
@@ -188,6 +196,7 @@ INNER JOIN {{participants_table_name}} p
 INNER JOIN shop_analytics.orders o
   ON o.order_id = g.properties.order_id::String
 WHERE g.goal_name = 'order_completed'
+  AND g.environment_type = '{{environment_type}}'
   AND g.adjusted_achieved_at >= {{start_at}}
   AND g.adjusted_achieved_at < {{end_at}}
   AND g.adjusted_achieved_at >= p.exposed_at
@@ -206,6 +215,9 @@ Whatever you measure, keep these parts:
 - **The join with the participants table** limits the query to users in the experiment.
 - **The `{{start_at}}` and `{{end_at}}` conditions** limit it to the period being analyzed.
 - **The `p.exposed_at` condition** ignores events from before the user's first exposure.
+- **The `{{environment_type}}` condition** leaves out events from other environments, such as development. You only need it if your goals table holds more than one.
+
+If your goals table holds events for several tracking units, also filter on `{{unit_type_id}}`.
 
 ## Previewing the query
 
@@ -228,7 +240,9 @@ To see the exact SQL that runs, click **Show Generated SQL**.
 Keep in mind that:
 
 - The preview covers the 24 hours up to the latest event in the goals table, not a real experiment period.
-- It needs an exposures table in the same warehouse, with the columns `unit_uid_uint`, `adjusted_exposed_at` and `variant`. In Hybrid mode, your warehouse may not have one.
+- It needs an exposures table in the same warehouse, with the columns `unit_uid_uint` and `adjusted_exposed_at`, plus any of `variant`, `unit_type`, `unit_type_id` and `environment_type` that your query uses. In Hybrid mode, your warehouse may not have one.
+- **Preview with History** shows the original timestamp in `date`, not the period, so a user can have more rows than in real results.
+- Long `unit_uid` values can appear rounded.
 - It isn't available for queries that use `{{#unit_uid_from_raw}}`.
 - You need permission to create or edit data sources to run it.
 
@@ -245,18 +259,18 @@ For `Continuous` metrics, the **Outliers limit method** caps each user's value, 
   centered
 />
 
-Limits apply to every user your query returns a row for, including those with a value of 0. In the example above, a `Fixed` lower limit of 10 would raise Cara from 0 to 10, while Dan, who has no row, would stay at 0.
+Limits apply to every user your query returns a row for, including those with a value of 0. With the four users in [How it's calculated](#how-its-calculated), a `Fixed` lower limit of 10 would raise Cara from 0 to 10, while Dan, who has no row, would stay at 0.
 
 `Quantile` and `Standard Deviation` limits only apply once the query returns rows for more than 50 participants.
 
 ## Limitations
 
-- **No CUPED.** [CUPED](../variance-reduction-cuped.mdx) isn't supported for Custom SQL metrics. Leave it off, or the metric's results will fail.
-- **No switchback clusters.** Custom SQL metrics can't be used in experiments that use a switchback cluster.
+- **No CUPED.** [CUPED](../variance-reduction-cuped.mdx) isn't supported for Custom SQL metrics. Leave it off, or results that include the metric will fail.
+- **No switchback experiments.** Custom SQL metrics can't be used in switchback experiments, because they don't support switchback clusters.
 - **Not available in ratios.** In the web console, you can't use Custom SQL as the numerator or denominator of a [`Ratio`](./ratio.mdx) metric.
 
 ## Good to know
 
 - Property filters, time filters and goal relations aren't available for this type. Write those conditions in your SQL instead.
 - Joining a table with several rows per event counts that event several times. Make sure each event matches one row, such as one row per order.
-- To define what you want to measure as a ratio of totals, such as margin per order, a Custom SQL metric isn't enough: its **Mean** is always the average per participant.
+- The **Mean** is always the average per participant. For a ratio of totals, such as margin per order, send the amount as a goal property and use a [`Ratio`](./ratio.mdx) metric instead.
