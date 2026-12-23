@@ -192,7 +192,7 @@ Switching an existing data source from **Service account key (JSON)** to **Trust
 
 ## Add the data source in ABsmartly
 
-Navigate to **Settings → Data Sources** and click **Add data source**. Give your data source a **name** and optional **description**, then select **BigQuery** from the **Database type** dropdown.
+Navigate to **Settings → Data Sources** and click **New data source**. Give your data source a **name** and optional **description**, then select **BigQuery** from the **Database type** dropdown.
 
 <Image maxWidth="40rem" centered img="warehouse-native/datasource-bigquery.png" alt="BigQuery data source configuration" />
 
@@ -225,4 +225,4 @@ If the test fails, double-check your credentials and make sure ABsmartly's IP ad
 With **Trust relationship**, a failed test shows the missing role and resource (for example "Missing BigQuery Job User on `<project>`") with a **See permissions** link. **Test connection** doesn't exercise inserts, so a missing **Service Usage Consumer** grant on a separate job project shows up later as failed writes, not as a failed test.
 :::
 
-Once connected, save the data source and proceed to [map your tables](../get-started.mdx#step-2-map-your-tables).
+Once connected, stay in the form and [map your tables](../get-started.mdx#step-2-map-your-tables). Outside [Hybrid mode](../modes.mdx#hybrid-warehouse-native), you need to configure at least one exposures or goals table before you can save.

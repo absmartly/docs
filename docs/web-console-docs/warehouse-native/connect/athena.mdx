@@ -1,0 +1,296 @@
+---
+sidebar_position: 6
+title: "Athena"
+description: "Connect ABsmartly to Amazon Athena."
+---
+
+import Image from "../../../../src/components/Image";
+
+# Connect to Athena
+
+## Choose an authentication method
+
+ABsmartly can authenticate to Athena in one of two ways:
+
+| Authentication | How it works | Setup |
+|---|---|---|
+| **Access key** | You create an IAM user in your AWS account and give ABsmartly its access key pair. | [Access key](#access-key) |
+| **Trust relationship** | ABsmartly assumes an IAM role in your AWS account that trusts it. None of your keys are stored. | [Trust relationship](#trust-relationship) |
+
+You select the method in the **Authentication** dropdown when you [add the data source](#add-the-data-source-in-absmartly). Both methods need the same [query permissions](#query-permissions).
+
+## Query permissions
+
+Attach these permissions to the IAM user (**Access key**) or the IAM role (**Trust relationship**) that ABsmartly uses:
+
+| Permissions | Where to grant them | Why |
+|---|---|---|
+| `athena:StartQueryExecution`, `athena:GetQueryExecution`, `athena:GetQueryResults`, `athena:StopQueryExecution` | The workgroup | Allows running queries |
+| `glue:GetDatabase`, `glue:GetTable`, `glue:GetTables` | The Glue catalog, your database and its tables | Allows reading table definitions |
+| `s3:GetObject`, and `s3:ListBucket` on the bucket | The S3 locations of your tables | Allows reading your experiment data |
+| `s3:PutObject`, `s3:GetObject`, and `s3:ListBucket` and `s3:GetBucketLocation` on the bucket | The query result location | Allows writing and reading query results |
+
+In this table and the ones below, `s3:ListBucket` is granted on the bucket. Limit it to the relevant prefix with an `s3:prefix` condition, as in the example policy.
+
+Some permissions depend on your setup:
+
+- `glue:GetPartitions`, if a table is partitioned and doesn't use partition projection.
+- `athena:GetQueryResultsStream` on the workgroup, if it encrypts query results with `CSE_KMS`. This only lets ABsmartly fetch the results. It doesn't grant access to the encryption key.
+- KMS permissions, if your data or query results are encrypted with a customer-managed AWS KMS key (`SSE_KMS` or `CSE_KMS`). See [KMS-encrypted data](#kms-encrypted-data).
+
+:::note Which query result location to use
+If the workgroup has **Override client-side settings** turned on, Athena writes query results to the workgroup's own query result location and ignores the one ABsmartly sends. Check this in the Athena console under **Workgroups**, in the workgroup's settings. If the override is on, enter the workgroup's location as **Query Result Location**, and grant the query result permissions, and any KMS permissions, on that location and its encryption key.
+:::
+
+This example policy covers the table above plus `glue:GetPartitions`. Replace the region, account ID, workgroup, database, buckets and prefixes with your own:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "RunQueries",
+      "Effect": "Allow",
+      "Action": [
+        "athena:StartQueryExecution",
+        "athena:GetQueryExecution",
+        "athena:GetQueryResults",
+        "athena:StopQueryExecution"
+      ],
+      "Resource": "arn:aws:athena:us-east-1:123456789012:workgroup/primary"
+    },
+    {
+      "Sid": "ReadTableDefinitions",
+      "Effect": "Allow",
+      "Action": [
+        "glue:GetDatabase",
+        "glue:GetTable",
+        "glue:GetTables",
+        "glue:GetPartitions"
+      ],
+      "Resource": [
+        "arn:aws:glue:us-east-1:123456789012:catalog",
+        "arn:aws:glue:us-east-1:123456789012:database/analytics",
+        "arn:aws:glue:us-east-1:123456789012:table/analytics/*"
+      ]
+    },
+    {
+      "Sid": "ReadTableData",
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::example-data-lake/events/*"
+    },
+    {
+      "Sid": "ListTableData",
+      "Effect": "Allow",
+      "Action": "s3:ListBucket",
+      "Resource": "arn:aws:s3:::example-data-lake",
+      "Condition": { "StringLike": { "s3:prefix": "events/*" } }
+    },
+    {
+      "Sid": "WriteAndReadQueryResults",
+      "Effect": "Allow",
+      "Action": ["s3:PutObject", "s3:GetObject"],
+      "Resource": "arn:aws:s3:::example-athena-results/absmartly/*"
+    },
+    {
+      "Sid": "ListQueryResults",
+      "Effect": "Allow",
+      "Action": "s3:ListBucket",
+      "Resource": "arn:aws:s3:::example-athena-results",
+      "Condition": { "StringLike": { "s3:prefix": "absmartly/*" } }
+    },
+    {
+      "Sid": "LocateQueryResultBucket",
+      "Effect": "Allow",
+      "Action": "s3:GetBucketLocation",
+      "Resource": "arn:aws:s3:::example-athena-results"
+    }
+  ]
+}
+```
+
+[JSON layouts](#json-layouts) and the Hybrid [exposures import](#exposures-import-hybrid-only) need additional permissions.
+
+### KMS-encrypted data
+
+The example policy has no KMS permissions, which is enough for unencrypted buckets and for `SSE_S3`. If a bucket or the query results use a customer-managed AWS KMS key, also allow these actions on that key:
+
+| Encrypted with a customer-managed key | Allow on the key |
+|---|---|
+| Your tables' data | `kms:Decrypt` |
+| The query results (`SSE_KMS` or `CSE_KMS`) | `kms:GenerateDataKey`, `kms:Decrypt` |
+| The JSON layouts location | `kms:GenerateDataKey`, `kms:Decrypt` |
+| The Hybrid staging location | See [Exposures import](#exposures-import-hybrid-only) for which identity needs which action |
+
+Grant them to the same IAM user or role as the permissions above, for example with this statement:
+
+```json
+{
+  "Sid": "UseEncryptionKeys",
+  "Effect": "Allow",
+  "Action": ["kms:GenerateDataKey", "kms:Decrypt"],
+  "Resource": "arn:aws:kms:us-east-1:123456789012:key/1234abcd-12ab-34cd-56ef-1234567890ab"
+}
+```
+
+The key's policy must also allow this access: either name the user or role, or let IAM policies in your account grant it. If the key is in another AWS account, its key policy must allow either your account or the specific user or role. The user or role also needs the IAM statement above.
+
+## Access key
+
+1. In the AWS IAM console, create a user for ABsmartly and attach the [query permissions](#query-permissions).
+2. Create an access key for the user. You'll enter its **Access Key ID** and **Secret Access Key** in ABsmartly.
+
+If you use temporary credentials, also enter their **Session Token**. The connection stops working when they expire, so we recommend a long-lived key or **Trust relationship**.
+
+## Trust relationship
+
+With **Trust relationship**, you create an IAM role that ABsmartly's AWS principal can assume, but only with an External ID that is unique to your data source.
+
+1. In the [data source form](#add-the-data-source-in-absmartly), select **Trust relationship** in the **Authentication** dropdown. The **ABsmartly identity** block shows the **Principal ARN**, the **External ID** and a ready-made **Trust policy**. Keep the form open: reopening it for a new data source issues a different External ID.
+2. Copy the **Trust policy**. It looks like this, with your own values filled in:
+
+   ```json
+   {
+     "Version": "2012-10-17",
+     "Statement": [
+       {
+         "Effect": "Allow",
+         "Principal": { "AWS": "<PRINCIPAL_ARN>" },
+         "Action": "sts:AssumeRole",
+         "Condition": { "StringEquals": { "sts:ExternalId": "<EXTERNAL_ID>" } }
+       }
+     ]
+   }
+   ```
+
+3. In the AWS IAM console, create a role with a custom trust policy and paste the policy you copied.
+4. Attach the [query permissions](#query-permissions) to the role as a permissions policy, separate from the trust policy.
+5. Copy the role's ARN into **Role ARN** in the form, for example `arn:aws:iam::123456789012:role/absmartly-athena`.
+6. [Test the connection](#test-the-connection) and save the data source within 24 hours of the External ID appearing in the form. Outside [Hybrid mode](../modes.mdx#hybrid-warehouse-native), you can only save once at least one exposures or goals table is configured, so leave time to [map your tables](../get-started.mdx#step-2-map-your-tables). After 24 hours, an unsaved External ID expires: click **Regenerate External ID** and update the trust policy.
+
+The form also lists the role's permissions under **Permissions policy**. The **Event forwarding** group there isn't needed to connect or run queries.
+
+:::note
+If **Trust relationship** is disabled and shows "Not available on this deployment. Contact ABsmartly support.", contact ABsmartly support, or use **Access key** in the meantime.
+:::
+
+:::note
+Switching an existing data source from **Access key** to **Trust relationship** deletes the stored access key when you save. Deactivate or delete the key in AWS afterwards if you no longer need it.
+:::
+
+## Add the data source in ABsmartly
+
+Navigate to **Settings → Data Sources** and click **New data source**. Give your data source a **name** and optional **description**, then select **Athena** from the **Database type** dropdown.
+
+<Image maxWidth="40rem" centered img="warehouse-native/datasource-athena.png" alt="Athena data source configuration" />
+
+## Connection credentials
+
+| Field | Description |
+|---|---|
+| **AWS Region** | The region your Athena workgroup runs in (e.g., `us-east-1`) |
+| **Database** | The Glue/Athena database containing your experiment tables |
+| **Query Result Location** | The S3 location where Athena writes query results (e.g., `s3://example-athena-results/absmartly/`). If the workgroup overrides client-side settings, use the workgroup's location. See [Query permissions](#query-permissions) |
+| **JSON layouts data location** _(optional)_ | An S3 prefix, ending in `/`, where ABsmartly can create the `json_layouts` table. Required for JSON layouts under **Trust relationship**. See [JSON layouts](#json-layouts). |
+| **Workgroup** _(optional)_ | The Athena workgroup. Defaults to `primary` if not specified |
+| **Catalog** _(optional)_ | The data catalog. Defaults to `AwsDataCatalog` if not specified. Keep the default if you use [JSON layouts](#json-layouts) or the Hybrid [exposures import](#exposures-import-hybrid-only) |
+| **Authentication** | **Access key** (the default) or **Trust relationship** |
+| **Access Key ID** | _Access key only._ The IAM user's access key ID |
+| **Secret Access Key** | _Access key only._ The IAM user's secret access key |
+| **Session Token** _(optional)_ | _Access key only._ Needed only with temporary credentials |
+| **Role ARN** | _Trust relationship only._ The IAM role ABsmartly assumes |
+
+## Test the connection
+
+Click **Test connection** at the bottom of the form. If everything is configured correctly, you'll see a green **"Connection successful"** confirmation.
+
+:::note
+If the test fails, check the region, database and query result location, then the [query permissions](#query-permissions). An access denied error on S3 or KMS often means that the workgroup writes results to its own location, or that the results are encrypted with a key ABsmartly can't use. See [Query permissions](#query-permissions) and [KMS-encrypted data](#kms-encrypted-data). With **Trust relationship**, also check that the role's trust policy has the **Principal ARN** and **External ID** shown in the form.
+
+**Test connection** doesn't read your tables' data. A missing S3 permission on a table shows up when you click **Test & fetch rows** while mapping it.
+:::
+
+Once connected, stay in the form and [map your tables](../get-started.mdx#step-2-map-your-tables), keeping the differences below in mind. Outside [Hybrid mode](../modes.mdx#hybrid-warehouse-native), you need to configure at least one exposures or goals table before you can save.
+
+## What's different about Athena
+
+### Event tables
+
+ABsmartly can't create the exposures, goals or attributes tables on Athena. Create them in Glue yourself, then map each one with **Use an existing table**. The attributes table is optional, and in [Hybrid mode](../modes.mdx#hybrid-warehouse-native) you only map a goals table. Each table needs at least these columns. You can map columns with other names to them, except `variant` in the exposures table and `attributes` in the attributes table, which must have exactly these names. If yours are named differently, use the **SQL query** tab and rename them there, for example `SELECT variation AS variant, ...`:
+
+| Table | Required columns |
+|---|---|
+| Exposures | `unit_uid_uint`, `unit_uid`, `unit_type_id`, `experiment_id`, `variant`, `exposed_at` |
+| Goals | `unit_uid_uint`, `unit_uid`, `unit_type_id`, `goal_id`, `achieved_at` |
+| Attributes | `unit_uid_uint`, `unit_uid`, `unit_type_id`, `set_at`, `attributes` |
+
+Use these Athena types:
+
+- `BIGINT` for `unit_uid_uint` and the timestamps, in milliseconds.
+- `INT` (for ABsmartly IDs) or `STRING` (for names) for `unit_type_id`, `experiment_id` and `goal_id`.
+- `INT` or `STRING` for `variant`: the variant's number, starting at `0`, or as text its name, its letter (`A`, `B`, ...) or its number.
+- `STRING` for `unit_uid` and `attributes`.
+
+The other fields, including the optional ones, are described in [Map your tables](../get-started.mdx#step-2-map-your-tables).
+
+`unit_uid_uint` is the numeric key ABsmartly uses to join a unit's exposures, goals and attributes. Map it to one of these:
+
+- A `BIGINT` column that already holds ABsmartly's key.
+- A text column with your unit IDs, exactly as your application passes them to the SDK. ABsmartly derives the key from the text. Map the column itself, not an expression such as `CAST(user_id AS VARCHAR)`. Don't use ABsmartly's own `unit_uid` values, which are already hashed.
+
+ABsmartly uses a numeric column as the key, unchanged. If your goals table holds your own numeric IDs, select **Unit column holds raw user ids (hash them like the SDK)** in the goals mapping. In Hybrid mode, such a column always needs this option: without it, no goals match and metrics show 0 without an error. In Fully Warehouse Native mode, leave it unselected if your exposures table uses the same numeric IDs. The exposures and attributes tables don't have this option, so all your tables must end up with the same form of key.
+
+Tables named `unit_exposures`, `unit_goals` and `unit_attributes` are detected automatically. To use one without mapping its columns, it must also have ABsmartly's adjusted time column: `adjusted_exposed_at`, `adjusted_achieved_at` or `adjusted_set_at` (`BIGINT`).
+
+Where the mapping asks for `INT64`, use Athena's `BIGINT`. For example, `CAST(to_unixtime(created_at) * 1000 AS BIGINT)` turns a timestamp column into milliseconds.
+
+### Date partition column
+
+Each event table has an optional **Date partition column** field. If your table is partitioned by date, enter the partition column (for example `dt`) so that queries scan only the dates they need, which makes them faster and cheaper.
+
+The column must be a string in `yyyy-MM-dd` format that holds the **UTC date** of the column you map as `exposed_at`, `achieved_at` or `set_at`, or of the adjusted time column if you use a default table without mapping it. If the partition holds a different date, such as the load date or a local date, events can be left out of your results.
+
+The setting applies to column mappings only, not to a **SQL query** source.
+
+### JSON layouts
+
+To let ABsmartly create the [`json_layouts` table](../get-started.mdx#json-layouts-table), set **JSON layouts data location**, map your exposures or goals table and save the data source, then reopen it and click **Create json_layouts table**. The table's files are stored in `json_layouts/` under that location. With **Trust relationship**, JSON layouts are turned off until you set it.
+
+You can also create the table yourself. In [Hybrid mode](../modes.mdx#hybrid-warehouse-native) you have to, because the form doesn't show the JSON layouts section. Create an unpartitioned Parquet table named `json_layouts` in the connection's database, with these exact column names. Athena doesn't support column mappings or SQL queries for this table:
+
+| Column | Type |
+|---|---|
+| `key`, `source`, `phase`, `value_type` | `STRING` |
+| `source_id` | `INT` or `BIGINT` |
+| `event_at` | `BIGINT` |
+
+JSON layouts need these permissions in addition to the [query permissions](#query-permissions):
+
+| Permissions | Where to grant them |
+|---|---|
+| `glue:GetTable`, and `glue:CreateTable` if ABsmartly creates the table | The Glue catalog, your database and the `json_layouts` table |
+| `s3:PutObject`, `s3:GetObject`, and `s3:ListBucket` on the bucket | The table's S3 location |
+
+If that location uses a customer-managed KMS key, also see [KMS-encrypted data](#kms-encrypted-data).
+
+### Exposures import _(Hybrid only)_
+
+For the [exposures import](../get-started.mdx#step-4-configure-exposures-import-hybrid-only), the **Object store URL** must be an `s3://` location. The credentials depend on your authentication method:
+
+- **Access key:** enter an **Access key** and **Secret key** that can write to the staging location. They must be long-lived, because this section has no session token field.
+- **Trust relationship:** there are no credentials to enter. ABsmartly stages the files with the role it already assumes.
+
+| Permissions | Where to grant them | Access key | Trust relationship |
+|---|---|---|---|
+| `s3:PutObject`, `s3:GetObject`, `s3:DeleteObject`, and `s3:ListBucket` and `s3:GetBucketLocation` on the bucket | The staging location | The staging key's IAM user | The role |
+| `s3:GetObject`, and `s3:ListBucket` on the bucket | The staging location | The connection's IAM user | The role (covered by the row above) |
+| `glue:CreateTable`, `glue:DeleteTable`, `glue:GetDatabase`, `glue:GetTable` | The Glue catalog, your database, and the tables `_ext_exposures_*` and `_conntest_r_*` in it | The connection's IAM user | The role |
+
+ABsmartly creates those tables temporarily to read the staged exposures: `_ext_exposures_*` for metric queries and `_conntest_r_*` for **Test exposures import**.
+
+If the staging bucket uses a customer-managed KMS key by default, grant access to that key too. With **Access key**, the staging key's IAM user needs `kms:GenerateDataKey` and `kms:Decrypt`, and the connection's IAM user, which only reads the staged files, needs `kms:Decrypt`. With **Trust relationship**, the role needs both. A bucket policy that requires each upload to specify an encryption header isn't supported, because the staged files are uploaded without one. See [KMS-encrypted data](#kms-encrypted-data).
+
+:::note
+On a saved data source that uses **Trust relationship**, **Test exposures import** only runs against the saved **Object store URL**. If you add or change the URL, save the data source, reopen it, and then run the test.
+:::

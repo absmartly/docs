@@ -8,7 +8,7 @@ import Image from "../../../../src/components/Image";
 
 # Connect to Redshift
 
-Navigate to **Settings → Data Sources** and click **Add data source**. Give your data source a **name** and optional **description**, then select **Redshift** from the **Database type** dropdown.
+Navigate to **Settings → Data Sources** and click **New data source**. Give your data source a **name** and optional **description**, then select **Redshift** from the **Database type** dropdown.
 
 <Image maxWidth="40rem" centered img="warehouse-native/datasource-redshift.png" alt="Redshift data source configuration" />
 
@@ -31,4 +31,4 @@ Click **Test connection** at the bottom of the form. If everything is configured
 If the test fails, double-check your credentials and make sure ABsmartly's IP addresses are allowed through your Redshift cluster's security groups and VPC settings.
 :::
 
-Once connected, save the data source and proceed to [map your tables](../get-started.mdx#step-2-map-your-tables).
+Once connected, stay in the form and [map your tables](../get-started.mdx#step-2-map-your-tables). Outside [Hybrid mode](../modes.mdx#hybrid-warehouse-native), you need to configure at least one exposures or goals table before you can save.
