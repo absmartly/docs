@@ -85,7 +85,7 @@ Map each field to the corresponding column in your table:
 | **attributes** | Attribute values as a JSON string | `STRING` |
 
 :::tip
-Column names don't have to match exactly — ABsmartly lets you map any column (or expression) to each field. For example, you could use `CAST(created_at AS INT64)` for the `exposed_at` field. On Athena, use `BIGINT` instead of `INT64`.
+Column names don't have to match exactly — ABsmartly lets you map any column (or expression) to each field. For example, you could use `CAST(created_at AS INT64)` for the `exposed_at` field. Athena uses `BIGINT` instead of `INT64` and converts timestamps differently: see [Event tables on Athena](./connect/athena.mdx#event-tables).
 :::
 
 Once all fields are mapped, click **Test & fetch rows** to validate the mapping. ABsmartly will fetch a sample of 10 rows so you can verify the data looks right.

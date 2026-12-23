@@ -4,6 +4,8 @@ title: "Athena"
 description: "Connect ABsmartly to Amazon Athena."
 ---
 
+import Image from "../../../../src/components/Image";
+
 # Connect to Athena
 
 ## Choose an authentication method
@@ -150,6 +152,8 @@ Switching an existing data source from **Access key** to **Trust relationship** 
 
 Navigate to **Settings → Data Sources** and click **Add data source**. Give your data source a **name** and optional **description**, then select **Athena** from the **Database type** dropdown.
 
+<Image maxWidth="40rem" centered img="warehouse-native/datasource-athena.png" alt="Athena data source configuration" />
+
 ## Connection credentials
 
 | Field | Description |
@@ -182,7 +186,7 @@ Once connected, save the data source and proceed to [map your tables](../get-sta
 
 ### Event tables
 
-ABsmartly can't create the exposures, goals or attributes tables on Athena. Create them in Glue yourself, then map each one with **Use an existing table**. Tables named `unit_exposures`, `unit_goals` and `unit_attributes` that have the expected columns are detected automatically.
+ABsmartly can't create the exposures, goals or attributes tables on Athena. Create them in Glue yourself, then map each one with **Use an existing table**. Tables named `unit_exposures`, `unit_goals` and `unit_attributes` are detected automatically. To use one without mapping its columns, it must also have ABsmartly's adjusted time column: `adjusted_exposed_at`, `adjusted_achieved_at` or `adjusted_set_at`.
 
 Where the mapping asks for `INT64`, use Athena's `BIGINT`. For example, `CAST(to_unixtime(created_at) * 1000 AS BIGINT)` turns a timestamp column into milliseconds.
 
@@ -190,7 +194,7 @@ Where the mapping asks for `INT64`, use Athena's `BIGINT`. For example, `CAST(to
 
 Each event table has an optional **Date partition column** field. If your table is partitioned by date, enter the partition column (for example `dt`) so that queries scan only the dates they need, which makes them faster and cheaper.
 
-The column must be a string in `yyyy-MM-dd` format that holds the **UTC date** of the event's timestamp: the column mapped as `adjusted_exposed_at`, `adjusted_achieved_at` or `adjusted_set_at`, or as `exposed_at`, `achieved_at` or `set_at` if you don't map an adjusted one. If the partition holds a different date, such as the load date or a local date, events can be left out of your results.
+The column must be a string in `yyyy-MM-dd` format that holds the **UTC date** of the column you map as `exposed_at`, `achieved_at` or `set_at`, or of the adjusted time column if you use a default table without mapping it. If the partition holds a different date, such as the load date or a local date, events can be left out of your results.
 
 The setting applies to column mappings only, not to a **SQL query** source.
 
