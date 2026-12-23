@@ -31,7 +31,7 @@ This information is version-specific and, as such, can differ between different 
 |-------|--------------|
 | **Description** | Providing a good description is important as it helps experiments choose the right metric.|
 | **Impact**| Directionality of the metric. `positive` means that increasing this metric is good. `negative` means that decreasing the metric is good. Use `unknown` if the metric has no preferred direction.|
-| **Metric type**| Describes how the metric is implemented. Choose between [`Goal Unique Count`](metric-types/goal-unique-count.mdx), [`Goal Count`](metric-types/goal-count.mdx), [`Goal Time To Achievement`](metric-types/time-to-achievement.mdx), [`Goal Property`](metric-types/property.mdx), [`Goal Property Unique Count`](metric-types/unique-property-count.mdx), [`Goal Retention`](metric-types/retention.mdx), [`Goal Activity Period Count`](metric-types/activity-per-period.mdx) and [`Ratio`](metric-types/ratio.mdx). `Custom SQL` is also available when [warehouse-native](../../warehouse-native/overview.mdx) is enabled. |
+| **Metric type**| Describes how the metric is implemented. Choose between [`Goal Unique Count`](metric-types/goal-unique-count.mdx), [`Goal Count`](metric-types/goal-count.mdx), [`Goal Time To Achievement`](metric-types/time-to-achievement.mdx), [`Goal Property`](metric-types/property.mdx), [`Goal Property Unique Count`](metric-types/unique-property-count.mdx), [`Goal Retention`](metric-types/retention.mdx), [`Goal Activity Period Count`](metric-types/activity-per-period.mdx) and [`Ratio`](metric-types/ratio.mdx). [`Custom SQL`](metric-types/custom-sql.mdx) is also available when [warehouse-native](../../warehouse-native/overview.mdx) is enabled. |
 | **Tags** (optional)| Makes the metric more discoverable by providing relevant [tags](../../configuration/settings.mdx#tags).|
 | **Category** (optional)| The [category](categories.mdx) the metric belongs to (`conversion`, `performance`, etc). While optional, selecting a category makes it easier for experimenters to find relevant metrics. |
 | **Applications** (optional)| Select the [applications](../../configuration/applications.mdx) where this metric makes sense. Only experiments running on these applications should track this metric. While optional, setting the correct `Application(s)` helps experimenters find relevant metrics for their experiments. |
@@ -108,7 +108,7 @@ For `Goal Property` metrics, an event whose property is 0 or missing doesn't cou
 Neither does an event that has been cancelled.
 
 Limits are available for `Goal Count`, `Goal Property`, `Goal Property Unique Count`, `Goal Time To Achievement` and `Goal Activity Period Count` metrics, and for the numerator and denominator of `Ratio` metrics when they use one of these types.
-`Custom SQL` metrics with a **Metric distribution type** of `Continuous` have their own **Outliers limit method**.
+[`Custom SQL`](metric-types/custom-sql.mdx#outlier-limits) metrics with a **Metric distribution type** of `Continuous` have their own **Outliers limit method**.
 
 You can choose one of four methods to manage outliers:
 
