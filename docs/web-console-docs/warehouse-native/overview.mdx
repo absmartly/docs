@@ -24,6 +24,8 @@ With Warehouse Native, ABsmartly handles experiment assignment, management, stat
 
 You configure a **data source** that connects ABsmartly to your warehouse, map your tables to ABsmartly's expected schema, and set a refresh schedule. ABsmartly then queries your warehouse on that schedule to compute experiment results.
 
+When the built-in metric types can't express what you need, you can write a [Custom SQL metric](../goals-and-metrics/metrics/metric-types/custom-sql.mdx): your own query, run on your connected warehouse.
+
 ## Two modes: Hybrid and Fully
 
 Warehouse Native comes in two flavors, depending on how much of your data you want to keep in your own warehouse:
